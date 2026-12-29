@@ -658,7 +658,8 @@ function renderGame(g) {
     const handEl = $("#hand-carousel");
     handEl.innerHTML = "";
     me.hand.forEach((card, cardIdx) => {
-      const projCash = me.cash + (isActionPhase && state.useTrump && me.broadcaster_id === "sbt" ? 5 : 0);
+      const trumpCash = isActionPhase && state.useTrump ? (me.broadcaster_id === "sbt" ? 6 : me.broadcaster_id === "record" ? 2 : 0) : 0;
+      const projCash = me.cash + trumpCash;
       const canAfford = projCash >= card.effective_cost;
       const gen = g.genres[card.genre];
       const el = document.createElement("div");
@@ -1059,7 +1060,8 @@ function stepHandCardModal(delta) {
   const n = g.me.hand.length;
   const nextIdx = (state.handModalIndex + delta + n) % n;
   const card = g.me.hand[nextIdx];
-    const projCash = g.me.cash + (g.phase === "action" && state.useTrump && g.me.broadcaster_id === "sbt" ? 5 : 0);
+    const trumpCash = g.phase === "action" && state.useTrump ? (g.me.broadcaster_id === "sbt" ? 6 : g.me.broadcaster_id === "record" ? 2 : 0) : 0;
+    const projCash = g.me.cash + trumpCash;
     openCardPlayModal(card, g.phase === "action" && !g.me.locked_in && projCash >= card.effective_cost, nextIdx);
 }
 

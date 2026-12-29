@@ -20,27 +20,27 @@ from app.models import GenreId, INITIAL_STACK_CARDS, MAX_STACK_CARDS, SLOT_META,
 
 
 ABILITY_DESC_GUIDE: list[tuple[str, str, str]] = [
-    ("evergreen", "Clássico Imortal", "Ganha +4 de audiência a cada rodada consecutiva no ar (até +16) e é imune à fadiga ao Manter Grade."),
-    ("steal_share", "Guerra de Audiência", "Ao rodar a grade, rouba 6 de audiência de cada rival desprotegido competindo no mesmo horário."),
-    ("lead_in", "Espera de Audiência", "Ganha +8 de audiência se o horário anterior tiver uma atração (ou +12 se o horário anterior render 20+ de audiência)."),
-    ("break_contract", "Quebra de Contrato", "Pode ser jogada por cima de um Horário Alugado ainda sob contrato, encerrando o contrato e ganhando +8 de audiência na rodada."),
+    ("evergreen", "Clássico Imortal", "Ganha +2 de audiência a cada rodada consecutiva no ar (até +8) e é imune à fadiga ao Manter Grade."),
+    ("steal_share", "Guerra de Audiência", "Ganha +2 e rouba 2 de audiência de cada rival desprotegido competindo no mesmo horário."),
+    ("lead_in", "Espera de Audiência", "Ganha +5 de audiência se o horário anterior tiver uma atração (ou +8 se o horário anterior render 20+ de audiência)."),
+    ("break_contract", "Quebra de Contrato", "Ganha +6 toda rodada; pode entrar por cima de um Horário Alugado ainda sob contrato, encerrando o contrato e ganhando +12 de audiência na rodada."),
     ("merchan", "Merchan ao Vivo", "Gera +1 dinheiro por rodada ao rodar a grade (+2 dinheiro se a pilha de demanda do seu gênero tiver 8+ cartas)."),
-    ("sabotage_rival_genre", "Derrubar Concorrente", "Ao rodar a grade, remove 1 carta da pilha do gênero mais usado pelos rivais neste mesmo horário."),
-    ("piao_discard", "Pião do Baú (Descarte)", "Toda rodada ao rodar a grade, gira o Pião (1–6): 5 ou 6 (4–6 no SBT) gera +6 de audiência e faz cada rival desprotegido descartar 1 carta aleatória da mão (volta à pilha)."),
-    ("dado_discard", "Dado pra Você (Descarte)", "Toda rodada ao rodar a grade, rola o Dado (1–6): 5 ou 6 (4–6 no SBT) gera +6 de audiência e faz o rival desprotegido com mais cartas descartar 1 carta aleatória da mão (volta à pilha)."),
-    ("combo", "Combo Clássico", "Se o parceiro listado estiver no ar em qualquer emissora da mesa, ganha +12 de audiência toda rodada (+24 no Especial de Fim de Ano)."),
-    ("piao", "Pião do Baú", "Ao entrar no ar ou toda rodada no Horário Nobre, gira o Pião (1–6): >3 (bônus +1 no SBT) gera +10 de audiência."),
-    ("dado", "Dado pra Você", "Ao entrar no ar ou toda rodada no Horário Nobre, rola o Dado: ao acertar (66%, ou 75% no SBT), gera +10 de audiência."),
-    ("cash", "Patrocínio", "Gera +1 dinheiro por rodada ao rodar a grade (cartas de audiência base ≤ 3 também geram +2 dinheiro ao entrar no ar)."),
-    ("steal_cash", "Roubo de Patrocínio", "Ao entrar no ar, rouba 1 dinheiro do rival desprotegido com mais caixa."),
+    ("sabotage_rival_genre", "Derrubar Concorrente", "Ao rodar a grade, ganha +6 de audiência e remove 1 carta da pilha do gênero mais usado pelos rivais neste mesmo horário."),
+    ("piao_discard", "Pião do Baú (Descarte)", "Toda rodada ao rodar a grade, gira o Pião (1–6): 5 ou 6 (4–6 no SBT) gera +12 de audiência e faz cada rival desprotegido descartar 1 carta aleatória da mão (1–4 gera +2)."),
+    ("dado_discard", "Dado pra Você (Descarte)", "Toda rodada ao rodar a grade, rola o Dado (1–6): 5 ou 6 (4–6 no SBT) gera +14 de audiência e faz o rival desprotegido com mais cartas descartar 1 carta aleatória da mão (1–4 gera +3)."),
+    ("combo", "Combo Clássico", "Gera +3 sozinho — e se o parceiro listado estiver no ar em qualquer emissora da mesa, gera +14 de audiência toda rodada (+24 no Especial de Fim de Ano)."),
+    ("piao", "Pião do Baú", "Toda rodada ao rodar a grade, gira o Pião (1–6): >3 (bônus +1 no SBT) gera +11 de audiência (+13 no Horário Nobre); caso contrário gera +3."),
+    ("dado", "Dado pra Você", "Toda rodada ao rodar a grade, rola o Dado: ao acertar (66%, ou 75% no SBT), gera +8 de audiência (+10 no Horário Nobre)."),
+    ("cash", "Patrocínio", "Gera +1 dinheiro e +3 de audiência por rodada (cartas de audiência base ≤ 3 também geram +2 dinheiro ao entrar no ar)."),
+    ("steal_cash", "Roubo de Patrocínio", "Ao entrar no ar, rouba até 2 dinheiro do rival desprotegido com mais caixa; gera +6 de audiência toda rodada."),
     ("shield", "Blindagem", "Enquanto estiver no ar, protege seu dinheiro, sua mão e sua audiência contra roubos e descartes, e gera +4 de audiência/rodada."),
-    ("boost_genre", "Impulsionar Gênero", "Ao entrar no ar, repõe +2/+3 cartas da reserva na pilha do gênero indicado; ao rodar, repõe +1 sempre que a pilha estiver abaixo de 8."),
+    ("boost_genre", "Impulsionar Gênero", "Ao entrar no ar, repõe +2/+3 cartas da reserva na pilha do gênero; ao rodar, repõe +1 se pilha < 8 e gera +5 de audiência se pilha ≥ 7."),
     ("drain_top", "Secar Maior Pilha", "Ao entrar no ar, devolve 3 cartas da maior pilha de demanda para a reserva."),
-    ("polemico", "Polêmico", "Ao entrar no ar, devolve 2 cartas da maior pilha para a reserva; gera +4 de audiência por rodada."),
-    ("draw", "Contratação Extra", "Ao entrar no ar, compra cartas extras para sua mão."),
-    ("all_draw", "Convidar a Mesa", "Ao entrar no ar, todos os jogadores compram 1 carta e você ganha +2 dinheiro."),
-    ("bonus_genre_count", "Grade Temática", "Ao rodar a grade, ganha +4 de audiência por cada outra atração do mesmo gênero no seu tabuleiro."),
-    ("copy_prev", "Dobradinha", "Ao rodar a grade, ganha +6 de audiência se o horário imediatamente anterior tiver uma atração."),
+    ("polemico", "Polêmico", "Ao entrar no ar, devolve 2 cartas da maior pilha para a reserva; gera +6 de audiência por rodada."),
+    ("draw", "Contratação Extra", "Ao entrar no ar, compra cartas extras para sua mão; gera +4 de audiência toda rodada."),
+    ("all_draw", "Convidar a Mesa", "Ao entrar no ar, todos os jogadores compram 1 carta e você ganha +3 dinheiro; gera +4 de audiência toda rodada."),
+    ("bonus_genre_count", "Grade Temática", "Ao rodar a grade, ganha +7 de audiência por cada outra atração do mesmo gênero no seu tabuleiro."),
+    ("copy_prev", "Dobradinha", "Ao rodar a grade, ganha +9 de audiência se o horário imediatamente anterior tiver uma atração."),
     ("night_bonus", "Rei da Noite", "Em Noite, Horário Nobre ou Madrugada, ganha +8 de audiência toda rodada."),
     ("morning_bonus", "Rei do Dia", "Em Manhã ou Tarde, ganha +8 de audiência toda rodada."),
 ]
@@ -50,49 +50,49 @@ def short_ability(card) -> str:
     ab = card.ability_type
     p = card.ability_param or {}
     if ab == "combo":
-        return f"Combo com **{p.get('partner', '?')}** (+12 IBOPE/rd)"
+        return f"Combo com **{p.get('partner', '?')}** (+3 solo / +14 combo)"
     if ab == "evergreen":
-        return "Clássico Imortal (+4 IBOPE/rd no ar, máx +16; sem fadiga)"
+        return "Clássico Imortal (+2 IBOPE/rd no ar, máx +8; sem fadiga)"
     if ab == "steal_share":
-        return "Guerra de Audiência (rouba 6 IBOPE/rival no mesmo horário)"
+        return "Guerra de Audiência (+2 e rouba 2 IBOPE/rival no horário)"
     if ab == "lead_in":
-        return "Espera de Audiência (+8/+12 IBOPE pelo horário anterior)"
+        return "Espera de Audiência (+5/+8 IBOPE pelo horário anterior)"
     if ab == "break_contract":
-        return "Quebra de Contrato (sobrepõe contrato ativo e +8 IBOPE)"
+        return "Quebra de Contrato (+6/rd; +12 ao quebrar contrato)"
     if ab == "merchan":
         return "Merchan ao Vivo (+1 ou +2 caixa/rd)"
     if ab == "sabotage_rival_genre":
-        return "Derrubar Concorrente (-1 carta da pilha rival no horário)"
+        return "Derrubar Concorrente (+6 IBOPE/rd e -1 carta rival no horário)"
     if ab == "piao_discard":
-        return "Pião (toda rd, 5–6): +6 IBOPE e rivais descartam 1 carta"
+        return "Pião (toda rd, 5–6): +12 IBOPE e rivais descartam 1 carta (+2 erro)"
     if ab == "dado_discard":
-        return "Dado (toda rd, 5–6): +6 IBOPE e maior mão rival descarta 1 carta"
+        return "Dado (toda rd, 5–6): +14 IBOPE e maior mão rival descarta 1 carta (+3 erro)"
     if ab == "piao":
-        return "Pião (entrada/Nobre, >3): +10 IBOPE"
+        return "Pião (toda rd, >3): +11/+13 IBOPE (+3 erro)"
     if ab == "dado":
-        return "Dado (entrada/Nobre): +10 IBOPE"
+        return "Dado (toda rd): +8/+10 IBOPE"
     if ab == "cash":
-        return "+2 caixa na entrada e +1/rd" if card.base_success <= 3 else "+1 caixa/rd"
+        return "+2 caixa entrada, +1 caixa e +3 IBOPE/rd" if card.base_success <= 3 else "+1 caixa e +3 IBOPE/rd"
     if ab == "steal_cash":
-        return "Entrada: rouba 1 caixa do rival mais rico"
+        return "Entrada: rouba até 2 caixa; +6 IBOPE/rd"
     if ab == "shield":
         return "Blindagem (protege caixa/mão/IBOPE) e +4 IBOPE/rd"
     if ab == "boost_genre":
         g = GENRE_META[GenreId(p.get("genre", card.genre.value))]["short"]
         d = int(p.get("delta", 1)) + 1
-        return f"Entrada: +{d} em {g}; na grade: +1 se pilha < 8"
+        return f"Entrada: +{d} em {g}; na grade: +1 se <8 e +5 IBOPE se ≥7"
     if ab == "drain_top":
         return "Entrada: -3 cartas da maior pilha"
     if ab == "polemico":
-        return "Entrada: -2 cartas da maior pilha; +4 IBOPE/rd"
+        return "Entrada: -2 cartas da maior pilha; +6 IBOPE/rd"
     if ab == "draw":
-        return f"Entrada: compra +{p.get('count', 1)} carta(s)"
+        return f"Entrada: +{p.get('count', 1)} carta(s); +4 IBOPE/rd"
     if ab == "all_draw":
-        return "Entrada: todos compram 1 carta e você ganha +2 caixa"
+        return "Entrada: todos +1 carta, você +3 caixa; +4 IBOPE/rd"
     if ab == "bonus_genre_count":
-        return "+4 IBOPE por outra atração do mesmo gênero na grade"
+        return "+7 IBOPE por outra atração do mesmo gênero na grade"
     if ab == "copy_prev":
-        return "+6 IBOPE se o horário anterior tiver atração"
+        return "+9 IBOPE se o horário anterior tiver atração"
     if ab == "night_bonus":
         return "+8 IBOPE em Noite, Nobre ou Madrugada"
     if ab == "morning_bonus":
