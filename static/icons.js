@@ -1,13 +1,9 @@
-// Custom Drawn SVG Iconography System for Classificação Etária Pocket v2 (Zero Emojis, Zero Raw "$" or "pts")
+// Custom Drawn SVG Iconography System for Classificação Etária Pocket v2 (Zero Emojis, Pure Integers, Green Cash)
 (() => {
 const SVG_PATHS = {
-  // Core HUD & Drawn Game Symbols
   tv: `<rect x="3" y="6" width="18" height="13" rx="2.5"/><path d="M8 21h8M12 6 8 2m4 4 4-4"/>`,
-  // Drawn banknote / sponsorship bill icon (NO raw "$" character!)
   cash: `<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.8"/><path d="M6 9.5h.01M18 14.5h.01M5.5 14.5c1.2 0 2 .8 2 2M18.5 9.5c-1.2 0-2-.8-2-2"/>`,
-  // Drawn strength / broadcast star medallion
   success: `<path d="M12 2.5 14.9 8.4l6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5-4.7-4.6 6.5-.9L12 2.5z"/>`,
-  // Drawn IBOPE (Victory Points / Audience Share) broadcast signal meter + peak
   ibope: `<path d="M3 20h18"/><rect x="4.5" y="13" width="3" height="7" rx="0.8"/><rect x="10.5" y="9" width="3" height="11" rx="0.8"/><rect x="16.5" y="4.5" width="3" height="15.5" rx="0.8"/><path d="M5 9.5 11.5 5 18 2.5" stroke-width="1.6"/>`,
   remote: `<rect x="7" y="2" width="10" height="20" rx="3"/><circle cx="12" cy="7" r="1.4" fill="currentColor"/><circle cx="10" cy="12" r="1" fill="currentColor"/><circle cx="14" cy="12" r="1" fill="currentColor"/><circle cx="10" cy="16" r="1" fill="currentColor"/><circle cx="14" cy="16" r="1" fill="currentColor"/>`,
   trump: `<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>`,
@@ -74,6 +70,14 @@ function sym(iconName, colorClass = "") {
   return `<span class="inline-sym ${colorClass}">${svgIcon(iconName, "ic-sm")}</span>`;
 }
 
+function cashValHtml(amountText) {
+  return `<span class="cash-val">${amountText} ${svgIcon("cash", "ic-sm")}</span>`;
+}
+
+function ibopeValHtml(amountText) {
+  return `<span class="ibope-val">${amountText} ${svgIcon("ibope", "ic-sm")}</span>`;
+}
+
 function ceBadgeHtml(age, extraCls = "") {
   const safe = ["L", "12", "14", "16", "18"].includes(String(age)) ? String(age) : "L";
   return `<img class="ce-img-badge ${extraCls}" src="/static/assets/icons/${safe}.png" alt="C.E. ${safe}" />`;
@@ -84,7 +88,7 @@ function broadcasterLogoHtml(broadcaster, cls = "em-logo") {
   return `<img class="${cls}" src="${broadcaster.logo}" alt="${broadcaster.name}" />`;
 }
 
-// 12-segment visual demand bar gauge (zero "x/y" fractions!)
+// 12-segment visual demand bar gauge
 function demandBarsHtml(count, maxCards = 12, accentColor = "#d4a853") {
   const n = Math.max(0, Math.min(maxCards, Number(count) || 0));
   const bars = [];
@@ -96,7 +100,7 @@ function demandBarsHtml(count, maxCards = 12, accentColor = "#d4a853") {
   return `<div class="dem-bars-wrap" title="${n} cartas na pilha">${bars.join("")}</div>`;
 }
 
-// Prominent Ability Banner on Hand Cards (drawn SVG symbols, zero "$")
+// Prominent Ability Banner on Hand Cards (pure integers, green cash, IBOPE icon)
 function cardAbilityBadgesHtml(card) {
   const ab = card.ability_type;
   const p = card.ability_param || {};
@@ -105,13 +109,13 @@ function cardAbilityBadgesHtml(card) {
     return `<div class="ab-banner ab-info">${svgIcon("users", "ic")}<span>TAPA-BURACO</span></div>`;
   }
   if (ab === "evergreen") {
-    return `<div class="ab-banner ab-up">${svgIcon("evergreen", "ic")}<span>+2/RODADA</span></div>`;
+    return `<div class="ab-banner ab-up">${svgIcon("evergreen", "ic")}${svgIcon("ibope", "ic-sm")}<span>+2/RD</span></div>`;
   }
   if (ab === "steal_share") {
-    return `<div class="ab-banner ab-down">${svgIcon("steal", "ic")}${svgIcon("ibope", "ic-sm")}<span>ROUBA SHARE</span></div>`;
+    return `<div class="ab-banner ab-down">${svgIcon("steal", "ic")}${svgIcon("ibope", "ic-sm")}<span>ROUBA 3</span></div>`;
   }
   if (ab === "lead_in") {
-    return `<div class="ab-banner ab-combo">${svgIcon("lead_in", "ic")}<span>+40% ANTERIOR</span></div>`;
+    return `<div class="ab-banner ab-combo">${svgIcon("lead_in", "ic")}${svgIcon("ibope", "ic-sm")}<span>+4/+6</span></div>`;
   }
   if (ab === "break_contract") {
     return `<div class="ab-banner ab-piao">${svgIcon("unlock", "ic")}<span>QUEBRA CONTRATO</span></div>`;
@@ -129,11 +133,11 @@ function cardAbilityBadgesHtml(card) {
     return `<div class="ab-banner ab-info">${svgIcon("draw", "ic")}<span>+${p.count || 1}</span></div>`;
   }
   if (ab === "all_draw") {
-    return `<div class="ab-banner ab-info">${svgIcon("users", "ic")}${svgIcon("draw", "ic-sm")}<span>+1</span>${svgIcon("cash", "ic-sm")}<span>+2</span></div>`;
+    return `<div class="ab-banner ab-info">${svgIcon("users", "ic")}${svgIcon("draw", "ic-sm")}<span>+1</span><span class="cash-val">+2 ${svgIcon("cash", "ic-xs")}</span></div>`;
   }
   if (ab === "combo") {
     const partnerShort = (p.partner || "").split(" ")[0].toUpperCase();
-    return `<div class="ab-banner ab-combo">${svgIcon("combo", "ic")}<span>${partnerShort}</span></div>`;
+    return `<div class="ab-banner ab-combo">${svgIcon("combo", "ic")}<span>${partnerShort}</span>${svgIcon("ibope", "ic-sm")}<span>+6</span></div>`;
   }
   if (ab === "piao") {
     return `<div class="ab-banner ab-piao">${svgIcon("piao", "ic")}<span>&gt;${p.threshold || 3}</span>${svgIcon("ibope", "ic-sm")}<span>+5</span></div>`;
@@ -149,47 +153,43 @@ function cardAbilityBadgesHtml(card) {
     return `<div class="ab-banner ab-down">${svgIcon("trend_down", "ic")}<span>-3 MAIOR</span></div>`;
   }
   if (ab === "steal_cash") {
-    return `<div class="ab-banner ab-down">${svgIcon("steal", "ic")}${svgIcon("cash", "ic-sm")}<span>1</span></div>`;
+    return `<div class="ab-banner ab-down">${svgIcon("steal", "ic")}<span class="cash-val">1 ${svgIcon("cash", "ic-xs")}</span></div>`;
   }
   if (ab === "shield") {
-    return `<div class="ab-banner ab-info">${svgIcon("shield", "ic")}<span>BLINDADO</span></div>`;
+    return `<div class="ab-banner ab-info">${svgIcon("shield", "ic")}${svgIcon("ibope", "ic-sm")}<span>+2</span></div>`;
   }
   if (ab === "polemico") {
     return `<div class="ab-banner ab-down">${svgIcon("polemico", "ic")}${svgIcon("trend_down", "ic-sm")}<span>-2</span></div>`;
   }
   if (ab === "night_bonus") {
-    return `<div class="ab-banner ab-combo">${svgIcon("slot_noite", "ic")}${svgIcon("slot_nobre", "ic-sm")}${svgIcon("slot_madrugada", "ic-sm")}<span>+3.5</span></div>`;
+    return `<div class="ab-banner ab-combo">${svgIcon("slot_noite", "ic")}${svgIcon("slot_nobre", "ic-sm")}${svgIcon("slot_madrugada", "ic-sm")}<span>+4</span></div>`;
   }
   if (ab === "morning_bonus") {
-    return `<div class="ab-banner ab-cash">${svgIcon("slot_manha", "ic")}${svgIcon("slot_tarde", "ic-sm")}<span>+3.5</span></div>`;
+    return `<div class="ab-banner ab-cash">${svgIcon("slot_manha", "ic")}${svgIcon("slot_tarde", "ic-sm")}<span>+4</span></div>`;
   }
   if (ab === "bonus_genre_count") {
     const gIcon = p.genre ? `genre_${p.genre}` : "ibope";
     return `<div class="ab-banner ab-up">${svgIcon(gIcon, "ic-sm")}${svgIcon("ibope", "ic-sm")}<span>+2/PAR</span></div>`;
   }
   if (ab === "copy_prev") {
-    return `<div class="ab-banner ab-combo">${svgIcon("copy", "ic")}${svgIcon("ibope", "ic-sm")}<span>+2.5</span></div>`;
+    return `<div class="ab-banner ab-combo">${svgIcon("copy", "ic")}${svgIcon("ibope", "ic-sm")}<span>+3</span></div>`;
   }
-  return `<div class="ab-banner ab-info">${svgIcon("success", "ic")}<span>${card.base_success}</span></div>`;
+  return `<div class="ab-banner ab-info">${svgIcon("ibope", "ic")}<span>${card.base_success}</span></div>`;
 }
 
-// Detailed mechanical descriptions using drawn SVG symbols (zero "$", zero "pts", zero emojis!)
+// Concise card-specific ability lines (NO redundant base text, NO "força", pure integers, green cash!)
 function cardMechanicLines(card) {
   const ab = card.ability_type;
   const p = card.ability_param || {};
-  const lines = [
-    {
-      icon: "ibope",
-      html: `Força base <strong>${card.base_success}</strong> ${sym("success", "sym-brass")} multiplicada pela demanda do gênero na apuração de ${sym("ibope", "sym-ibope")}.`,
-    },
-  ];
+  const lines = [];
+
   if (card.base_cash > 0) {
     lines.push({
       icon: "cash",
       html:
         card.base_success === 1
-          ? `Ao entrar no ar: gera <strong>+2</strong> ${sym("cash", "sym-cash")}; ao rodar a grade: gera <strong>+1</strong> ${sym("cash", "sym-cash")} por rodada.`
-          : `Ao rodar a grade: gera <strong>+${card.base_cash}</strong> ${sym("cash", "sym-cash")} de patrocínio por rodada.`,
+          ? `Ao entrar no ar: gera ${cashValHtml("+2")}; ao rodar a grade: gera ${cashValHtml("+1")} por rodada.`
+          : `Ao rodar a grade: gera ${cashValHtml(`+${card.base_cash}`)} de patrocínio por rodada.`,
     });
   }
 
@@ -201,27 +201,27 @@ function cardMechanicLines(card) {
   } else if (ab === "evergreen") {
     lines.push({
       icon: "evergreen",
-      html: `<strong>Clássico Imortal:</strong> ganha <strong>+2</strong> de força de ${sym("ibope", "sym-ibope")} a cada rodada consecutiva no ar (até +8) e nunca sofre fadiga ao Manter Grade.`,
+      html: `<strong>Clássico Imortal:</strong> ganha ${ibopeValHtml("+2")} a cada rodada consecutiva no ar (até +8) e nunca sofre fadiga ao Manter Grade.`,
     });
   } else if (ab === "steal_share") {
     lines.push({
       icon: "steal",
-      html: `<strong>Guerra de Audiência:</strong> rouba <strong>22%</strong> da força de ${sym("ibope", "sym-ibope")} de cada rival competindo no <strong>mesmo horário</strong>.`,
+      html: `<strong>Guerra de Audiência:</strong> rouba ${ibopeValHtml("3")} de cada rival competindo no <strong>mesmo horário</strong>.`,
     });
   } else if (ab === "lead_in") {
     lines.push({
       icon: "lead_in",
-      html: `<strong>Espera de Audiência:</strong> herda <strong>+40%</strong> da força de ${sym("ibope", "sym-ibope")} gerada pelo horário imediatamente anterior da sua grade.`,
+      html: `<strong>Espera de Audiência:</strong> ganha ${ibopeValHtml("+4")} se o horário anterior tiver uma atração (ou ${ibopeValHtml("+6")} se o horário anterior render 10+ ${sym("ibope", "sym-ibope")}).`,
     });
   } else if (ab === "break_contract") {
     lines.push({
       icon: "unlock",
-      html: `<strong>Quebra de Contrato:</strong> pode entrar por cima de um Horário Alugado mesmo sob ${sym("lock", "sym-brass")} contrato, encerrando o contrato e ganhando <strong>+3</strong> de força na rodada!`,
+      html: `<strong>Quebra de Contrato:</strong> pode entrar por cima de um Horário Alugado sob ${sym("lock", "sym-brass")} contrato, encerrando-o e ganhando ${ibopeValHtml("+4")} na rodada.`,
     });
   } else if (ab === "merchan") {
     lines.push({
       icon: "cash",
-      html: `<strong>Merchan ao Vivo:</strong> gera <strong>+1</strong> ${sym("cash", "sym-cash")} por rodada (sobe para <strong>+2</strong> ${sym("cash", "sym-cash")} se a pilha do gênero estiver alta).`,
+      html: `<strong>Merchan ao Vivo:</strong> gera ${cashValHtml("+1")} por rodada (sobe para ${cashValHtml("+2")} se a pilha do gênero tiver 8+ cartas).`,
     });
   } else if (ab === "sabotage_rival_genre") {
     lines.push({
@@ -231,49 +231,49 @@ function cardMechanicLines(card) {
   } else if (ab === "combo") {
     lines.push({
       icon: "combo",
-      html: `Se <strong>${p.partner}</strong> estiver no ar em qualquer emissora da mesa, ganha <strong>+6</strong> de força de ${sym("ibope", "sym-ibope")} toda rodada!`,
+      html: `Se <strong>${p.partner}</strong> estiver no ar em qualquer emissora da mesa, ganha ${ibopeValHtml("+6")} toda rodada.`,
     });
   } else if (ab === "piao") {
     lines.push({
       icon: "piao",
-      html: `Ao entrar no ar ou todo turno em ${sym("slot_nobre", "sym-brass")}: gira o Pião (1–6); resultado maior que <strong>${p.threshold || 3}</strong> gera <strong>+5</strong> de força de ${sym("ibope", "sym-ibope")}.`,
+      html: `Ao entrar no ar ou todo turno em ${sym("slot_nobre", "sym-brass")}: gira o Pião (1–6); resultado maior que <strong>${p.threshold || 3}</strong> gera ${ibopeValHtml("+5")}.`,
     });
   } else if (ab === "dado") {
     lines.push({
       icon: "dado",
-      html: `Ao entrar no ar ou todo turno em ${sym("slot_nobre", "sym-brass")}: rola o Dado pra Você; se acertar, gera <strong>+5</strong> de força de ${sym("ibope", "sym-ibope")}.`,
+      html: `Ao entrar no ar ou todo turno em ${sym("slot_nobre", "sym-brass")}: rola o Dado pra Você; ao acertar, gera ${ibopeValHtml("+5")}.`,
     });
   } else if (ab === "steal_cash") {
     lines.push({
       icon: "steal",
-      html: `Ao entrar no ar: rouba <strong>1</strong> ${sym("cash", "sym-cash")} do rival desprotegido com mais dinheiro.`,
+      html: `Ao entrar no ar: rouba ${cashValHtml("1")} do rival desprotegido com mais dinheiro.`,
     });
   } else if (ab === "shield") {
     lines.push({
       icon: "shield",
-      html: `Protege seu ${sym("cash", "sym-cash")} e seu ${sym("ibope", "sym-ibope")} contra roubos de rivais enquanto estiver no ar (+1.5 força).`,
+      html: `Protege seu ${sym("cash", "sym-cash")} e seu ${sym("ibope", "sym-ibope")} contra roubos enquanto estiver no ar e gera ${ibopeValHtml("+2")} por rodada.`,
     });
   } else if (ab === "night_bonus") {
     lines.push({
       icon: "slot_noite",
-      html: `Em ${sym("slot_noite", "sym-brass")}, ${sym("slot_nobre", "sym-brass")} ou ${sym("slot_madrugada", "sym-brass")}: ganha <strong>+3.5</strong> de força de ${sym("ibope", "sym-ibope")} toda rodada.`,
+      html: `Em ${sym("slot_noite", "sym-brass")}, ${sym("slot_nobre", "sym-brass")} ou ${sym("slot_madrugada", "sym-brass")}: ganha ${ibopeValHtml("+4")} toda rodada.`,
     });
   } else if (ab === "morning_bonus") {
     lines.push({
       icon: "slot_manha",
-      html: `Em ${sym("slot_manha", "sym-brass")} ou ${sym("slot_tarde", "sym-brass")}: ganha <strong>+3.5</strong> de força de ${sym("ibope", "sym-ibope")} toda rodada.`,
+      html: `Em ${sym("slot_manha", "sym-brass")} ou ${sym("slot_tarde", "sym-brass")}: ganha ${ibopeValHtml("+4")} toda rodada.`,
     });
   } else if (ab === "boost_genre") {
     const gIcon = p.genre ? `genre_${p.genre}` : "trend_up";
     const d = (p.delta || 1) + 1;
     lines.push({
       icon: "trend_up",
-      html: `Ao entrar no ar: repõe <strong>+${d}</strong> ${sym("draw", "sym-brass")} em ${sym(gIcon)}; ao rodar a grade, repõe <strong>+1</strong> carta sempre que a pilha estiver abaixo de 8.`,
+      html: `Ao entrar no ar: repõe <strong>+${d}</strong> ${sym("draw", "sym-brass")} em ${sym(gIcon)}; ao rodar a grade, repõe <strong>+1</strong> carta se a pilha estiver abaixo de 8.`,
     });
   } else if (ab === "drain_top") {
     lines.push({
       icon: "trend_down",
-      html: `Ao entrar no ar: remove <strong>3</strong> cartas da maior pilha de demanda para a reserva, derrubando rivais daquele gênero.`,
+      html: `Ao entrar no ar: remove <strong>3</strong> cartas da maior pilha de demanda para a reserva.`,
     });
   } else if (ab === "draw") {
     lines.push({
@@ -283,23 +283,23 @@ function cardMechanicLines(card) {
   } else if (ab === "all_draw") {
     lines.push({
       icon: "users",
-      html: `Ao entrar no ar: todas as emissoras compram <strong>1</strong> ${sym("draw", "sym-brass")} e você ganha <strong>+2</strong> ${sym("cash", "sym-cash")}.`,
+      html: `Ao entrar no ar: todas as emissoras compram <strong>1</strong> ${sym("draw", "sym-brass")} e você ganha ${cashValHtml("+2")}.`,
     });
   } else if (ab === "bonus_genre_count") {
     const gIcon = p.genre ? `genre_${p.genre}` : "ibope";
     lines.push({
       icon: "ibope",
-      html: `Ao rodar a grade: ganha <strong>+2.2</strong> de força de ${sym("ibope", "sym-ibope")} para cada outra atração do mesmo gênero ${sym(gIcon)} na sua grade.`,
+      html: `Ao rodar a grade: ganha ${ibopeValHtml("+2")} para cada outra atração do mesmo gênero ${sym(gIcon)} na sua grade.`,
     });
   } else if (ab === "copy_prev") {
     lines.push({
       icon: "copy",
-      html: `Ao rodar a grade: ganha <strong>+2.5</strong> de força de ${sym("ibope", "sym-ibope")} se o horário imediatamente anterior tiver uma atração.`,
+      html: `Ao rodar a grade: ganha ${ibopeValHtml("+3")} se o horário imediatamente anterior tiver uma atração.`,
     });
   } else if (ab === "polemico") {
     lines.push({
       icon: "polemico",
-      html: `Ao entrar no ar: remove <strong>2</strong> cartas da maior pilha de demanda; gera <strong>+2</strong> de força de ${sym("ibope", "sym-ibope")} por rodada.`,
+      html: `Ao entrar no ar: remove <strong>2</strong> cartas da maior pilha de demanda; gera ${ibopeValHtml("+2")} por rodada.`,
     });
   }
   return lines;
@@ -315,43 +315,43 @@ function cardFluffText(card) {
   return `Clássico da TV brasileira (${card.label}${card.year ? `, ${card.year}` : ""}).`;
 }
 
-// Visual icon summaries for all 7 Broadcasters (zero "$" or "pts"!)
+// Visual icon summaries for all 7 Broadcasters (100% pure integers, NO "força", green cash!)
 function broadcasterVisualSummary(bId) {
   const map = {
     globo: {
-      passiveHtml: `${sym("slot_nobre", "sym-brass")} ganha <strong>+35%</strong> de força de ${sym("ibope", "sym-ibope")} toda rodada.`,
-      trumpHtml: `Repõe <strong>+3</strong> ${sym("draw", "sym-brass")} em um gênero e dá <strong>+4</strong> força de ${sym("ibope", "sym-ibope")} nesse gênero na rodada.`,
+      passiveHtml: `${sym("slot_nobre", "sym-brass")} ganha ${ibopeValHtml("+4")} toda rodada.`,
+      trumpHtml: `Repõe <strong>+3</strong> ${sym("draw", "sym-brass")} em um gênero e dá ${ibopeValHtml("+4")} às suas atrações desse gênero na rodada.`,
       trumpChip: `${svgIcon("trump", "ic-sm")}<span>+3</span>${svgIcon("draw", "ic-xs")}`,
     },
     sbt: {
-      passiveHtml: `1º comercial rende <strong>+1</strong> ${sym("cash", "sym-cash")} extra; sorte ampliada em ${sym("piao")} e ${sym("dado")}.`,
-      trumpHtml: `Recebe <strong>+5</strong> ${sym("cash", "sym-cash")} imediatamente e <strong>+3</strong> força em ${sym("genre_auditorio")}/${sym("genre_infantil")}.`,
-      trumpChip: `${svgIcon("trump", "ic-sm")}<span>+5</span>${svgIcon("cash", "ic-xs")}`,
+      passiveHtml: `1º comercial rende ${cashValHtml("+1")} extra; sorte ampliada em ${sym("piao")} e ${sym("dado")}.`,
+      trumpHtml: `Recebe ${cashValHtml("+5")} imediatamente e ${ibopeValHtml("+3")} em ${sym("genre_auditorio")}/${sym("genre_infantil")}.`,
+      trumpChip: `${svgIcon("trump", "ic-sm")}<span class="cash-val">+5 ${svgIcon("cash", "ic-xs")}</span>`,
     },
     record: {
-      passiveHtml: `${sym("genre_dramaturgia")} e ${sym("genre_infantil")} custam <strong>-1</strong> ${sym("cash", "sym-cash")}; atrações ${ceBadgeHtml("L", "ce-inline")} ganham <strong>+2</strong> força ${sym("ibope", "sym-ibope")}.`,
-      trumpHtml: `Ignora Classificação Etária nesta rodada e a atração baixada ganha <strong>+5</strong> força ${sym("ibope", "sym-ibope")}.`,
+      passiveHtml: `${sym("genre_dramaturgia")} e ${sym("genre_infantil")} custam ${cashValHtml("-1")}; atrações ${ceBadgeHtml("L", "ce-inline")} ganham ${ibopeValHtml("+2")}.`,
+      trumpHtml: `Ignora Classificação Etária nesta rodada e a atração baixada ganha ${ibopeValHtml("+5")}.`,
       trumpChip: `${svgIcon("trump", "ic-sm")}${svgIcon("unlock", "ic-xs")}<span>+5</span>`,
     },
     band: {
-      passiveHtml: `${sym("slot_madrugada", "sym-brass")} gera <strong>+1</strong> ${sym("cash", "sym-cash")} e <strong>+3</strong> força (<strong>+5</strong> nos turnos 7–10).`,
-      trumpHtml: `Dobra a força da ${sym("slot_madrugada", "sym-brass")} nesta rodada e rende <strong>+3</strong> ${sym("cash", "sym-cash")}.`,
+      passiveHtml: `${sym("slot_madrugada", "sym-brass")} gera ${cashValHtml("+1")} e ${ibopeValHtml("+3")} (${ibopeValHtml("+5")} nos turnos 7–10).`,
+      trumpHtml: `Dobra o ${sym("ibope", "sym-ibope")} da ${sym("slot_madrugada", "sym-brass")} nesta rodada e rende ${cashValHtml("+3")}.`,
       trumpChip: `${svgIcon("trump", "ic-sm")}<span>2x</span>${svgIcon("slot_madrugada", "ic-xs")}`,
     },
     mtv: {
-      passiveHtml: `Atrações ${ceBadgeHtml("14", "ce-inline")} ${ceBadgeHtml("16", "ce-inline")} ${ceBadgeHtml("18", "ce-inline")} ganham <strong>+2.5</strong> força de ${sym("ibope", "sym-ibope")}/rodada.`,
-      trumpHtml: `Sabota <strong>-4</strong> cartas de uma pilha e dá <strong>+4</strong> força para ${ceBadgeHtml("16", "ce-inline")}/${ceBadgeHtml("18", "ce-inline")}.`,
+      passiveHtml: `Atrações ${ceBadgeHtml("14", "ce-inline")} ${ceBadgeHtml("16", "ce-inline")} ${ceBadgeHtml("18", "ce-inline")} ganham ${ibopeValHtml("+3")} por rodada.`,
+      trumpHtml: `Sabota <strong>-4</strong> cartas de uma pilha e dá ${ibopeValHtml("+4")} para ${ceBadgeHtml("16", "ce-inline")}/${ceBadgeHtml("18", "ce-inline")}.`,
       trumpChip: `${svgIcon("trump", "ic-sm")}<span>-4</span>${svgIcon("trend_down", "ic-xs")}`,
     },
     cultura: {
-      passiveHtml: `Imune à fadiga ao Manter Grade; ${ceBadgeHtml("L", "ce-inline")} ou ${sym("genre_jornalismo")} ganham <strong>+2.5</strong> força em ${sym("slot_manha", "sym-brass")}/${sym("slot_tarde", "sym-brass")}.`,
+      passiveHtml: `Imune à fadiga ao Manter Grade; ${ceBadgeHtml("L", "ce-inline")} ou ${sym("genre_jornalismo")} ganham ${ibopeValHtml("+3")} em ${sym("slot_manha", "sym-brass")}/${sym("slot_tarde", "sym-brass")}.`,
       trumpHtml: `Repõe <strong>+2</strong> em duas pilhas e dobra sua melhor atração de ${sym("slot_manha", "sym-brass")}/${sym("slot_tarde", "sym-brass")}.`,
       trumpChip: `${svgIcon("trump", "ic-sm")}<span>+2/+2</span>${svgIcon("trend_up", "ic-xs")}`,
     },
     redetv: {
-      passiveHtml: `Ao Alugar Horário, ganha <strong>+2</strong> ${sym("cash", "sym-cash")} extra e ${sym("lock", "sym-brass")} contrato dura <strong>-1 rodada</strong>.`,
-      trumpHtml: `Rouba <strong>35%</strong> do ${sym("ibope", "sym-ibope")} rival no horário da sua atração de maior Classificação Etária.`,
-      trumpChip: `${svgIcon("trump", "ic-sm")}${svgIcon("steal", "ic-xs")}<span>35%</span>`,
+      passiveHtml: `Ao Alugar Horário, ganha ${cashValHtml("+2")} extra e ${sym("lock", "sym-brass")} contrato dura <strong>-1 rodada</strong>.`,
+      trumpHtml: `Rouba ${ibopeValHtml("6")} de cada rival no horário da sua atração de maior Classificação Etária.`,
+      trumpChip: `${svgIcon("trump", "ic-sm")}${svgIcon("steal", "ic-xs")}<span>+6</span>`,
     },
   };
   return map[bId] || map.globo;
@@ -360,6 +360,8 @@ function broadcasterVisualSummary(bId) {
 window.CEIcons = {
   svgIcon,
   sym,
+  cashValHtml,
+  ibopeValHtml,
   ceBadgeHtml,
   broadcasterLogoHtml,
   demandBarsHtml,

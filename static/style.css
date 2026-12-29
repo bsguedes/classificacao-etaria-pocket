@@ -93,9 +93,23 @@ body {
 .ce-img-badge.ce-lg { width: 34px; height: 34px; border-radius: 6px; }
 .ce-img-badge.ce-inline { width: 18px; height: 18px; border-radius: 4px; vertical-align: middle; margin: 0 2px; box-shadow: none; }
 .inline-sym { display: inline-flex; align-items: center; vertical-align: middle; margin: 0 2px; }
-.sym-cash { color: #86efac; }
+.sym-cash { color: #4ade80; }
 .sym-ibope { color: #fda4af; }
 .sym-brass { color: var(--brass); }
+.cash-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #4ade80;
+  font-weight: 800;
+}
+.ibope-val {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: #fda4af;
+  font-weight: 800;
+}
 
 /* Visual 12-Bar Audience Demand Gauge (NO "x/y" fractions!) */
 .dem-bars-wrap {
@@ -558,9 +572,9 @@ input:focus { border-color: var(--brass); }
   .event-pill { max-width: 82px; }
 }
 .token-cash {
-  background: rgba(212, 168, 83, 0.18);
-  border: 1px solid rgba(212, 168, 83, 0.5);
-  color: #f4d284;
+  background: rgba(34, 197, 94, 0.16);
+  border: 1px solid rgba(74, 222, 128, 0.55);
+  color: #4ade80;
 }
 .token-ibope {
   background: rgba(201, 51, 43, 0.2);
@@ -969,9 +983,9 @@ input:focus { border-color: var(--brass); }
   position: absolute;
   top: 6px;
   left: 6px;
-  background: #171411;
-  border: 1.5px solid var(--brass);
-  color: #f4d284;
+  background: #0e2416;
+  border: 1.5px solid #22c55e;
+  color: #4ade80;
   font-family: var(--font-mono);
   font-weight: 900;
   font-size: 0.82rem;
@@ -1710,58 +1724,56 @@ input:focus { border-color: var(--brass); }
   50% { transform: translateY(-2px); }
 }
 
-.draft-dock {
-  border-top: 2px solid var(--brass);
-  background: linear-gradient(180deg, #272119 0%, #191511 100%);
-}
-.draft-dock-head {
+/* Inline Draft Reminder Bar (Hand stays always visible!) */
+.draft-reminder-bar {
   display: flex;
   align-items: center;
   gap: 8px;
-  flex-wrap: wrap;
-  font-family: var(--font-display);
-  font-size: 1.02rem;
-  letter-spacing: 0.4px;
+  background: rgba(212, 168, 83, 0.13);
+  border: 1px solid rgba(212, 168, 83, 0.55);
+  border-radius: 9px;
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  color: var(--paper);
 }
-.draft-quick-row {
-  display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 6px;
-  width: 100%;
-}
-.draft-pick-btn {
-  background: var(--board-well);
-  border: 1.5px solid var(--line);
-  border-radius: 10px;
-  padding: 7px 4px;
-  color: var(--text);
-  display: flex;
-  flex-direction: column;
+.draft-reminder-bar strong { color: var(--brass); }
+
+/* Multiplier Badge on Demand Stacks & Spotlight Tier Row */
+.deck-mult-row {
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  cursor: pointer;
-  transition: border-color 0.14s, transform 0.12s;
-  min-width: 0;
-}
-.draft-pick-btn:hover {
-  border-color: var(--brass);
-  transform: translateY(-2px);
-}
-.draft-pick-btn.empty-stack {
-  border-style: dashed;
-  opacity: 0.85;
-}
-.draft-pick-name {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: 0.78rem;
-  letter-spacing: 0.3px;
-}
-.draft-pick-sub {
   font-family: var(--font-mono);
-  font-size: 0.62rem;
+  font-size: 0.68rem;
+  font-weight: 800;
+  color: #fda4af;
+}
+.mult-tier-strip {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+  margin-top: 8px;
+}
+.mult-tier-pill {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--line-soft);
+  border-radius: 8px;
+  padding: 6px 4px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
   color: var(--muted);
 }
+.mult-tier-pill strong { font-size: 0.88rem; color: var(--paper); }
+.mult-tier-pill.active {
+  border-color: var(--brass);
+  background: rgba(212, 168, 83, 0.18);
+  color: var(--paper);
+}
+.mult-tier-pill.active strong { color: #fda4af; }
 
 /* Hand Dock 3-Button Compact Fit on Mobile */
 .hand-dock-actions {

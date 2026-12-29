@@ -2,6 +2,8 @@
 const {
   svgIcon,
   sym,
+  cashValHtml,
+  ibopeValHtml,
   ceBadgeHtml,
   broadcasterLogoHtml,
   demandBarsHtml,
@@ -142,9 +144,9 @@ function escapeHtml(txt) {
 
 function formatRichGameText(txt) {
   return escapeHtml(txt)
-    .replace(/([+-]?\d+)\s*\$/g, (_, n) => `${n} ${sym("cash", "sym-cash")}`)
-    .replace(/\$\s*(\d+)/g, (_, n) => `${n} ${sym("cash", "sym-cash")}`)
-    .replace(/([+-]?\d+)\s*pts\b/gi, (_, n) => `${n} ${sym("ibope", "sym-ibope")}`);
+    .replace(/([+-]?\d+)\s*\$/g, (_, n) => cashValHtml(n))
+    .replace(/\$\s*(\d+)/g, (_, n) => cashValHtml(n))
+    .replace(/([+-]?\d+)\s*pts\b/gi, (_, n) => ibopeValHtml(n));
 }
 
 // ---------------- Fullscreen Phase Transition Splash ----------------
@@ -486,25 +488,27 @@ function renderGame(g) {
     rivalsRow.appendChild(btn);
   });
 
-  // 2. CENTER TABLE: 5 Demand Stacks (Visual Bar Gauges — interactive directly in Phase 1 Draft!)
+  // 2. CENTER TABLE: 5 Demand Stacks (Bar Gauges + Audience Multiplier ×1..×5 — directly clickable to draft!)
   const isDraftPhase = g.phase === "draft" && !me.draft_locked;
   $("#zone-market").classList.toggle("draft-active", isDraftPhase);
   $("#market-hint").textContent = isDraftPhase
     ? "TOQUE NUMA PILHA PARA CONTRATAR GRÁTIS"
-    : "DEMANDA DEFINE O IBOPE DO GÊNERO";
+    : "TOQUE NA PILHA PARA VER MULTIPLICADOR";
 
   const dGrid = $("#demand-stacks");
   dGrid.innerHTML = "";
   Object.values(g.stacks).forEach((st) => {
     const gen = st.meta;
+    const mult = st.multiplier ?? 1;
     const btn = document.createElement("button");
     btn.className = `deck-stack-3d ${st.cards_left <= 3 ? "stack-low" : ""}`;
     btn.style.setProperty("--deck-color", gen.color);
+    btn.title = `${gen.name} — Multiplicador ${mult}x (${st.cards_left} cartas)`;
     btn.innerHTML = `
       <span style="color:${gen.color}">${svgIcon(gen.icon, "ic")}</span>
       <span class="deck-genre-label">${gen.short}</span>
       ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color)}
-      <span class="deck-cards-left">${st.cards_left > 0 ? `${svgIcon("draw", "ic-xs")}${st.cards_left}` : `${svgIcon("users", "ic-xs")}Estag.`}</span>
+      <span class="deck-mult-row">${svgIcon("ibope", "ic-xs")}×${mult}${st.cards_left === 0 ? " • Est." : ""}</span>
     `;
     btn.onclick = () => {
       if (isDraftPhase) {
@@ -544,7 +548,7 @@ function renderGame(g) {
       bodyHtml = `
         ${cardImgHtml(card, "slot-thumb")}
         <div class="slot-show-name">${card.name}</div>
-        <div class="slot-show-stat">${svgIcon("success", "ic-xs")}${card.base_success}${streak}</div>
+        <div class="slot-show-stat">${svgIcon("ibope", "ic-xs")}${card.base_success}${streak}</div>
       `;
       div.onclick = () => openCardReadonlyModal(card);
     } else if (se.kind === "indie" && se.indie) {
@@ -578,34 +582,13 @@ function renderGame(g) {
     sched.appendChild(div);
   });
 
-  // 4A. PHASE 1 DOCK: Free Talent Draft
-  const draftDock = $("#draft-dock");
-  const showDraftDock = g.phase === "draft" && !me.draft_locked;
-  draftDock.classList.toggle("hidden", !showDraftDock);
-  if (showDraftDock) {
-    const qRow = $("#draft-quick-row");
-    qRow.innerHTML = "";
-    Object.values(g.stacks).forEach((st) => {
-      const gen = st.meta;
-      const b = document.createElement("button");
-      b.className = `draft-pick-btn ${st.cards_left === 0 ? "empty-stack" : ""}`;
-      b.innerHTML = `
-        <span style="color:${gen.color}">${svgIcon(gen.icon, "ic")}</span>
-        <span class="draft-pick-name">${gen.short}</span>
-        ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color)}
-        <span class="draft-pick-sub">${st.cards_left > 0 ? "Grátis" : "Estagiário"}</span>
-      `;
-      b.onclick = () => submitDraft(st.genre);
-      qRow.appendChild(b);
-    });
-  }
-
-  // 4B. PHASE 2 DOCK: Hand Cards + Trump / Alugar Horário / Manter Grade
-  const showActionDock = g.phase === "action" && !me.locked_in;
-  $("#choosing-area").classList.toggle("hidden", !showActionDock);
-
+  // 4. FOREGROUND: Hand ALWAYS Visible (with subtle free-draft reminder during Phase 1!)
   const locked =
     (g.phase === "draft" && me.draft_locked) || (g.phase === "action" && me.locked_in);
+  const showHandArea = (g.phase === "draft" || g.phase === "action") && !locked;
+  $("#choosing-area").classList.toggle("hidden", !showHandArea);
+  $("#draft-reminder-bar").classList.toggle("hidden", !isDraftPhase);
+
   $("#locked-banner").classList.toggle("hidden", !locked);
   if (locked) {
     $("#locked-title").textContent =
@@ -618,28 +601,30 @@ function renderGame(g) {
       : "Resolvendo a rodada...";
   }
 
-  if (showActionDock) {
+  if (showHandArea) {
+    const isActionPhase = g.phase === "action" && !me.locked_in;
     const bVis = broadcasterVisualSummary(me.broadcaster_id);
     const trumpBtn = $("#btn-trump-toggle");
-    trumpBtn.disabled = me.trump_used || me.locked_in;
-    trumpBtn.classList.toggle("active", state.useTrump && !me.trump_used);
+    trumpBtn.disabled = !isActionPhase || me.trump_used || me.locked_in;
+    trumpBtn.classList.toggle("active", isActionPhase && state.useTrump && !me.trump_used);
     trumpBtn.innerHTML = me.trump_used ? `${svgIcon("trump", "ic-sm")}<span>USADO</span>` : bVis.trumpChip;
 
     const rentBtn = $("#btn-rent-slot");
-    const canRent = (me.free_rent_slots || []).length > 0 && (me.indie_offers || []).length > 0;
+    const canRent = isActionPhase && (me.free_rent_slots || []).length > 0 && (me.indie_offers || []).length > 0;
     rentBtn.disabled = !canRent;
     rentBtn.innerHTML = `${svgIcon("commercials", "ic-sm")}<span>Alugar</span>`;
 
     const keepBtn = $("#btn-keep-schedule");
     const noFat = me.broadcaster_id === "cultura" || Boolean(ev?.no_fatigue);
+    keepBtn.disabled = !isActionPhase;
     keepBtn.title = noFat
       ? "Manter grade atual sem fadiga"
-      : "Manter grade atual (-15% força de audiência nesta rodada)";
+      : "Manter grade atual (-2 audiência por atração nesta rodada)";
     keepBtn.innerHTML = `${svgIcon("clock", "ic-sm")}<span>Manter</span>`;
 
     const needsGenre1 = ["globo", "mtv", "cultura"].includes(me.broadcaster_id);
     const needsGenre2 = me.broadcaster_id === "cultura";
-    $("#trump-active-bar").classList.toggle("hidden", !state.useTrump || me.trump_used);
+    $("#trump-active-bar").classList.toggle("hidden", !isActionPhase || !state.useTrump || me.trump_used);
     $("#trump-bar-text").innerHTML = `${svgIcon("trump", "ic-sm")} <strong>${bSpec.trump_name}</strong>`;
 
     const tSel = $("#trump-genre-select");
@@ -664,11 +649,11 @@ function renderGame(g) {
       });
     }
 
-    // Hand Cards (Unlimited Hand Size, Swipeable Fullscreen Modal!)
+    // Hand Cards (Always Visible, Unlimited Hand Size, Swipeable Fullscreen Modal!)
     const handEl = $("#hand-carousel");
     handEl.innerHTML = "";
     me.hand.forEach((card, cardIdx) => {
-      const projCash = me.cash + (state.useTrump && me.broadcaster_id === "sbt" ? 5 : 0);
+      const projCash = me.cash + (isActionPhase && state.useTrump && me.broadcaster_id === "sbt" ? 5 : 0);
       const canAfford = projCash >= card.effective_cost;
       const gen = g.genres[card.genre];
       const el = document.createElement("div");
@@ -679,7 +664,7 @@ function renderGame(g) {
         <div class="tv-card-img-wrap">
           ${cardImgHtml(card)}
           <span class="card-cost-tag">${svgIcon("cash", "ic-xs")}${card.effective_cost}</span>
-          <span class="card-ibope-tag">${svgIcon("success", "ic-xs")}${card.base_success}</span>
+          <span class="card-ibope-tag">${svgIcon("ibope", "ic-xs")}${card.base_success}</span>
           <span class="card-genre-corner" style="color:${gen.color}">${svgIcon(gen.icon, "ic-xs")}</span>
           ${ceBadgeHtml(card.age, "card-ce-corner")}
         </div>
@@ -688,7 +673,7 @@ function renderGame(g) {
           ${cardAbilityBadgesHtml(card)}
         </div>
       `;
-      el.onclick = () => openCardPlayModal(card, canAfford, cardIdx);
+      el.onclick = () => openCardPlayModal(card, isActionPhase && canAfford, cardIdx);
       handEl.appendChild(el);
     });
   }
@@ -793,7 +778,7 @@ function openRentModal(g) {
       const sl = g.slots.find((s) => s.id === state.rentSelectedSlot);
       const totalUpfront = activeIndie.upfront_cash + (sl?.rent_bonus || 0) + redetvExtra + evExtra;
       confirmBtn.disabled = false;
-      confirmBtn.innerHTML = `${svgIcon("contract", "ic")} <span>ASSINAR EM ${sl.name.toUpperCase()}</span> <span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px">(+${totalUpfront} ${svgIcon("cash", "ic-sm")})</span>`;
+      confirmBtn.innerHTML = `${svgIcon("contract", "ic")} <span>ASSINAR EM ${sl.name.toUpperCase()}</span> <span style="margin-left:4px">(${cashValHtml(`+${totalUpfront}`)})</span>`;
     } else {
       confirmBtn.disabled = true;
       confirmBtn.textContent = "SELECIONE PROPOSTA E HORÁRIO";
@@ -841,20 +826,39 @@ function openIndieInfoModal(ind, contractLeft, sl) {
 // ---------------- Component Spotlights ----------------
 function openDeckSpotlight(st, g) {
   const gen = st.meta;
+  const mult = st.multiplier ?? 1;
+  const tiers = [
+    { range: "0–2", m: 1 },
+    { range: "3–5", m: 2 },
+    { range: "6–8", m: 3 },
+    { range: "9–11", m: 4 },
+    { range: "12", m: 5 },
+  ];
+  const tiersHtml = tiers
+    .map(
+      (t) =>
+        `<div class="mult-tier-pill ${t.m === mult ? "active" : ""}"><span>${t.range}</span><strong>×${t.m}</strong></div>`
+    )
+    .join("");
+
   $("#info-modal-body").innerHTML = `
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
       <div class="tut-hero-icon" style="color:${gen.color};border-color:${gen.color}">${svgIcon(gen.icon, "ic-xl")}</div>
       <div style="flex:1">
         <div class="section-kicker" style="margin:0 0 2px">PILHA DE DEMANDA & CONTRATAÇÃO</div>
-        <h2 style="font-family:var(--font-display);margin:0 0 6px;font-size:1.6rem">${gen.name.toUpperCase()}</h2>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
+          <h2 style="font-family:var(--font-display);margin:0;font-size:1.6rem">${gen.name.toUpperCase()}</h2>
+          <span class="token-pill token-ibope" style="font-size:0.95rem">${svgIcon("ibope", "ic-sm")}×${mult}</span>
+        </div>
         ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color)}
       </div>
     </div>
     <div class="mech-box">
-      <div class="mech-box-label">${svgIcon("ibope", "ic-xs")} Estado da Pilha</div>
+      <div class="mech-box-label">${svgIcon("ibope", "ic-xs")} Multiplicador de Audiência por Nível da Pilha</div>
+      <div class="mult-tier-strip">${tiersHtml}</div>
+      <div class="mech-line" style="margin-top:8px">${svgIcon("ibope", "ic-sm")}<span>Neste nível, cada atração de <strong>${gen.name}</strong> multiplica sua audiência base por ${ibopeValHtml(`×${mult}`)}.</span></div>
       <div class="mech-line">${svgIcon("draw", "ic-sm")}<span><strong>${st.cards_left}</strong> cartas disponíveis nesta pilha (reserva: <strong>${st.reserve_left ?? 0}</strong>).</span></div>
-      <div class="mech-line">${svgIcon("ibope", "ic-sm")}<span>Quanto mais cheia a pilha, maior a audiência das atrações de <strong>${gen.name}</strong> ao rodar a grade!</span></div>
-      <div class="mech-line">${svgIcon("users", "ic-sm")}<span>Se a pilha chegar a 0, quem contratar daqui recebe um <strong>Estagiário / Influencer</strong> sem mexer na pilha.</span></div>
+      <div class="mech-line">${svgIcon("users", "ic-sm")}<span>Se a pilha secar (0), quem contratar daqui recebe um <strong>Estagiário / Influencer</strong> sem mexer na pilha.</span></div>
     </div>
   `;
   $("#info-modal").classList.remove("hidden");
@@ -966,7 +970,7 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
     <div class="fs-card-hero">
       ${cardImgHtml(card)}
       <span class="card-cost-tag" style="font-size:0.95rem;padding:4px 10px">${svgIcon("cash", "ic-sm")}${card.effective_cost ?? card.cost}</span>
-      <span class="card-ibope-tag" style="font-size:0.95rem;padding:4px 10px">${svgIcon("success", "ic-sm")}${card.base_success}</span>
+      <span class="card-ibope-tag" style="font-size:0.95rem;padding:4px 10px">${svgIcon("ibope", "ic-sm")}${card.base_success}</span>
       ${ceBadgeHtml(card.age, "card-ce-corner ce-lg")}
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -977,8 +981,7 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
       <span class="mono-pill" style="color:${gen.color};display:inline-flex;align-items:center;gap:5px">${svgIcon(gen.icon, "ic-sm")}${gen.name}</span>
     </div>
     <div class="mech-box">
-      <div class="mech-box-label">${svgIcon("trump", "ic-xs")} Mecânica / Habilidade</div>
-      <div style="margin-bottom:6px">${cardAbilityBadgesHtml(card)}</div>
+      <div style="margin-bottom:${mechLines ? "8px" : "0"}">${cardAbilityBadgesHtml(card)}</div>
       ${mechLines}
     </div>
     <div class="fluff-box">
@@ -987,6 +990,7 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
     </div>
   `;
 
+  const isActionPhase = g.phase === "action" && !me.locked_in;
   $(".slot-picker-title").classList.remove("hidden");
   $("#slot-picker").classList.remove("hidden");
   $(".modal-actions").classList.remove("hidden");
@@ -995,9 +999,13 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
   picker.innerHTML = "";
   const confirmBtn = $("#btn-confirm-play");
   confirmBtn.disabled = true;
-  confirmBtn.innerHTML = canAfford
-    ? `SELECIONE UM HORÁRIO`
-    : `CAIXA INSUFICIENTE (${card.effective_cost} ${svgIcon("cash", "ic-sm")})`;
+  if (!isActionPhase) {
+    confirmBtn.textContent = "CONTRATE 1 CARTA NUMA PILHA PRIMEIRO";
+  } else {
+    confirmBtn.innerHTML = canAfford
+      ? `SELECIONE UM HORÁRIO`
+      : `CAIXA INSUFICIENTE (${cashValHtml(card.effective_cost)})`;
+  }
 
   g.slots.forEach((sl) => {
     const allowed = validSlots.includes(sl.id);
@@ -1032,7 +1040,7 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
       btn.classList.add("selected");
       state.selectedSlot = sl.id;
       confirmBtn.disabled = false;
-      confirmBtn.innerHTML = `${svgIcon(sl.icon, "ic")} <span>COLOCAR EM ${sl.name.toUpperCase()}</span> <span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px">(${card.effective_cost} ${svgIcon("cash", "ic-sm")})</span>`;
+      confirmBtn.innerHTML = `${svgIcon(sl.icon, "ic")} <span>COLOCAR EM ${sl.name.toUpperCase()}</span> <span style="margin-left:4px">(${cashValHtml(card.effective_cost)})</span>`;
     };
     picker.appendChild(btn);
   });
@@ -1046,8 +1054,8 @@ function stepHandCardModal(delta) {
   const n = g.me.hand.length;
   const nextIdx = (state.handModalIndex + delta + n) % n;
   const card = g.me.hand[nextIdx];
-  const projCash = g.me.cash + (state.useTrump && g.me.broadcaster_id === "sbt" ? 5 : 0);
-  openCardPlayModal(card, projCash >= card.effective_cost, nextIdx);
+    const projCash = g.me.cash + (g.phase === "action" && state.useTrump && g.me.broadcaster_id === "sbt" ? 5 : 0);
+    openCardPlayModal(card, g.phase === "action" && !g.me.locked_in && projCash >= card.effective_cost, nextIdx);
 }
 
 $("#btn-card-prev").addEventListener("click", () => stepHandCardModal(-1));

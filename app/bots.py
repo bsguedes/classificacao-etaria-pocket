@@ -77,7 +77,8 @@ def choose_bot_action(room: GameRoom, bot: PlayerState) -> TurnSubmission:
 
             cap = SLOT_META[slot]["ibope_cap"]
             demand = room.state.stacks[card.genre].demand_size
-            val = card.base_success * (1.2 + 0.28 * demand) * (cap / 20.0) - cost * 0.75
+            mult = 1 if demand <= 2 else (2 if demand <= 5 else (3 if demand <= 8 else (4 if demand <= 11 else 5)))
+            val = card.base_success * mult * (cap / 20.0) - cost * 0.65
 
             if card.is_intern:
                 val -= 3.5
@@ -89,7 +90,8 @@ def choose_bot_action(room: GameRoom, bot: PlayerState) -> TurnSubmission:
             elif entry.kind == "attraction" and entry.card_id is not None:
                 old_c = CARDS_BY_ID[entry.card_id]
                 old_d = room.state.stacks[old_c.genre].demand_size
-                old_val = old_c.base_success * (1.2 + 0.28 * old_d) * (cap / 20.0)
+                old_mult = 1 if old_d <= 2 else (2 if old_d <= 5 else (3 if old_d <= 8 else (4 if old_d <= 11 else 5)))
+                old_val = old_c.base_success * old_mult * (cap / 20.0)
                 if val - old_val < 2.2:
                     continue
                 val = (val - old_val) - 1.0

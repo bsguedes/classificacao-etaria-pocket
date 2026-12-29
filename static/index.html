@@ -7,7 +7,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=12" />
+  <link rel="stylesheet" href="/static/style.css?v=13" />
 </head>
 <body>
   <div id="app">
@@ -165,17 +165,12 @@
         </div>
       </div>
 
-      <!-- PHASE 1 BANNER: FREE TALENT DRAFT -->
-      <div id="draft-dock" class="hand-dock draft-dock hidden">
-        <div class="draft-dock-head">
+      <!-- FOREGROUND: ALWAYS-VISIBLE HAND OF CARDS + PROGRAMMING ACTIONS -->
+      <div id="choosing-area" class="hand-dock">
+        <div id="draft-reminder-bar" class="draft-reminder-bar hidden">
           <span class="live-badge badge-brass">CONTRATAÇÃO GRÁTIS</span>
-          <strong>ESCOLHA UMA PILHA PARA CONTRATAR</strong>
+          <span>Toque em uma <strong>Pilha de Demanda</strong> acima para adicionar 1 carta grátis à sua mão</span>
         </div>
-        <div id="draft-quick-row" class="draft-quick-row"></div>
-      </div>
-
-      <!-- PHASE 2: PHYSICAL HAND OF CARDS + PROGRAMMING ACTIONS -->
-      <div id="choosing-area" class="hand-dock hidden">
         <div class="hand-dock-bar">
           <div class="hand-dock-title">
             <span>SUA MÃO</span>
@@ -317,7 +312,7 @@
     </section>
   </div>
 
-  <script src="/static/icons.js?v=11"></script>
-  <script src="/static/app.js?v=11"></script>
+  <script src="/static/icons.js?v=13"></script>
+  <script src="/static/app.js?v=13"></script>
 </body>
 </html>

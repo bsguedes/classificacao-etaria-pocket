@@ -40,7 +40,20 @@ def gen_room_code() -> str:
     return "".join(random.choices(alphabet, k=4))
 
 
-def _allocate_proportional_ints(weights: dict[str, float], total: int) -> dict[str, int]:
+def demand_multiplier(cards_left: int) -> int:
+    """Clean integer audience multiplier for each Demand Stack level (0..12)."""
+    if cards_left <= 2:
+        return 1
+    if cards_left <= 5:
+        return 2
+    if cards_left <= 8:
+        return 3
+    if cards_left <= 11:
+        return 4
+    return 5
+
+
+def _allocate_proportional_ints(weights: dict[str, int], total: int) -> dict[str, int]:
     """Largest-remainder integer allocation summing exactly to `total`."""
     if total <= 0 or not weights:
         return {k: 0 for k in weights}
@@ -450,25 +463,25 @@ class GameRoom:
                     self._adjust_demand_tokens(target_g, 3)
                     active_trumps[pid] = {"kind": "globo", "genre": target_g}
                     entry["effects"].append(
-                        {"icon": "trump", "text": f"Trunfo {spec.trump_name}: +3 {GENRE_META[target_g]['name']} e +4 força"}
+                        {"icon": "trump", "text": f"Trunfo {spec.trump_name}: +3 {GENRE_META[target_g]['name']} e +4 pts"}
                     )
                 elif p.broadcaster_id == "sbt":
                     p.cash += 5
                     active_trumps[pid] = {"kind": "sbt"}
-                    entry["effects"].append({"icon": "cash", "text": f"Trunfo {spec.trump_name}: +5$ e +3 força Audit./Humor"})
+                    entry["effects"].append({"icon": "cash", "text": f"Trunfo {spec.trump_name}: +5$ e +3 pts Audit./Humor"})
                 elif p.broadcaster_id == "record":
                     p.ignore_age_this_turn = True
                     active_trumps[pid] = {"kind": "record"}
-                    entry["effects"].append({"icon": "unlock", "text": f"Trunfo {spec.trump_name}: C.E. livre e +5 força na carta"})
+                    entry["effects"].append({"icon": "unlock", "text": f"Trunfo {spec.trump_name}: C.E. livre e +5 pts na carta"})
                 elif p.broadcaster_id == "band":
                     p.cash += 3
                     active_trumps[pid] = {"kind": "band"}
-                    entry["effects"].append({"icon": "slot_madrugada", "text": f"Trunfo {spec.trump_name}: 2x força na Madrugada e +3$"})
+                    entry["effects"].append({"icon": "slot_madrugada", "text": f"Trunfo {spec.trump_name}: 2x audiência na Madrugada e +3$"})
                 elif p.broadcaster_id == "mtv":
                     self._adjust_demand_tokens(target_g, -4)
                     active_trumps[pid] = {"kind": "mtv"}
                     entry["effects"].append(
-                        {"icon": "trend_down", "text": f"Trunfo {spec.trump_name}: -4 {GENRE_META[target_g]['name']} e +4 força 16/18"}
+                        {"icon": "trend_down", "text": f"Trunfo {spec.trump_name}: -4 {GENRE_META[target_g]['name']} e +4 pts 16/18"}
                     )
                 elif p.broadcaster_id == "cultura":
                     g2 = sub.trump_genre_2 or (
@@ -486,7 +499,7 @@ class GameRoom:
                 elif p.broadcaster_id == "redetv":
                     active_trumps[pid] = {"kind": "redetv"}
                     entry["effects"].append(
-                        {"icon": "steal", "text": f"Trunfo {spec.trump_name}: rouba 35% do share rival no horário mais pesado!"}
+                        {"icon": "steal", "text": f"Trunfo {spec.trump_name}: rouba +6 pts de cada rival no horário mais pesado!"}
                     )
 
             # 2. Main Action
@@ -508,7 +521,7 @@ class GameRoom:
                 elif old_slot.kind == "indie" and old_slot.contract_left > 0:
                     broke_contract = True
                     ind_name = INDEPENDENT_SHOWS[old_slot.indie_id].name if old_slot.indie_id in INDEPENDENT_SHOWS else "Contrato"
-                    entry["effects"].append({"icon": "unlock", "text": f"Quebrou contrato de {ind_name} (+3 força!)"})
+                    entry["effects"].append({"icon": "unlock", "text": f"Quebrou contrato de {ind_name} (+4 pts!)"})
 
                 p.schedule[sub.slot_id] = SlotEntry(
                     kind="attraction", card_id=card.id, contract_left=0, turns_on_air=0
@@ -574,7 +587,7 @@ class GameRoom:
                 entry["effects"].append(
                     {
                         "icon": "clock",
-                        "text": "Sem fadiga (Acervo Clássico!)" if no_fat else "Fadiga de reprise (-15% força nesta rodada)",
+                        "text": "Sem fadiga (Acervo Clássico!)" if no_fat else "Fadiga de reprise (-2 pts por atração nesta rodada)",
                     }
                 )
 
@@ -685,8 +698,8 @@ class GameRoom:
             for cid in pl.played_card_ids()
         }
 
-        # Pass C: Compute Per-Slot Audience Power (Manhã -> Madrugada)
-        slot_power: dict[str, dict[SlotId, float]] = {pid: {} for pid in order}
+        # Pass C: Compute Pure-Integer Per-Slot Audience (Manhã -> Madrugada)
+        slot_power: dict[str, dict[SlotId, int]] = {pid: {} for pid in order}
         steal_share_slots: list[tuple[str, SlotId, str]] = []
 
         for pid in order:
@@ -698,64 +711,64 @@ class GameRoom:
                 g = CARDS_BY_ID[cid].genre
                 genre_counts[g] = genre_counts.get(g, 0) + 1
 
-            prev_power = 0.0
+            prev_power = 0
             for idx, slot_id in enumerate(SLOT_ORDER):
                 se = p.schedule[slot_id]
                 if se.kind == "commercial":
-                    power = 0.6
+                    power = 1
                 elif se.kind == "indie":
                     indie = INDEPENDENT_SHOWS.get(se.indie_id or "")
-                    power = 4.2 if (indie and indie.effect_type == "late_cult" and slot_id == SlotId.MADRUGADA) else 0.5
+                    power = 5 if (indie and indie.effect_type == "late_cult" and slot_id == SlotId.MADRUGADA) else 1
                 elif se.kind == "attraction" and se.card_id is not None:
                     card = CARDS_BY_ID[se.card_id]
-                    d = self.state.stacks[card.genre].demand_size
-                    power = card.base_success * (1.1 + 0.26 * d)
+                    mult = demand_multiplier(self.state.stacks[card.genre].demand_size)
+                    power = card.base_success * mult
                     if card.is_intern:
-                        power = min(power, 2.5)
+                        power = min(power, 3)
 
-                    # Card Abilities affecting Audience Power
+                    # Card Abilities (100% pure integers!)
                     ab = card.ability_type
                     param = card.ability_param
                     if ab == "combo":
                         partner = param.get("partner")
                         if partner and partner in global_names:
-                            c_boost = 12.0 if ev.get("double_combos") else 6.0
+                            c_boost = 12 if ev.get("double_combos") else 6
                             power += c_boost
                             entry["special_fx"] = {"kind": "combo", "card": card.name, "partner": partner}
                             entry["effects"].append(
-                                {"icon": "combo", "text": f"Combo {card.name} + {partner} (+{int(c_boost)} força!)"}
+                                {"icon": "combo", "text": f"Combo {card.name} + {partner} (+{c_boost} pts!)"}
                             )
                     elif ab == "evergreen":
                         streak = min(4, max(0, se.turns_on_air - 1))
                         if streak > 0:
-                            power += 2.0 * streak
+                            power += 2 * streak
                     elif ab == "lead_in":
-                        if prev_power > 1.0:
-                            power += round(prev_power * 0.4, 2)
+                        if idx > 0 and p.schedule[SLOT_ORDER[idx - 1]].kind == "attraction":
+                            power += 6 if prev_power >= 10 else 4
                     elif ab == "steal_share":
                         steal_share_slots.append((pid, slot_id, card.name))
                     elif ab == "break_contract":
                         if pid in played_this_turn and played_this_turn[pid][0] == slot_id and played_this_turn[pid][2]:
-                            power += 3.0
+                            power += 4
                     elif ab == "bonus_genre_count":
                         g_val = param.get("genre", card.genre.value)
                         others = max(0, genre_counts.get(GenreId(g_val), 0) - 1)
-                        power += 2.2 * others
+                        power += 2 * others
                     elif ab == "copy_prev":
                         if idx > 0 and p.schedule[SLOT_ORDER[idx - 1]].kind == "attraction":
-                            power += 2.5
+                            power += 3
                     elif ab == "night_bonus" and slot_id in (
                         SlotId.NOITE,
                         SlotId.HORARIO_NOBRE,
                         SlotId.MADRUGADA,
                     ):
-                        power += 3.5
+                        power += 4
                     elif ab == "morning_bonus" and slot_id in (SlotId.MANHA, SlotId.TARDE):
-                        power += 3.5
+                        power += 4
                     elif ab == "polemico":
-                        power += 2.0
+                        power += 2
                     elif ab == "shield":
-                        power += 1.5
+                        power += 2
                     elif ab == "piao" and (
                         slot_id == SlotId.HORARIO_NOBRE
                         or (pid in played_this_turn and played_this_turn[pid][1] == card.id)
@@ -765,8 +778,8 @@ class GameRoom:
                         win = eff > 3
                         entry["special_fx"] = {"kind": "piao", "roll": roll, "success": win}
                         if win:
-                            power += 5.0
-                            entry["effects"].append({"icon": "piao", "text": f"Pião ({card.name}): {roll} -> +5 força!"})
+                            power += 5
+                            entry["effects"].append({"icon": "piao", "text": f"Pião ({card.name}): {roll} -> +5 pts!"})
                         else:
                             entry["effects"].append({"icon": "piao", "text": f"Pião ({card.name}): {roll} (Perdeu tudo)"})
                     elif ab == "dado" and (
@@ -776,59 +789,59 @@ class GameRoom:
                         win = random.random() < (0.75 if p.broadcaster_id == "sbt" else 0.66)
                         entry["special_fx"] = {"kind": "dado", "success": win}
                         if win:
-                            power += 5.0
-                            entry["effects"].append({"icon": "dado", "text": f"Dado ({card.name}): +5 força!"})
+                            power += 5
+                            entry["effects"].append({"icon": "dado", "text": f"Dado ({card.name}): +5 pts!"})
                         else:
                             entry["effects"].append({"icon": "dado", "text": f"Dado ({card.name}): Errou!"})
 
-                    # Broadcaster Passives
+                    # Broadcaster Passives (100% pure integers!)
                     if p.broadcaster_id == "globo" and slot_id == SlotId.HORARIO_NOBRE:
-                        power *= 1.35
+                        power += 4
                     elif p.broadcaster_id == "record" and card.age.value == "L":
-                        power += 2.0
+                        power += 2
                     elif p.broadcaster_id == "band" and slot_id == SlotId.MADRUGADA:
-                        power += 5.0 if self.state.turn >= 7 else 3.0
+                        power += 5 if self.state.turn >= 7 else 3
                     elif p.broadcaster_id == "mtv" and card.age.value in ("14", "16", "18"):
-                        power += 2.5
+                        power += 3
                     elif (
                         p.broadcaster_id == "cultura"
                         and slot_id in (SlotId.MANHA, SlotId.TARDE)
                         and (card.age.value == "L" or card.genre == GenreId.JORNALISMO)
                     ):
-                        power += 2.5
+                        power += 3
 
-                    # Active Turn Trumps
+                    # Active Turn Trumps (pure integers!)
                     tr = active_trumps.get(pid)
                     if tr:
                         if tr["kind"] == "globo" and card.genre == tr["genre"]:
-                            power += 4.0
+                            power += 4
                         elif tr["kind"] == "sbt" and card.genre in (GenreId.AUDITORIO, GenreId.INFANTIL):
-                            power += 3.0
+                            power += 3
                         elif (
                             tr["kind"] == "record"
                             and pid in played_this_turn
                             and played_this_turn[pid][0] == slot_id
                         ):
-                            power += 5.0
+                            power += 5
                         elif tr["kind"] == "band" and slot_id == SlotId.MADRUGADA:
-                            power *= 2.0
+                            power *= 2
                         elif tr["kind"] == "mtv" and card.age.value in ("16", "18"):
-                            power += 4.0
+                            power += 4
 
-                    # Event Power Modifiers
-                    b_map = ev.get("boost_genre_power", {})
+                    # Event Audience Modifiers (pure integers!)
+                    b_map = ev.get("boost_genre_flat", {})
                     if card.genre.value in b_map:
-                        power *= float(b_map[card.genre.value])
+                        power += int(b_map[card.genre.value])
                     if ev.get("adult_power_bonus") and card.age.value in ("16", "18"):
-                        power += float(ev["adult_power_bonus"])
+                        power += int(ev["adult_power_bonus"])
                     if ev.get("livre_power_bonus") and card.age.value == "L":
-                        power += float(ev["livre_power_bonus"])
+                        power += int(ev["livre_power_bonus"])
                     if (
                         ev.get("prime_jornalismo_double")
                         and slot_id == SlotId.HORARIO_NOBRE
                         and card.genre == GenreId.JORNALISMO
                     ):
-                        power *= 2.0
+                        power *= 2
 
                     # Fatigue penalty if player chose "Manter Grade" (keep)
                     if (
@@ -837,34 +850,34 @@ class GameRoom:
                         and ab != "evergreen"
                         and not ev.get("no_fatigue")
                     ):
-                        power *= 0.85
+                        power = max(1, power - 2)
                 else:
-                    power = 0.5
+                    power = 1
 
-                slot_power[pid][slot_id] = max(0.2, power)
-                prev_power = power
+                slot_power[pid][slot_id] = max(1, int(power))
+                prev_power = slot_power[pid][slot_id]
 
             # Cultura Trump: double best slot in Manhã or Tarde
             if active_trumps.get(pid, {}).get("kind") == "cultura":
                 best_mt = max((SlotId.MANHA, SlotId.TARDE), key=lambda s: slot_power[pid][s])
-                slot_power[pid][best_mt] *= 2.0
+                slot_power[pid][best_mt] *= 2
 
-        # Direct Share Steal pass (steal_share cards + RedeTV! trump)
+        # Direct Share Steal pass (steal_share cards + RedeTV! trump — pure integers!)
         for thief_pid, s_id, cname in steal_share_slots:
-            stolen_total = 0.0
+            stolen_total = 0
             for other_pid in order:
                 if other_pid == thief_pid:
                     continue
                 other_p = self.state.players[other_pid]
                 if other_p.shielded or other_p.schedule[s_id].kind != "attraction":
                     continue
-                take = min(3.5, slot_power[other_pid][s_id] * 0.22)
-                slot_power[other_pid][s_id] = max(0.5, slot_power[other_pid][s_id] - take)
+                take = min(3, max(0, slot_power[other_pid][s_id] - 1))
+                slot_power[other_pid][s_id] -= take
                 stolen_total += take
-            if stolen_total > 0.4:
+            if stolen_total > 0:
                 slot_power[thief_pid][s_id] += stolen_total
                 resolution_logs[thief_pid]["effects"].append(
-                    {"icon": "steal", "text": f"{cname}: roubou share direto em {SLOT_META[s_id]['name']}!"}
+                    {"icon": "steal", "text": f"{cname}: roubou +{stolen_total} pts em {SLOT_META[s_id]['name']}!"}
                 )
 
         for pid, tr in active_trumps.items():
@@ -876,12 +889,12 @@ class GameRoom:
                         attr_slots,
                         key=lambda s: (AGE_ORDER[CARDS_BY_ID[p.schedule[s].card_id].age.value], SLOT_META[s]["ibope_cap"]),
                     )
-                    stolen_total = 0.0
+                    stolen_total = 0
                     for other_pid in order:
                         if other_pid == pid:
                             continue
-                        take = slot_power[other_pid][target_slot] * 0.35
-                        slot_power[other_pid][target_slot] = max(0.3, slot_power[other_pid][target_slot] - take)
+                        take = min(6, max(0, slot_power[other_pid][target_slot] - 1))
+                        slot_power[other_pid][target_slot] -= take
                         stolen_total += take
                     slot_power[pid][target_slot] += stolen_total
 
@@ -1186,6 +1199,7 @@ class GameRoom:
                 "reserve_left": len(self.state.stacks[g].reserve),
                 "max_cards": MAX_STACK_CARDS,
                 "demand_size": self.state.stacks[g].demand_size,
+                "multiplier": demand_multiplier(self.state.stacks[g].demand_size),
             }
             for g in GenreId
         }
