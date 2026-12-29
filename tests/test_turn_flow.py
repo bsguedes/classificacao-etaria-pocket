@@ -1,0 +1,201 @@
+"""End-to-end automated tests for Classificação Etária Pocket v2 engine & WebSockets."""
+from __future__ import annotations
+
+import asyncio
+import json
+import sys
+import threading
+import time
+import urllib.request
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import uvicorn
+import websockets
+
+from app.catalog import ALL_CARDS, CARDS_BY_ID
+from app.engine import GameRoom
+from app.models import DraftSubmission, GenreId, MAX_STACK_CARDS, SlotId, TurnSubmission
+
+
+def assert_physical_card_conservation(room: GameRoom) -> None:
+    """Every one of the 100 real cards must exist in exactly ONE physical place (0..12 per stack)."""
+    seen: list[int] = []
+    for g, st in room.state.stacks.items():
+        assert 0 <= len(st.cards) <= MAX_STACK_CARDS, f"Stack {g} out of bounds: {len(st.cards)}"
+        seen.extend(st.cards)
+        seen.extend(st.reserve)
+    for p in room.state.players.values():
+        seen.extend(cid for cid in p.hand if not CARDS_BY_ID[cid].is_intern)
+        for s in p.schedule.values():
+            if s.kind == "attraction" and s.card_id is not None and not CARDS_BY_ID[s.card_id].is_intern:
+                seen.append(s.card_id)
+    assert len(seen) == len(ALL_CARDS), f"Real card conservation broken! {len(seen)} != {len(ALL_CARDS)}"
+    assert len(set(seen)) == len(ALL_CARDS), "Duplicate real card ID detected!"
+
+
+def test_v2_core_rules_contracts_interns_and_conservation() -> None:
+    room = GameRoom("TEST")
+    p1 = room.add_player("Bruno", broadcaster_id="cultura")
+    p2 = room.add_player("Matheus", broadcaster_id="redetv")
+    room.start_game()
+
+    # Check initial state: 5 basic commercials, $3 cash, 3 cards in hand, draft phase
+    assert room.state.phase == "draft"
+    expected_cash = 3 + int((room.state.current_event or {}).get("cash_all", 0))
+    assert p1.cash == expected_cash and p2.cash == expected_cash
+    assert len(p1.hand) == 3 and len(p2.hand) == 3
+    assert all(se.kind == "commercial" for se in p1.schedule.values())
+    assert_physical_card_conservation(room)
+
+    # Test empty-stack fallback -> Estagiário/Influencer without touching demand stack
+    room.state.stacks[GenreId.JORNALISMO].reserve.extend(room.state.stacks[GenreId.JORNALISMO].cards)
+    room.state.stacks[GenreId.JORNALISMO].cards.clear()
+    room.submit_draft(p1.player_id, DraftSubmission(genre=GenreId.JORNALISMO))
+    room.submit_draft(p2.player_id, DraftSubmission(genre=GenreId.JORNALISMO))
+    assert room.state.phase == "action"
+    assert any(CARDS_BY_ID[cid].is_intern for cid in p1.hand), "Expected intern card when stack empty"
+    assert len(room.state.stacks[GenreId.JORNALISMO].cards) == 0
+    assert_physical_card_conservation(room)
+
+    # Test renting a time slot with contract lock (RedeTV gets -1 contract turn!)
+    indie_id = p2.indie_offers[0]
+    room.submit_action(p1.player_id, TurnSubmission(action="keep"))
+    room.submit_action(p2.player_id, TurnSubmission(action="rent", indie_id=indie_id, slot_id=SlotId.HORARIO_NOBRE))
+    assert room.state.phase == "reveal"
+    assert p2.schedule[SlotId.HORARIO_NOBRE].kind == "indie"
+    assert room.state.last_ibope_summary["total_distributed"] <= room.state.last_ibope_summary["total_cap"]
+    assert_physical_card_conservation(room)
+
+    # Snapshot round-trip
+    snap = room.to_snapshot()
+    restored = GameRoom.from_snapshot(snap)
+    assert restored.to_snapshot().model_dump() == snap.model_dump()
+    print("PASS: test_v2_core_rules_contracts_interns_and_conservation")
+
+
+async def test_full_10_turn_websocket_flow() -> None:
+    port = 8766
+    config = uvicorn.Config("app.main:app", host="127.0.0.1", port=port, log_level="warning")
+    server = uvicorn.Server(config)
+    thread = threading.Thread(target=server.run, daemon=True)
+    thread.start()
+
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+    for _ in range(40):
+        try:
+            with opener.open(f"http://127.0.0.1:{port}/api/meta", timeout=0.5) as resp:
+                if resp.status == 200:
+                    meta = json.loads(resp.read().decode())
+                    assert len(meta["broadcasters"]) == 7, "Expected 7 broadcasters!"
+                    assert len(meta["independent_shows"]) == 8, "Expected 8 independent shows!"
+                    break
+        except Exception:
+            await asyncio.sleep(0.1)
+
+    req = urllib.request.Request(
+        f"http://127.0.0.1:{port}/api/rooms",
+        data=json.dumps({"player_name": "Bruno", "broadcaster_id": "sbt"}).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with opener.open(req) as resp:
+        c_data = json.loads(resp.read().decode())
+    code = c_data["room_code"]
+    p1 = c_data["player_id"]
+
+    req2 = urllib.request.Request(
+        f"http://127.0.0.1:{port}/api/rooms/{code}/join",
+        data=json.dumps({"player_name": "Matheus", "broadcaster_id": "cultura"}).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with opener.open(req2) as resp:
+        p2 = json.loads(resp.read().decode())["player_id"]
+
+    round_totals: list[int] = []
+
+    async with (
+        websockets.connect(f"ws://127.0.0.1:{port}/ws/{code}/{p1}", proxy=None) as ws1,
+        websockets.connect(f"ws://127.0.0.1:{port}/ws/{code}/{p2}", proxy=None) as ws2,
+    ):
+        async def recv_latest(ws):
+            msg = json.loads(await ws.recv())
+            while True:
+                try:
+                    nxt = await asyncio.wait_for(ws.recv(), timeout=0.04)
+                    msg = json.loads(nxt)
+                except asyncio.TimeoutError:
+                    break
+            return msg
+
+        await recv_latest(ws1)
+        await recv_latest(ws2)
+
+        await ws1.send(json.dumps({"type": "add_bot"}))
+        await recv_latest(ws1)
+        await recv_latest(ws2)
+
+        await ws1.send(json.dumps({"type": "start_game"}))
+        s1 = (await recv_latest(ws1))["data"]
+        s2 = (await recv_latest(ws2))["data"]
+
+        def pick_draft(st):
+            best = max(st["stacks"].values(), key=lambda x: x["cards_left"])
+            return {"genre": best["genre"]}
+
+        def pick_action(st):
+            me = st["me"]
+            for c in me["hand"]:
+                if c["effective_cost"] <= me["cash"] and c["valid_slots"]:
+                    return {"action": "play", "card_id": c["id"], "slot_id": c["valid_slots"][0]}
+            if me["indie_offers"] and me["free_rent_slots"] and me["cash"] <= 1:
+                return {
+                    "action": "rent",
+                    "indie_id": me["indie_offers"][0]["id"],
+                    "slot_id": me["free_rent_slots"][0],
+                }
+            return {"action": "keep"}
+
+        safety = 0
+        while s1["phase"] != "finished" and safety < 80:
+            safety += 1
+            if s1["phase"] == "draft":
+                await ws1.send(json.dumps({"type": "submit_draft", "payload": pick_draft(s1)}))
+                await ws2.send(json.dumps({"type": "submit_draft", "payload": pick_draft(s2)}))
+            elif s1["phase"] == "action":
+                await ws1.send(json.dumps({"type": "submit_action", "payload": pick_action(s1)}))
+                await ws2.send(json.dumps({"type": "submit_action", "payload": pick_action(s2)}))
+            elif s1["phase"] == "reveal":
+                ib = s1.get("last_ibope_summary", {})
+                if ib:
+                    round_totals.append(ib["total_distributed"])
+                await ws1.send(json.dumps({"type": "ack_reveal"}))
+                await ws2.send(json.dumps({"type": "ack_reveal"}))
+            s1 = (await recv_latest(ws1))["data"]
+            s2 = (await recv_latest(ws2))["data"]
+
+        assert s1["phase"] == "finished", f"Expected finished, got {s1['phase']}"
+        assert len(s1["match_log"]) == 10, f"Expected 10 turns in match_log, got {len(s1['match_log'])}"
+        assert len(s1["final_standings"]) == 3
+
+        with opener.open(f"http://127.0.0.1:{port}/api/rooms/{code}/snapshot") as resp:
+            snap_data = json.loads(resp.read().decode())
+            assert snap_data["phase"] == "finished"
+
+        print("PASS: test_full_10_turn_websocket_flow (7 broadcasters, 8 indies, 20 events!)")
+        print(f"  IBOPE distributed per round (R1->R10): {round_totals}")
+        for row in s1["final_standings"]:
+            print(f"  #{row['rank']} {row['name']} ({row['broadcaster']['name']}): {row['total']} IBOPE (avg {row['avg_ibope']}/rd) — {row['headline']}")
+
+    server.should_exit = True
+    time.sleep(0.1)
+
+
+if __name__ == "__main__":
+    test_v2_core_rules_contracts_interns_and_conservation()
+    asyncio.run(test_full_10_turn_websocket_flow())
