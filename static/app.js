@@ -991,9 +991,9 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
   `;
 
   const isActionPhase = g.phase === "action" && !me.locked_in;
-  $(".slot-picker-title").classList.remove("hidden");
+  $("#card-modal .slot-picker-title").classList.remove("hidden");
   $("#slot-picker").classList.remove("hidden");
-  $(".modal-actions").classList.remove("hidden");
+  $("#card-modal .modal-actions").classList.remove("hidden");
 
   const picker = $("#slot-picker");
   picker.innerHTML = "";
@@ -1142,9 +1142,9 @@ function openCardReadonlyModal(card, slotMeta = null, turnsOnAir = 0) {
     </div>
   `;
 
-  $(".slot-picker-title").classList.add("hidden");
+  $("#card-modal .slot-picker-title").classList.add("hidden");
   $("#slot-picker").classList.add("hidden");
-  $(".modal-actions").classList.add("hidden");
+  $("#card-modal .modal-actions").classList.add("hidden");
   $("#card-modal").classList.remove("hidden");
 }
 
