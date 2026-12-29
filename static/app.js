@@ -295,12 +295,17 @@ function render() {
       state.lastEventTurnKey = eventKey;
       SFX.plantao();
       // Turn Event ALWAYS requires explicit tap/click to continue!
+      const evSub =
+        g.current_event.desc +
+        (g.current_event.discard_notes?.length
+          ? `\n• ${g.current_event.discard_notes.join(" • ")}`
+          : "");
       showPhaseSplash({
         kicker: `RODADA ${g.turn} • EVENTO`,
         icon: g.current_event.icon || "event_plantao",
         title: g.current_event.title,
         badges: g.current_event.badges || [],
-        sub: g.current_event.desc,
+        sub: evSub,
         accent: g.current_event.accent || "#c9332b",
         requireTap: true,
       });
@@ -1309,12 +1314,16 @@ function openEventModal(ev) {
   const badges = (ev.badges || [])
     .map((b) => `<span class="splash-badge">${svgIcon(b.icon, "ic-sm")}${formatEventBadgeText(b.text)}</span>`)
     .join("");
+  const notesHtml = ev.discard_notes?.length
+    ? `<div class="fluff-box" style="text-align:left;margin-top:12px"><div class="fluff-box-label">Impacto na Rodada</div><div style="font-size:0.8rem">${ev.discard_notes.map((n) => `<div>• ${formatRichGameText(n)}</div>`).join("")}</div></div>`
+    : "";
   $("#info-modal-body").innerHTML = `
     <div style="text-align:center;padding:8px 0">
       <div class="splash-icon-wrap" style="color:${ev.accent || "#c9332b"}">${svgIcon(ev.icon || "event_plantao", "ic-xl")}</div>
       <h2 style="font-family:var(--font-display);margin:0 0 10px;font-size:1.6rem">${ev.title}</h2>
       <div class="splash-badges">${badges}</div>
       <p class="muted" style="margin:0">${formatRichGameText(ev.desc)}</p>
+      ${notesHtml}
     </div>
   `;
   $("#info-modal").classList.remove("hidden");

@@ -139,6 +139,12 @@ function cardAbilityBadgesHtml(card) {
     const partnerShort = (p.partner || "").split(" ")[0].toUpperCase();
     return `<div class="ab-banner ab-combo">${svgIcon("combo", "ic")}<span>${partnerShort}</span>${svgIcon("ibope", "ic-sm")}<span>+12</span></div>`;
   }
+  if (ab === "piao_discard") {
+    return `<div class="ab-banner ab-piao">${svgIcon("piao", "ic")}<span>5–6: -1 MÃO RIVAL</span></div>`;
+  }
+  if (ab === "dado_discard") {
+    return `<div class="ab-banner ab-dado">${svgIcon("dado", "ic")}<span>5–6: -1 MÃO MAIOR</span></div>`;
+  }
   if (ab === "piao") {
     return `<div class="ab-banner ab-piao">${svgIcon("piao", "ic")}<span>&gt;${p.threshold || 3}</span>${svgIcon("ibope", "ic-sm")}<span>+10</span></div>`;
   }
@@ -233,6 +239,16 @@ function cardMechanicLines(card) {
       icon: "combo",
       html: `Se <strong>${p.partner}</strong> estiver no ar em qualquer emissora da mesa, ganha ${ibopeValHtml("+12")} toda rodada.`,
     });
+  } else if (ab === "piao_discard") {
+    lines.push({
+      icon: "piao",
+      html: `<strong>Toda rodada ao rodar a grade:</strong> gira o Pião (1–6); resultado <strong>5 ou 6</strong> (4–6 no SBT) gera ${ibopeValHtml("+6")} e faz cada rival desprotegido descartar <strong>1</strong> ${sym("draw", "sym-brass")} aleatória da mão (volta para a pilha).`,
+    });
+  } else if (ab === "dado_discard") {
+    lines.push({
+      icon: "dado",
+      html: `<strong>Toda rodada ao rodar a grade:</strong> rola o Dado (1–6); resultado <strong>5 ou 6</strong> (4–6 no SBT) gera ${ibopeValHtml("+6")} e faz o rival desprotegido com mais cartas descartar <strong>1</strong> ${sym("draw", "sym-brass")} aleatória da mão (volta para a pilha).`,
+    });
   } else if (ab === "piao") {
     lines.push({
       icon: "piao",
@@ -251,7 +267,7 @@ function cardMechanicLines(card) {
   } else if (ab === "shield") {
     lines.push({
       icon: "shield",
-      html: `Protege seu ${sym("cash", "sym-cash")} e seu ${sym("ibope", "sym-ibope")} contra roubos enquanto estiver no ar e gera ${ibopeValHtml("+4")} por rodada.`,
+      html: `Protege seu ${sym("cash", "sym-cash")}, sua mão e seu ${sym("ibope", "sym-ibope")} contra roubos e descartes enquanto estiver no ar, e gera ${ibopeValHtml("+4")} por rodada.`,
     });
   } else if (ab === "night_bonus") {
     lines.push({

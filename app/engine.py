@@ -166,7 +166,7 @@ class GameRoom:
         return self.state.stacks[random.choice(non_empty)].cards.pop()
 
     def _return_overwritten_to_demand_stack(self, cid: int) -> bool:
-        """When a real attraction is replaced on the grid, return it to its Demand Stack & shuffle!"""
+        """When a real attraction is replaced/discarded, return it to its Demand Stack & shuffle!"""
         card = CARDS_BY_ID[cid]
         if card.is_intern:
             return False  # Interns/influencers never enter physical stacks
@@ -177,6 +177,15 @@ class GameRoom:
             return True
         st.reserve.append(cid)
         return False
+
+    def _discard_random_from_hand(self, player: PlayerState) -> Card | None:
+        """Discard 1 random card from a player's hand, returning real cards to their Demand Stack."""
+        if not player.hand:
+            return None
+        cid = random.choice(player.hand)
+        player.hand.remove(cid)
+        self._return_overwritten_to_demand_stack(cid)
+        return CARDS_BY_ID[cid]
 
     def _adjust_demand_tokens(self, genre: GenreId, delta: int) -> int:
         """Physically move cards between Reserve and Demand Stack (strictly 0..12 cards!)."""
@@ -282,21 +291,65 @@ class GameRoom:
         ]
         if not pool:
             pool = [e for e in TV_EVENTS if self.state.turn >= int(e.get("min_turn", 1))]
-        event = random.choice(pool)
-        self.state.current_event = event
+        event = dict(random.choice(pool))
         self.state.used_events.append(event["id"])
 
         for g_str, delta in event.get("stack_deltas", {}).items():
             self._adjust_demand_tokens(GenreId(g_str), int(delta))
+
+        # Determine who has a Shield currently airing on their board (protects against scandals)
+        shielded_pids = {
+            pid
+            for pid, pl in self.state.players.items()
+            if any(
+                se.kind == "attraction" and se.card_id and CARDS_BY_ID[se.card_id].ability_type == "shield"
+                for se in pl.schedule.values()
+            )
+        }
 
         for pid in self.state.player_order:
             p = self.state.players[pid]
             p.pending_draft = None
             p.pending_action = None
             p.ignore_age_this_turn = False
-            p.shielded = False
+            p.shielded = pid in shielded_pids
             if event.get("cash_all"):
                 p.cash += int(event["cash_all"])
+
+        # Event-driven random hand discards (returning real cards to Demand Stacks!)
+        d_rule = event.get("discard_rule")
+        discard_notes: list[str] = []
+        if d_rule and self.state.player_order:
+            if d_rule == "over_2":
+                for pid in self.priority_order():
+                    p = self.state.players[pid]
+                    if len(p.hand) > 2:
+                        lost = self._discard_random_from_hand(p)
+                        if lost:
+                            discard_notes.append(f"{p.name} perdeu {lost.name}")
+            elif d_rule == "non_last":
+                min_ib = min(p.total_ibope for p in self.state.players.values())
+                last_pids = {pid for pid, pl in self.state.players.items() if pl.total_ibope == min_ib}
+                for pid in self.priority_order():
+                    p = self.state.players[pid]
+                    if pid in last_pids:
+                        p.cash += 2
+                        discard_notes.append(f"{p.name} recebeu +2$ (último lugar)")
+                    elif p.hand and not p.shielded:
+                        lost = self._discard_random_from_hand(p)
+                        if lost:
+                            discard_notes.append(f"{p.name} perdeu {lost.name}")
+            elif d_rule == "hoarders_4":
+                for pid in self.priority_order():
+                    p = self.state.players[pid]
+                    if len(p.hand) >= 4 and not p.shielded:
+                        lost = self._discard_random_from_hand(p)
+                        if lost:
+                            discard_notes.append(f"{p.name} perdeu {lost.name}")
+        if discard_notes:
+            event["discard_notes"] = discard_notes
+
+        self.state.current_event = event
 
         self.state.last_draft_results = []
         self.state.phase = "draft"
@@ -793,6 +846,55 @@ class GameRoom:
                             entry["effects"].append({"icon": "dado", "text": f"Dado ({card.name}): +10 pts!"})
                         else:
                             entry["effects"].append({"icon": "dado", "text": f"Dado ({card.name}): Errou!"})
+                    elif ab == "piao_discard":
+                        # Runs every round! 5-6 on d6 (4-6 for SBT) forces each unshielded rival to discard 1 random card!
+                        roll = random.randint(1, 6)
+                        eff = min(6, roll + (1 if p.broadcaster_id == "sbt" else 0))
+                        win = eff >= 5
+                        entry["special_fx"] = {"kind": "piao", "roll": roll, "success": win}
+                        if win:
+                            power += 6
+                            victims: list[str] = []
+                            for other_pid in order:
+                                if other_pid == pid:
+                                    continue
+                                opl = self.state.players[other_pid]
+                                if not opl.shielded and opl.hand:
+                                    lost = self._discard_random_from_hand(opl)
+                                    if lost:
+                                        victims.append(f"{opl.name} ({lost.name})")
+                            if victims:
+                                entry["effects"].append(
+                                    {"icon": "piao", "text": f"Pião ({card.name}): {roll} -> +6 pts e descartou: {', '.join(victims)}"}
+                                )
+                            else:
+                                entry["effects"].append({"icon": "piao", "text": f"Pião ({card.name}): {roll} -> +6 pts!"})
+                        else:
+                            entry["effects"].append({"icon": "piao", "text": f"Pião ({card.name}): {roll} (Perdeu tudo)"})
+                    elif ab == "dado_discard":
+                        # Runs every round! 5-6 on d6 (4-6 for SBT) forces richest-hand unshielded rival to discard 1 random card!
+                        roll = random.randint(1, 6)
+                        eff = min(6, roll + (1 if p.broadcaster_id == "sbt" else 0))
+                        win = eff >= 5
+                        entry["special_fx"] = {"kind": "dado", "success": win}
+                        if win:
+                            power += 6
+                            cands = [
+                                self.state.players[opid]
+                                for opid in order
+                                if opid != pid and not self.state.players[opid].shielded and self.state.players[opid].hand
+                            ]
+                            if cands:
+                                target = max(cands, key=lambda pl: len(pl.hand))
+                                lost = self._discard_random_from_hand(target)
+                                if lost:
+                                    entry["effects"].append(
+                                        {"icon": "dado", "text": f"Dado ({card.name}): {roll} -> +6 pts e {target.name} descartou {lost.name}!"}
+                                    )
+                            else:
+                                entry["effects"].append({"icon": "dado", "text": f"Dado ({card.name}): {roll} -> +6 pts!"})
+                        else:
+                            entry["effects"].append({"icon": "dado", "text": f"Dado ({card.name}): {roll} (Passou em branco)"})
 
                     # Broadcaster Passives (100% pure integers!)
                     if p.broadcaster_id == "globo" and slot_id == SlotId.HORARIO_NOBRE:

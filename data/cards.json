@@ -390,10 +390,9 @@
     "year": "1932",
     "cost": 4,
     "ibope": 4,
-    "ability_type": "piao",
+    "ability_type": "piao_discard",
     "ability_param": {
-      "threshold": 3,
-      "ibope": 4
+      "threshold": 4
     },
     "ability_text": "Ligue já! Gire o Pião do Baú: se >3, ganhe +4 IBOPE!",
     "lore": "Ligue djá!",
@@ -1004,9 +1003,9 @@
     "year": "1959",
     "cost": 4,
     "ibope": 4,
-    "ability_type": "dado",
+    "ability_type": "dado_discard",
     "ability_param": {
-      "ibope": 4
+      "threshold": 4
     },
     "ability_text": "Rainha dos memes! Role o Dado pra Você™: sucesso = +4 IBOPE.",
     "lore": "",
@@ -1022,10 +1021,9 @@
     "year": "1966",
     "cost": 4,
     "ibope": 4,
-    "ability_type": "piao",
+    "ability_type": "piao_discard",
     "ability_param": {
-      "threshold": 3,
-      "ibope": 4
+      "threshold": 4
     },
     "ability_text": "C'mon kids! Gire o Pião do Baú: >3 dá +4 IBOPE.",
     "lore": "Papito!",
@@ -1060,9 +1058,9 @@
     "year": "1969",
     "cost": 4,
     "ibope": 4,
-    "ability_type": "dado",
+    "ability_type": "dado_discard",
     "ability_param": {
-      "ibope": 5
+      "threshold": 4
     },
     "ability_text": "Alô, alô graças a Deus! Dado pra Você™: sucesso = +5 IBOPE!",
     "lore": "Alô Alô, Graças a Deus!",
@@ -1503,10 +1501,9 @@
     "year": "1967",
     "cost": 5,
     "ibope": 5,
-    "ability_type": "piao",
+    "ability_type": "piao_discard",
     "ability_param": {
-      "threshold": 3,
-      "ibope": 4
+      "threshold": 4
     },
     "ability_text": "Passa ou Repassa! Gira o Pião do Baú.",
     "lore": "Passa ou repassa?",
@@ -1698,9 +1695,9 @@
     "year": "1955",
     "cost": 4,
     "ibope": 4,
-    "ability_type": "dado",
+    "ability_type": "dado_discard",
     "ability_param": {
-      "ibope": 4
+      "threshold": 4
     },
     "ability_text": "Glu-glu ié-ié! Rola o Dado pra Você.",
     "lore": "Glu Glu, Raaá!",

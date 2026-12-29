@@ -70,6 +70,11 @@ def test_v2_core_rules_contracts_interns_and_conservation() -> None:
     assert room.state.last_ibope_summary["total_distributed"] <= room.state.last_ibope_summary["total_cap"]
     assert_physical_card_conservation(room)
 
+    # Verify random hand discard returns real card to Demand Stack (100% conservation!)
+    lost = room._discard_random_from_hand(p1)
+    assert lost is not None
+    assert_physical_card_conservation(room)
+
     # Snapshot round-trip
     snap = room.to_snapshot()
     restored = GameRoom.from_snapshot(snap)
