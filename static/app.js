@@ -550,7 +550,7 @@ function renderGame(g) {
         <div class="slot-show-name">${card.name}</div>
         <div class="slot-show-stat">${svgIcon("ibope", "ic-xs")}${card.base_success}${streak}</div>
       `;
-      div.onclick = () => openCardReadonlyModal(card);
+      div.onclick = () => openCardReadonlyModal(card, sl, se.turns_on_air);
     } else if (se.kind === "indie" && se.indie) {
       const ind = se.indie;
       bodyHtml = `
@@ -951,7 +951,7 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
   const me = g.me;
   const mePub = g.players.find((p) => p.player_id === me.player_id);
   const gen = g.genres[card.genre];
-  const validSlots = state.useTrump ? card.valid_slots_with_trump : card.valid_slots;
+  const validSlots = (state.useTrump ? card.valid_slots_with_trump : card.valid_slots) || [];
 
   const swipeNav = $("#card-swipe-nav");
   if (handIdx >= 0 && me.hand.length > 1) {
@@ -1095,11 +1095,57 @@ document.addEventListener("keydown", (ev) => {
   }
 });
 
-function openCardReadonlyModal(card) {
-  openCardPlayModal(card, false, -1);
+function openCardReadonlyModal(card, slotMeta = null, turnsOnAir = 0) {
+  state.selectedCard = card;
+  state.selectedSlot = null;
+  state.handModalIndex = -1;
+  const g = state.game;
+  const gen = g.genres[card.genre];
+
+  $("#card-swipe-nav").classList.add("hidden");
+
+  const mechLines = cardMechanicLines(card)
+    .map((m) => `<div class="mech-line"><span style="color:#93c5fd">${svgIcon(m.icon, "ic-sm")}</span><span>${m.html}</span></div>`)
+    .join("");
+  const fluffText = cardFluffText(card);
+
+  const slotBanner = slotMeta
+    ? `<div class="onair-slot-banner">
+         <span class="live-badge">NO AR</span>
+         <span style="display:inline-flex;align-items:center;gap:5px">${svgIcon(slotMeta.icon, "ic-sm")} <strong>${slotMeta.name.toUpperCase()}</strong> (${SLOT_TIMECODES[slotMeta.id] || ""})</span>
+         ${turnsOnAir > 1 ? `<span class="mono-pill" style="margin-left:auto">${turnsOnAir} rd</span>` : ""}
+       </div>`
+    : "";
+
+  $("#card-modal-body").innerHTML = `
+    ${slotBanner}
+    <div class="fs-card-hero">
+      ${cardImgHtml(card)}
+      <span class="card-cost-tag" style="font-size:0.95rem;padding:4px 10px">${svgIcon("cash", "ic-sm")}${card.effective_cost ?? card.cost}</span>
+      <span class="card-ibope-tag" style="font-size:0.95rem;padding:4px 10px">${svgIcon("ibope", "ic-sm")}${card.base_success}</span>
+      ${ceBadgeHtml(card.age, "card-ce-corner ce-lg")}
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div>
+        <h2 style="font-family:var(--font-display);margin:0;font-size:1.55rem;letter-spacing:0.3px">${card.name}</h2>
+        <div class="muted">${card.label}${card.year ? ` • ${card.year}` : ""}</div>
+      </div>
+      <span class="mono-pill" style="color:${gen.color};display:inline-flex;align-items:center;gap:5px">${svgIcon(gen.icon, "ic-sm")}${gen.name}</span>
+    </div>
+    <div class="mech-box">
+      <div style="margin-bottom:${mechLines ? "8px" : "0"}">${cardAbilityBadgesHtml(card)}</div>
+      ${mechLines}
+    </div>
+    <div class="fluff-box">
+      <div class="fluff-box-label">Lore / Arquivo de TV</div>
+      <div class="fluff-box-text">"${fluffText}"</div>
+    </div>
+  `;
+
   $(".slot-picker-title").classList.add("hidden");
   $("#slot-picker").classList.add("hidden");
   $(".modal-actions").classList.add("hidden");
+  $("#card-modal").classList.remove("hidden");
 }
 
 $("#btn-close-card-modal").addEventListener("click", () => $("#card-modal").classList.add("hidden"));
