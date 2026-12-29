@@ -7,7 +7,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/static/style.css?v=15" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2315120f'/%3E%3Crect x='3' y='6' width='26' height='20' fill='none' stroke='%23d4a853' stroke-width='2.5'/%3E%3Crect x='7' y='10' width='18' height='12' fill='%23c9332b'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./style.css?v=22" />
 </head>
 <body>
   <div id="app">
@@ -31,11 +32,11 @@
       <div class="box-cover">
         <div class="box-edition-tag">EDIÇÃO DE MESA • BRASIL TV</div>
         <div class="ce-badges-row">
-          <img class="ce-img-badge ce-lg" src="/static/assets/icons/L.png" alt="L" />
-          <img class="ce-img-badge ce-lg" src="/static/assets/icons/12.png" alt="12" />
-          <img class="ce-img-badge ce-lg" src="/static/assets/icons/14.png" alt="14" />
-          <img class="ce-img-badge ce-lg" src="/static/assets/icons/16.png" alt="16" />
-          <img class="ce-img-badge ce-lg" src="/static/assets/icons/18.png" alt="18" />
+          <img class="ce-img-badge ce-lg" src="./assets/icons/L.png" alt="L" />
+          <img class="ce-img-badge ce-lg" src="./assets/icons/12.png" alt="12" />
+          <img class="ce-img-badge ce-lg" src="./assets/icons/14.png" alt="14" />
+          <img class="ce-img-badge ce-lg" src="./assets/icons/16.png" alt="16" />
+          <img class="ce-img-badge ce-lg" src="./assets/icons/18.png" alt="18" />
         </div>
         <h1 class="brand-title">CLASSIFICAÇÃO ETÁRIA<span class="pocket-tag">POCKET</span></h1>
         <p class="brand-sub">Jogo de tabuleiro de programação televisiva. Comece só com comerciais, contrate talentos das pilhas e dispute os 100 pontos de IBOPE por rodada.</p>
@@ -59,6 +60,18 @@
         <button id="btn-open-tutorial" class="btn btn-outline btn-sm" style="width:100%;margin-top:12px">
           <span class="btn-ic" data-ic="help"></span> MANUAL RÁPIDO (COMO JOGAR)
         </button>
+
+        <div class="server-status-bar" id="server-status-bar">
+          <div class="server-status-row">
+            <span class="server-dot" id="server-dot"></span>
+            <span class="server-status-text" id="server-status-text">Verificando servidor...</span>
+            <button id="btn-toggle-server-cfg" class="btn btn-xs btn-outline" type="button">SERVIDOR</button>
+          </div>
+          <div id="server-config-form" class="server-config-form hidden">
+            <input id="input-api-base" type="url" placeholder="https://sua-api.exemplo.com" autocomplete="off" />
+            <button id="btn-save-api-base" class="btn btn-xs btn-brass" type="button">CONECTAR</button>
+          </div>
+        </div>
 
         <div class="ticker-bar">
           <span class="ticker-dot"></span>
@@ -312,7 +325,8 @@
     </section>
   </div>
 
-  <script src="/static/icons.js?v=20"></script>
-  <script src="/static/app.js?v=20"></script>
+  <script src="./config.js?v=22"></script>
+  <script src="./icons.js?v=22"></script>
+  <script src="./app.js?v=22"></script>
 </body>
 </html>

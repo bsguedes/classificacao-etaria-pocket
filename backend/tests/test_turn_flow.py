@@ -95,25 +95,65 @@ async def test_full_10_turn_websocket_flow() -> None:
 
     for _ in range(40):
         try:
-            with opener.open(f"http://127.0.0.1:{port}/api/meta", timeout=0.5) as resp:
+            with opener.open(f"http://127.0.0.1:{port}/health", timeout=0.5) as hresp:
+                assert hresp.status == 200
+                hdata = json.loads(hresp.read().decode())
+                assert hdata["status"] == "ok" and hdata["card_count"] == 100
+            meta_req = urllib.request.Request(
+                f"http://127.0.0.1:{port}/api/meta",
+                headers={"Origin": "https://bsguedes.github.io"},
+            )
+            with opener.open(meta_req, timeout=0.5) as resp:
                 if resp.status == 200:
+                    assert resp.headers.get("access-control-allow-origin") in (
+                        "*",
+                        "https://bsguedes.github.io",
+                    ), "CORS header missing!"
                     meta = json.loads(resp.read().decode())
                     assert len(meta["broadcasters"]) == 7, "Expected 7 broadcasters!"
                     assert len(meta["independent_shows"]) == 8, "Expected 8 independent shows!"
+                    for b in meta["broadcasters"].values():
+                        assert not b["logo"].startswith("/static/"), f"Hardcoded /static/ in {b['logo']}"
+                        assert not b["champion_img"].startswith("/static/"), f"Hardcoded /static/ in {b['champion_img']}"
                     break
         except Exception:
             await asyncio.sleep(0.1)
 
+    # Verify CORS preflight OPTIONS + HTTP command fallback
+    opt_req = urllib.request.Request(
+        f"http://127.0.0.1:{port}/api/rooms",
+        headers={
+            "Origin": "https://bsguedes.github.io",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type",
+        },
+        method="OPTIONS",
+    )
+    with opener.open(opt_req) as oresp:
+        assert oresp.status == 200
+        assert oresp.headers.get("access-control-allow-origin") in ("*", "https://bsguedes.github.io")
+
     req = urllib.request.Request(
         f"http://127.0.0.1:{port}/api/rooms",
         data=json.dumps({"player_name": "Bruno", "broadcaster_id": "sbt"}).encode(),
-        headers={"Content-Type": "application/json"},
+        headers={"Content-Type": "application/json", "Origin": "https://bsguedes.github.io"},
         method="POST",
     )
     with opener.open(req) as resp:
         c_data = json.loads(resp.read().decode())
     code = c_data["room_code"]
     p1 = c_data["player_id"]
+
+    # Test HTTP fallback command (set_broadcaster) before opening WS
+    cmd_req = urllib.request.Request(
+        f"http://127.0.0.1:{port}/api/rooms/{code}/players/{p1}/command",
+        data=json.dumps({"type": "set_broadcaster", "broadcaster_id": "sbt"}).encode(),
+        headers={"Content-Type": "application/json", "Origin": "https://bsguedes.github.io"},
+        method="POST",
+    )
+    with opener.open(cmd_req) as cmd_resp:
+        assert cmd_resp.status == 200
+        assert json.loads(cmd_resp.read().decode())["ok"] is True
 
     req2 = urllib.request.Request(
         f"http://127.0.0.1:{port}/api/rooms/{code}/join",

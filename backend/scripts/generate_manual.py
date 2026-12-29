@@ -223,6 +223,6 @@ def build_manual() -> str:
 
 
 if __name__ == "__main__":
-    out = ROOT / "MANUAL.md"
+    out = ROOT.parent / "MANUAL.md"
     out.write_text(build_manual(), encoding="utf-8")
     print(f"GENERATED {out} ({out.stat().st_size} bytes, {len(ALL_CARDS)} cards, {len(BROADCASTERS)} broadcasters, {len(TV_EVENTS)} events)")

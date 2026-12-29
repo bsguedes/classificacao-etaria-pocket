@@ -1,5 +1,14 @@
 // Classificação Etária Pocket v2 — 3D Perspective Tabletop Client + Share de 100 IBOPE
 const {
+  apiUrl,
+  wsUrl,
+  assetUrl,
+  inviteUrl,
+  getApiBase,
+  setApiBase,
+} = window.CEConfig;
+
+const {
   svgIcon,
   sym,
   cashValHtml,
@@ -25,6 +34,8 @@ const state = {
   roomCode: null,
   playerId: null,
   ws: null,
+  wsReconnectTimer: null,
+  wsReconnectAttempts: 0,
   game: null,
   soundEnabled: true,
   lastEventTurnKey: null,
@@ -125,7 +136,7 @@ function cardImgHtml(card, cls = "tv-card-img") {
   if (!card.img) {
     return `<div class="tv-card-fallback">${svgIcon(card.is_intern ? "users" : iconKey, "ic-lg")}</div>`;
   }
-  return `<img class="${cls}" src="/static/cards/${encodeURIComponent(card.img)}" alt="${card.name}" onerror="this.style.display='none'" />`;
+  return `<img class="${cls}" src="${assetUrl(`cards/${encodeURIComponent(card.img)}`)}" alt="${card.name}" onerror="this.style.display='none'" />`;
 }
 
 // ---------------- Rich Drawn-Symbol Text Formatting ----------------
@@ -185,96 +196,287 @@ $("#phase-splash").addEventListener("click", () => {
   }
 });
 
-// ---------------- Home ----------------
+// ---------------- Home & Backend Connection ----------------
+let homeTickerTimer = null;
+
+function updateServerUi(status, labelText) {
+  const dot = $("#server-dot");
+  const txt = $("#server-status-text");
+  const input = $("#input-api-base");
+  if (dot) {
+    dot.classList.remove("online", "offline");
+    if (status === "online") dot.classList.add("online");
+    if (status === "offline") dot.classList.add("offline");
+  }
+  if (txt) txt.textContent = labelText;
+  if (input && document.activeElement !== input) {
+    input.value = getApiBase();
+  }
+}
+
+async function checkServerAndLoadMeta() {
+  const base = getApiBase();
+  if (!base && !window.CEConfig.isLocalOrLanHost(window.location.hostname)) {
+    updateServerUi("offline", "Informe a URL da API do servidor para jogar");
+    $("#server-config-form")?.classList.remove("hidden");
+    return false;
+  }
+  updateServerUi("checking", `Conectando em ${base || window.location.origin}...`);
+  try {
+    const res = await fetch(apiUrl("/api/meta"));
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const meta = await res.json();
+    const displayHost = (base || window.location.origin).replace(/^https?:\/\//i, "");
+    updateServerUi("online", `API online • ${displayHost}`);
+    $("#server-config-form")?.classList.add("hidden");
+    const tips = meta.loading_tips || [];
+    if (tips.length) {
+      if (homeTickerTimer) clearInterval(homeTickerTimer);
+      let i = 0;
+      $("#home-ticker").textContent = tips[0];
+      homeTickerTimer = setInterval(() => {
+        i = (i + 1) % tips.length;
+        $("#home-ticker").textContent = tips[i];
+      }, 3800);
+    }
+    return true;
+  } catch (e) {
+    console.error(e);
+    updateServerUi("offline", `Servidor indisponível (${base || window.location.origin})`);
+    $("#server-config-form")?.classList.remove("hidden");
+    return false;
+  }
+}
+
 async function initHome() {
   hydrateStaticIcons();
   const params = new URLSearchParams(window.location.search);
   const preRoom = params.get("room");
   if (preRoom) $("#input-room-code").value = preRoom.toUpperCase();
 
-  try {
-    const res = await fetch("/api/meta");
-    const meta = await res.json();
-    const tips = meta.loading_tips || [];
-    if (tips.length) {
-      let i = 0;
-      $("#home-ticker").textContent = tips[0];
-      setInterval(() => {
-        i = (i + 1) % tips.length;
-        $("#home-ticker").textContent = tips[i];
-      }, 3800);
-    }
-  } catch (e) {
-    console.error(e);
-  }
+  $("#btn-toggle-server-cfg")?.addEventListener("click", () => {
+    $("#server-config-form")?.classList.toggle("hidden");
+    $("#input-api-base").value = getApiBase();
+    $("#input-api-base")?.focus();
+  });
+
+  $("#btn-save-api-base")?.addEventListener("click", async () => {
+    setApiBase($("#input-api-base").value);
+    const ok = await checkServerAndLoadMeta();
+    toast(ok ? "Servidor conectado!" : "Não foi possível alcançar essa API.");
+  });
+
+  await checkServerAndLoadMeta();
 }
 
 $("#btn-create-room").addEventListener("click", async () => {
-  const name = $("#input-name").value.trim() || "Emissora 1";
-  const res = await fetch("/api/rooms", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ player_name: name }),
-  });
-  const data = await res.json();
-  if (!res.ok) return toast(data.detail || "Erro ao criar mesa");
-  connectRoom(data.room_code, data.player_id, data.state);
+  const btn = $("#btn-create-room");
+  if (btn.disabled) return;
+  if (!getApiBase() && !window.CEConfig.isLocalOrLanHost(window.location.hostname)) {
+    $("#server-config-form")?.classList.remove("hidden");
+    return toast("Configure a URL do servidor da API abaixo primeiro!");
+  }
+  btn.disabled = true;
+  try {
+    const name = $("#input-name").value.trim() || "Emissora 1";
+    const res = await fetch(apiUrl("/api/rooms"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ player_name: name }),
+    });
+    const data = await res.json();
+    if (!res.ok) return toast(data.detail || "Erro ao criar mesa");
+    connectRoom(data.room_code, data.player_id, data.state);
+  } catch (err) {
+    console.error(err);
+    toast("Não foi possível conectar ao servidor.");
+    $("#server-config-form")?.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+  }
 });
 
 $("#btn-join-room").addEventListener("click", async () => {
+  const btn = $("#btn-join-room");
+  if (btn.disabled) return;
+  if (!getApiBase() && !window.CEConfig.isLocalOrLanHost(window.location.hostname)) {
+    $("#server-config-form")?.classList.remove("hidden");
+    return toast("Configure a URL do servidor da API abaixo primeiro!");
+  }
   const name = $("#input-name").value.trim() || "Jogador";
   const code = $("#input-room-code").value.trim().toUpperCase();
   if (code.length < 4) return toast("Digite o código de 4 letras!");
-  const res = await fetch(`/api/rooms/${code}/join`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ player_name: name }),
-  });
-  const data = await res.json();
-  if (!res.ok) return toast(data.detail || "Erro ao entrar");
-  connectRoom(data.room_code, data.player_id, data.state);
+  btn.disabled = true;
+  try {
+    const res = await fetch(apiUrl(`/api/rooms/${code}/join`), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ player_name: name }),
+    });
+    const data = await res.json();
+    if (!res.ok) return toast(data.detail || "Erro ao entrar");
+    connectRoom(data.room_code, data.player_id, data.state);
+  } catch (err) {
+    console.error(err);
+    toast("Não foi possível conectar ao servidor.");
+    $("#server-config-form")?.classList.remove("hidden");
+  } finally {
+    btn.disabled = false;
+  }
 });
+
+function applyIncomingState(nextState) {
+  if (!nextState) return;
+  const prevPhase = state.game?.phase;
+  state.game = nextState;
+  if (state.game.phase === "action" && prevPhase !== "action") {
+    state.useTrump = false;
+    const ld = state.game.me?.last_draft;
+    if (ld && state.lastDraftToastTurn !== state.game.turn) {
+      state.lastDraftToastTurn = state.game.turn;
+      toast(
+        ld.was_intern
+          ? `Pilha vazia! Chegou ${ld.card_name}`
+          : `Contratado: ${ld.card_name}`
+      );
+    }
+  }
+  render();
+}
+
+function openRoomWebSocket() {
+  if (!state.roomCode || !state.playerId) return;
+  if (state.wsReconnectTimer) {
+    clearTimeout(state.wsReconnectTimer);
+    state.wsReconnectTimer = null;
+  }
+  if (state.ws) {
+    const oldWs = state.ws;
+    oldWs.onopen = null;
+    oldWs.onmessage = null;
+    oldWs.onerror = null;
+    oldWs.onclose = null;
+    try {
+      if (oldWs.readyState === WebSocket.OPEN || oldWs.readyState === WebSocket.CONNECTING) {
+        oldWs.close();
+      }
+    } catch (_) {}
+  }
+
+  const code = state.roomCode;
+  const playerId = state.playerId;
+  const ws = new WebSocket(wsUrl(`/ws/${code}/${playerId}`));
+  state.ws = ws;
+
+  ws.onopen = () => {
+    state.wsReconnectAttempts = 0;
+  };
+
+  ws.onmessage = (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === "state") {
+        applyIncomingState(msg.data);
+      } else if (msg.type === "error") {
+        toast(msg.message);
+      }
+    } catch (err) {
+      console.error("WS parse error", err);
+    }
+  };
+
+  ws.onerror = () => {
+    // Fallback HTTP commands remain active even if WS fails/reconnects
+  };
+
+  ws.onclose = (ev) => {
+    if (state.ws !== ws) return;
+    if (ev.code === 4004) {
+      toast("Mesa encerrada no servidor.");
+      return;
+    }
+    if (state.roomCode === code && state.playerId === playerId) {
+      state.wsReconnectAttempts += 1;
+      const delay = Math.min(3000, 600 * state.wsReconnectAttempts);
+      state.wsReconnectTimer = setTimeout(() => {
+        if (state.roomCode === code && state.playerId === playerId) {
+          openRoomWebSocket();
+        }
+      }, delay);
+    }
+  };
+}
 
 function connectRoom(code, playerId, initialState) {
   state.roomCode = code;
   state.playerId = playerId;
+  state.wsReconnectAttempts = 0;
+  state.lastEventTurnKey = null;
+  state.lastPhaseKey = null;
+  state.lastDraftToastTurn = 0;
   state.game = initialState;
-
-  const proto = window.location.protocol === "https:" ? "wss" : "ws";
-  const ws = new WebSocket(`${proto}://${window.location.host}/ws/${code}/${playerId}`);
-  state.ws = ws;
-
-  ws.onmessage = (ev) => {
-    const msg = JSON.parse(ev.data);
-    if (msg.type === "state") {
-      const prevPhase = state.game?.phase;
-      state.game = msg.data;
-      if (state.game.phase === "action" && prevPhase !== "action") {
-        state.useTrump = false;
-        const ld = state.game.me?.last_draft;
-        if (ld && state.lastDraftToastTurn !== state.game.turn) {
-          state.lastDraftToastTurn = state.game.turn;
-          toast(
-            ld.was_intern
-              ? `Pilha vazia! Chegou ${ld.card_name}`
-              : `Contratado: ${ld.card_name}`
-          );
-        }
-      }
-      render();
-    } else if (msg.type === "error") {
-      toast(msg.message);
-    }
-  };
-  ws.onclose = () => toast("Conexão encerrada.");
+  openRoomWebSocket();
   render();
+}
+
+async function sendCommandHttp(payload) {
+  if (!state.roomCode || !state.playerId) return;
+  try {
+    const res = await fetch(
+      apiUrl(`/api/rooms/${encodeURIComponent(state.roomCode)}/players/${encodeURIComponent(state.playerId)}/command`),
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      }
+    );
+    const data = await res.json();
+    if (!res.ok) {
+      toast(data.detail || "Não foi possível executar essa ação.");
+      return;
+    }
+    if (data.state) {
+      applyIncomingState(data.state);
+    }
+  } catch (err) {
+    console.error("HTTP command fallback failed", err);
+    toast("Falha de conexão com o servidor. Tente novamente.");
+  }
 }
 
 function sendWS(payload) {
   if (state.ws && state.ws.readyState === WebSocket.OPEN) {
-    state.ws.send(JSON.stringify(payload));
+    try {
+      state.ws.send(JSON.stringify(payload));
+      return;
+    } catch (err) {
+      console.warn("WS send failed, falling back to HTTP", err);
+    }
+  }
+  // If WS is still CONNECTING, CLOSED, or unavailable (e.g. instant tap / mobile Safari),
+  // immediately deliver via HTTP fallback so clicks are NEVER silently dropped!
+  sendCommandHttp(payload);
+  if (!state.ws || state.ws.readyState === WebSocket.CLOSED) {
+    openRoomWebSocket();
   }
 }
+
+document.addEventListener("visibilitychange", () => {
+  if (
+    document.visibilityState === "visible" &&
+    state.roomCode &&
+    state.playerId &&
+    (!state.ws || state.ws.readyState === WebSocket.CLOSED)
+  ) {
+    openRoomWebSocket();
+  }
+});
+
+window.addEventListener("online", () => {
+  if (state.roomCode && state.playerId && (!state.ws || state.ws.readyState === WebSocket.CLOSED)) {
+    openRoomWebSocket();
+  }
+});
 
 // ---------------- Render Router ----------------
 function render() {
@@ -362,7 +564,7 @@ function renderLobby(g) {
             <div class="emissora-champ">${b.champion} • <span class="cash-val">${b.starting_cash ?? 5} ${svgIcon("cash", "ic-xs")}</span></div>
           </div>
         </div>
-        <img class="em-champ-thumb" src="${b.champion_img}" alt="${b.champion}" />
+        <img class="em-champ-thumb" src="${assetUrl(b.champion_img)}" alt="${b.champion}" />
       </div>
       <div class="emissora-detail-box">
         <div class="emissora-detail-kicker">${svgIcon("success", "ic-xs")} PASSIVA • ${b.passive_title}</div>
@@ -416,7 +618,7 @@ function renderLobby(g) {
 }
 
 $("#btn-copy-link").addEventListener("click", () => {
-  navigator.clipboard?.writeText(`${window.location.origin}/?room=${state.roomCode}`);
+  navigator.clipboard?.writeText(inviteUrl(state.roomCode));
   toast(`Convite copiado (Mesa ${state.roomCode})`);
 });
 $("#btn-add-bot").addEventListener("click", () => sendWS({ type: "add_bot" }));
@@ -465,7 +667,7 @@ function renderGame(g) {
         if (se?.kind === "attraction" && se.card) {
           return `<div class="rival-mat-tile">${
             se.card.img
-              ? `<img src="/static/cards/${encodeURIComponent(se.card.img)}" alt="${se.card.name}" />`
+              ? `<img src="${assetUrl(`cards/${encodeURIComponent(se.card.img)}`)}" alt="${se.card.name}" />`
               : svgIcon("users", "ic-xs")
           }</div>`;
         }
@@ -877,7 +1079,7 @@ function renderMiniSlotTile(sl, se) {
         <span class="mono-label" style="font-size:0.56rem">${SLOT_TIMECODES[sl.id]}</span>
         ${
           se.card.img
-            ? `<img src="/static/cards/${encodeURIComponent(se.card.img)}" alt="${se.card.name}" />`
+            ? `<img src="${assetUrl(`cards/${encodeURIComponent(se.card.img)}`)}" alt="${se.card.name}" />`
             : `<div style="height:54px;display:flex;align-items:center;justify-content:center;color:var(--brass)">${svgIcon("users", "ic")}</div>`
         }
         <span>${se.card.name}</span>
@@ -907,7 +1109,7 @@ function openSingleRivalSpotlight(p, g) {
   $("#info-modal-body").innerHTML = `
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
       ${broadcasterLogoHtml(p.broadcaster, "em-logo em-logo-lg")}
-      <img class="em-champ-thumb" src="${p.broadcaster.champion_img}" alt="${p.broadcaster.champion}" />
+      <img class="em-champ-thumb" src="${assetUrl(p.broadcaster.champion_img)}" alt="${p.broadcaster.champion}" />
       <div style="flex:1">
         <div class="section-kicker" style="margin:0 0 2px">${p.broadcaster.name} • ${p.broadcaster.champion}</div>
         <h2 style="font-family:var(--font-display);margin:0;font-size:1.5rem">${p.name}</h2>
@@ -1411,7 +1613,7 @@ $("#btn-info-broadcaster").addEventListener("click", () => {
   $("#info-modal-body").innerHTML = `
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
       ${broadcasterLogoHtml(b, "em-logo em-logo-lg")}
-      <img class="em-champ-thumb" style="width:46px;height:46px" src="${b?.champion_img}" alt="${b?.champion}" />
+      <img class="em-champ-thumb" style="width:46px;height:46px" src="${assetUrl(b?.champion_img)}" alt="${b?.champion}" />
       <div>
         <h2 style="font-family:var(--font-display);margin:0;font-size:1.6rem">${b?.name}</h2>
         <div class="muted">${b?.champion}</div>
@@ -1487,12 +1689,12 @@ async function drawStoryCanvas(meRow, g) {
   const W = canvas.width;
   const H = canvas.height;
 
-  const logoImg = await loadImageSafe(meRow.broadcaster.logo);
+  const logoImg = await loadImageSafe(assetUrl(meRow.broadcaster.logo));
   const slotImgs = await Promise.all(
     g.slots.map((sl) => {
       const se = meRow.schedule[sl.id];
       const card = se?.kind === "attraction" ? se.card : null;
-      return card && card.img ? loadImageSafe(`/static/cards/${encodeURIComponent(card.img)}`) : Promise.resolve(null);
+      return card && card.img ? loadImageSafe(assetUrl(`cards/${encodeURIComponent(card.img)}`)) : Promise.resolve(null);
     })
   );
 

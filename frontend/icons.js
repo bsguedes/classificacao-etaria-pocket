@@ -78,14 +78,18 @@ function ibopeValHtml(amountText) {
   return `<span class="ibope-val">${amountText} ${svgIcon("ibope", "ic-sm")}</span>`;
 }
 
+function resolveAsset(path) {
+  return window.CEConfig ? window.CEConfig.assetUrl(path) : path;
+}
+
 function ceBadgeHtml(age, extraCls = "") {
   const safe = ["L", "12", "14", "16", "18"].includes(String(age)) ? String(age) : "L";
-  return `<img class="ce-img-badge ${extraCls}" src="/static/assets/icons/${safe}.png" alt="C.E. ${safe}" />`;
+  return `<img class="ce-img-badge ${extraCls}" src="${resolveAsset(`assets/icons/${safe}.png`)}" alt="C.E. ${safe}" />`;
 }
 
 function broadcasterLogoHtml(broadcaster, cls = "em-logo") {
   if (!broadcaster || !broadcaster.logo) return svgIcon("tv", cls);
-  return `<img class="${cls}" src="${broadcaster.logo}" alt="${broadcaster.name}" />`;
+  return `<img class="${cls}" src="${resolveAsset(broadcaster.logo)}" alt="${broadcaster.name}" />`;
 }
 
 // 12-segment visual demand bar gauge

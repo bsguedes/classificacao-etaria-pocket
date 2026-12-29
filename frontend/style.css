@@ -374,7 +374,7 @@ input:focus { border-color: var(--brass); background: #1a1612; }
   max-width: 145px;
 }
 .ticker-bar {
-  margin-top: 16px;
+  margin-top: 10px;
   background: #0d0b09;
   border-top: 2px solid var(--crimson);
   border-bottom: 1px solid var(--line-soft);
@@ -385,6 +385,47 @@ input:focus { border-color: var(--brass); background: #1a1612; }
   display: flex;
   align-items: center;
   gap: 8px;
+}
+.server-status-bar {
+  margin-top: 12px;
+  background: #100e0b;
+  border: 1px solid var(--line-soft);
+  border-left: 3px solid var(--brass);
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.server-status-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.server-dot {
+  width: 8px;
+  height: 8px;
+  background: var(--brass);
+  flex-shrink: 0;
+}
+.server-dot.online { background: var(--cash-green); }
+.server-dot.offline { background: var(--crimson); }
+.server-status-text {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.server-config-form {
+  display: flex;
+  gap: 6px;
+}
+.server-config-form input {
+  padding: 7px 9px;
+  font-size: 0.78rem;
+  font-family: var(--font-mono);
 }
 .ticker-dot, .tally-dot {
   width: 8px;
