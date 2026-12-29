@@ -1,0 +1,1238 @@
+from __future__ import annotations
+
+import math
+import random
+import uuid
+from typing import Any
+
+from .bots import choose_bot_action, choose_bot_draft
+from .catalog import (
+    ALL_CARDS,
+    BOT_NAMES,
+    BROADCASTERS,
+    CARDS_BY_ID,
+    GENRE_META,
+    INDEPENDENT_SHOWS,
+    INTERN_CARDS,
+    LOADING_TIPS,
+    TV_EVENTS,
+)
+from .models import (
+    AGE_ORDER,
+    Card,
+    DraftSubmission,
+    GenreId,
+    GenreStack,
+    INITIAL_STACK_CARDS,
+    MAX_STACK_CARDS,
+    PlayerState,
+    RoomSnapshot,
+    SLOT_META,
+    SLOT_ORDER,
+    SlotEntry,
+    SlotId,
+    TurnSubmission,
+)
+
+
+def gen_room_code() -> str:
+    alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ"
+    return "".join(random.choices(alphabet, k=4))
+
+
+def _allocate_proportional_ints(weights: dict[str, float], total: int) -> dict[str, int]:
+    """Largest-remainder integer allocation summing exactly to `total`."""
+    if total <= 0 or not weights:
+        return {k: 0 for k in weights}
+    w_sum = sum(max(0.0, v) for v in weights.values())
+    if w_sum <= 0:
+        return {k: 0 for k in weights}
+
+    exact = {k: (max(0.0, v) / w_sum) * total for k, v in weights.items()}
+    floors = {k: int(math.floor(val)) for k, val in exact.items()}
+    rem = total - sum(floors.values())
+    order = sorted(weights.keys(), key=lambda k: (exact[k] - floors[k], weights[k]), reverse=True)
+    for k in order[:rem]:
+        floors[k] += 1
+    return floors
+
+
+class GameRoom:
+    """Pure Python deterministic engine for Classificação Etária Pocket v2."""
+
+    def __init__(self, code: str, snapshot: RoomSnapshot | None = None) -> None:
+        if snapshot is not None:
+            self.state = snapshot.model_copy(deep=True)
+        else:
+            self.state = RoomSnapshot(
+                room_code=code,
+                stacks={g: GenreStack(genre=g) for g in GenreId},
+            )
+
+    @property
+    def code(self) -> str:
+        return self.state.room_code
+
+    def to_snapshot(self) -> RoomSnapshot:
+        return self.state.model_copy(deep=True)
+
+    @classmethod
+    def from_snapshot(cls, snapshot: RoomSnapshot) -> GameRoom:
+        return cls(code=snapshot.room_code, snapshot=snapshot)
+
+    # ---------------- Lobby Management ----------------
+    def add_player(
+        self, name: str, is_bot: bool = False, broadcaster_id: str | None = None
+    ) -> PlayerState:
+        if self.state.phase != "lobby":
+            raise ValueError("A partida já começou!")
+        if len(self.state.players) >= 6:
+            raise ValueError("Sala lotada (máximo 6 emissoras).")
+
+        pid = str(uuid.uuid4())[:8]
+        used = {p.broadcaster_id for p in self.state.players.values()}
+        if not broadcaster_id or broadcaster_id not in BROADCASTERS:
+            avail = [b for b in BROADCASTERS if b not in used]
+            broadcaster_id = avail[0] if avail else random.choice(list(BROADCASTERS.keys()))
+
+        is_host = len(self.state.players) == 0 and not is_bot
+        player = PlayerState(
+            player_id=pid,
+            name=name.strip()[:18] or f"Emissora {len(self.state.players) + 1}",
+            broadcaster_id=broadcaster_id,
+            is_bot=is_bot,
+            is_host=is_host,
+        )
+        self.state.players[pid] = player
+        self.state.player_order.append(pid)
+        return player
+
+    def add_bot(self) -> PlayerState:
+        used_names = {p.name for p in self.state.players.values()}
+        cands = [n for n in BOT_NAMES if n not in used_names]
+        name = cands[0] if cands else f"Bot TV {len(self.state.players) + 1}"
+        return self.add_player(name=name, is_bot=True)
+
+    def remove_player(self, pid: str) -> None:
+        if pid in self.state.players:
+            was_host = self.state.players[pid].is_host
+            del self.state.players[pid]
+            self.state.player_order = [p for p in self.state.player_order if p != pid]
+            if was_host:
+                for other_id in self.state.player_order:
+                    if not self.state.players[other_id].is_bot:
+                        self.state.players[other_id].is_host = True
+                        break
+
+    def set_broadcaster(self, pid: str, broadcaster_id: str) -> None:
+        if self.state.phase == "lobby" and pid in self.state.players and broadcaster_id in BROADCASTERS:
+            self.state.players[pid].broadcaster_id = broadcaster_id
+
+    # ---------------- Physical Stack & Card Helpers (100% Conservation) ----------------
+    def _init_stacks(self) -> None:
+        self.state.stacks = {g: GenreStack(genre=g, cards=[], reserve=[]) for g in GenreId}
+        by_g: dict[GenreId, list[int]] = {g: [] for g in GenreId}
+        for c in ALL_CARDS:
+            by_g[c.genre].append(c.id)
+        for g, cids in by_g.items():
+            random.shuffle(cids)
+            self.state.stacks[g].cards = cids[:INITIAL_STACK_CARDS]
+            self.state.stacks[g].reserve = cids[INITIAL_STACK_CARDS:]
+
+    def _draw_from_stack(self, genre: GenreId) -> int | None:
+        """Draw 1 physical card directly from a Demand Stack (reduces its demand by 1)."""
+        stack = self.state.stacks[genre]
+        if stack.cards:
+            return stack.cards.pop()
+        return None
+
+    def _draw_random(self) -> int | None:
+        non_empty = [g for g in GenreId if self.state.stacks[g].cards]
+        if not non_empty:
+            return None
+        return self.state.stacks[random.choice(non_empty)].cards.pop()
+
+    def _return_overwritten_to_demand_stack(self, cid: int) -> bool:
+        """When a real attraction is replaced on the grid, return it to its Demand Stack & shuffle!"""
+        card = CARDS_BY_ID[cid]
+        if card.is_intern:
+            return False  # Interns/influencers never enter physical stacks
+        st = self.state.stacks[card.genre]
+        if len(st.cards) < MAX_STACK_CARDS:
+            st.cards.append(cid)
+            random.shuffle(st.cards)
+            return True
+        st.reserve.append(cid)
+        return False
+
+    def _adjust_demand_tokens(self, genre: GenreId, delta: int) -> int:
+        """Physically move cards between Reserve and Demand Stack (strictly 0..12 cards!)."""
+        st = self.state.stacks[genre]
+        old = len(st.cards)
+        if delta > 0:
+            space = max(0, MAX_STACK_CARDS - len(st.cards))
+            move = min(delta, space, len(st.reserve))
+            if move > 0:
+                random.shuffle(st.reserve)
+                for _ in range(move):
+                    st.cards.insert(0, st.reserve.pop())
+        elif delta < 0:
+            move = min(-delta, len(st.cards))
+            for _ in range(move):
+                st.reserve.append(st.cards.pop(0))
+        return len(st.cards) - old
+
+    def effective_card_cost(self, player: PlayerState, card: Card) -> int:
+        cost = card.cost
+        if player.broadcaster_id == "record" and card.genre in (GenreId.DRAMATURGIA, GenreId.INFANTIL):
+            cost -= 1
+        ev = self.state.current_event or {}
+        if ev.get("discount_genre") == card.genre.value:
+            cost -= 1
+        if ev.get("discount_all"):
+            cost -= int(ev["discount_all"])
+        if player.next_play_discount > 0:
+            cost -= player.next_play_discount
+        return max(0, cost)
+
+    def can_place_in_slot(
+        self, player: PlayerState, card: Card, slot_id: SlotId, use_trump: bool = False
+    ) -> bool:
+        entry = player.schedule[slot_id]
+        if entry.contract_left > 0 and card.ability_type != "break_contract":
+            return False
+        ev = self.state.current_event or {}
+        if ev.get("ignore_age") or player.ignore_age_this_turn:
+            return True
+        if use_trump and not player.trump_used and player.broadcaster_id == "record":
+            return True
+        return AGE_ORDER[card.age.value] <= SLOT_META[slot_id]["max_age"]
+
+    def valid_slots_for_card(
+        self, player: PlayerState, card: Card, use_trump: bool = False
+    ) -> list[SlotId]:
+        return [s for s in SLOT_ORDER if self.can_place_in_slot(player, card, s, use_trump)]
+
+    def priority_order(self) -> list[str]:
+        order = self.state.player_order
+        if not order:
+            return []
+        idx = self.state.priority_index % len(order)
+        return order[idx:] + order[:idx]
+
+    # ---------------- Match Lifecycle ----------------
+    def start_game(self) -> None:
+        if len(self.state.players) < 2:
+            self.add_bot()
+
+        self._init_stacks()
+        self.state.turn = 1
+        self.state.priority_index = 0
+        self.state.used_events = []
+        self.state.last_draft_results = []
+        self.state.last_resolution = []
+        self.state.last_ibope_summary = {}
+        self.state.last_stack_changes = {}
+        self.state.match_log = []
+        self.state.final_standings = []
+        self.state.reveal_acks = []
+
+        for pid in self.state.player_order:
+            p = self.state.players[pid]
+            p.cash = 3
+            p.hand = []
+            # Start with all 5 slots airing basic Intervalo Comercial!
+            p.schedule = {s: SlotEntry(kind="commercial") for s in SLOT_ORDER}
+            p.trump_used = False
+            p.ignore_age_this_turn = False
+            p.next_play_discount = 0
+            p.shielded = False
+            p.pending_draft = None
+            p.pending_action = None
+            p.indie_offers = []
+            p.total_ibope = 0
+            p.round_ibope_history = []
+            # Deal 3 starting cards from random stacks (no hand limit!)
+            for _ in range(3):
+                cid = self._draw_random()
+                if cid is not None:
+                    p.hand.append(cid)
+
+        self._begin_turn()
+
+    def _begin_turn(self) -> None:
+        # Draw Round Event from expanded 20-event deck (respecting min_turn)
+        pool = [
+            e
+            for e in TV_EVENTS
+            if e["id"] not in self.state.used_events and self.state.turn >= int(e.get("min_turn", 1))
+        ]
+        if not pool:
+            pool = [e for e in TV_EVENTS if self.state.turn >= int(e.get("min_turn", 1))]
+        event = random.choice(pool)
+        self.state.current_event = event
+        self.state.used_events.append(event["id"])
+
+        for g_str, delta in event.get("stack_deltas", {}).items():
+            self._adjust_demand_tokens(GenreId(g_str), int(delta))
+
+        for pid in self.state.player_order:
+            p = self.state.players[pid]
+            p.pending_draft = None
+            p.pending_action = None
+            p.ignore_age_this_turn = False
+            p.shielded = False
+            if event.get("cash_all"):
+                p.cash += int(event["cash_all"])
+
+        self.state.last_draft_results = []
+        self.state.phase = "draft"
+        self._schedule_bot_drafts()
+        if self._all_drafts_submitted():
+            self._resolve_drafts_and_open_action()
+
+    # ---------------- Phase 1: Simultaneous Free Draft ----------------
+    def submit_draft(self, pid: str, sub: DraftSubmission) -> bool:
+        if self.state.phase != "draft":
+            raise ValueError("Não estamos na fase de contratação de talentos.")
+        p = self.state.players.get(pid)
+        if not p:
+            raise ValueError("Jogador não encontrado.")
+        p.pending_draft = sub
+        if self._all_drafts_submitted():
+            self._resolve_drafts_and_open_action()
+            return True
+        return False
+
+    def _schedule_bot_drafts(self) -> None:
+        for pid in self.state.player_order:
+            p = self.state.players[pid]
+            if p.is_bot and p.pending_draft is None:
+                p.pending_draft = choose_bot_draft(self, p)
+
+    def _all_drafts_submitted(self) -> bool:
+        return all(p.pending_draft is not None for p in self.state.players.values())
+
+    def _resolve_drafts_and_open_action(self) -> None:
+        order = self.priority_order()
+        draft_results: list[dict[str, Any]] = []
+        all_indie_ids = list(INDEPENDENT_SHOWS.keys())
+
+        for pid in order:
+            p = self.state.players[pid]
+            dsub = p.pending_draft or DraftSubmission(genre=GenreId.AUDITORIO)
+            p.pending_draft = None
+
+            cid = self._draw_from_stack(dsub.genre)
+            was_intern = False
+            if cid is None:
+                # Stack could not supply -> grant weak Estagiário/Influencer without touching stack!
+                cid = INTERN_CARDS[dsub.genre].id
+                was_intern = True
+            p.hand.append(cid)
+            card = CARDS_BY_ID[cid]
+            draft_results.append(
+                {
+                    "player_id": p.player_id,
+                    "player_name": p.name,
+                    "genre": dsub.genre.value,
+                    "card_id": card.id,
+                    "card_name": card.name,
+                    "was_intern": was_intern,
+                }
+            )
+            # Roll 2 distinct Independent Show proposals for Phase 2 ("Alugar Horário")
+            p.indie_offers = random.sample(all_indie_ids, k=min(2, len(all_indie_ids)))
+
+        self.state.last_draft_results = draft_results
+        self.state.phase = "action"
+        self._schedule_bot_actions()
+        if self._all_actions_submitted():
+            self._resolve_actions_and_compute_ibope()
+
+    # ---------------- Phase 2: Simultaneous Program Action ----------------
+    def submit_action(self, pid: str, sub: TurnSubmission) -> bool:
+        if self.state.phase != "action":
+            raise ValueError("Não estamos na fase de programação.")
+        p = self.state.players.get(pid)
+        if not p:
+            raise ValueError("Jogador não encontrado.")
+
+        if sub.use_trump and p.trump_used:
+            raise ValueError("Você já usou o trunfo da sua emissora nesta partida!")
+
+        if sub.action == "play":
+            if sub.card_id is None or sub.card_id not in p.hand:
+                raise ValueError("Carta inválida ou não está na sua mão.")
+            if sub.slot_id is None:
+                raise ValueError("Escolha um horário da grade (Manhã a Madrugada).")
+            card = CARDS_BY_ID[sub.card_id]
+            entry = p.schedule[sub.slot_id]
+            if entry.contract_left > 0 and card.ability_type != "break_contract":
+                raise ValueError(
+                    f"Horário travado em contrato! Restam {entry.contract_left} rodada(s)."
+                )
+            if not self.can_place_in_slot(p, card, sub.slot_id, use_trump=sub.use_trump):
+                max_lbl = SLOT_META[sub.slot_id]["max_age_label"]
+                raise ValueError(
+                    f"{card.name} (C.E. {card.age.value}) não pode passar em {SLOT_META[sub.slot_id]['name']} (máx. {max_lbl})!"
+                )
+            projected_cash = p.cash + (5 if sub.use_trump and p.broadcaster_id == "sbt" else 0)
+            cost = self.effective_card_cost(p, card)
+            if projected_cash < cost:
+                raise ValueError(f"Dinheiro insuficiente! Precisa de {cost}.")
+
+        elif sub.action == "rent":
+            if sub.slot_id is None:
+                raise ValueError("Escolha um horário para alugar.")
+            if not sub.indie_id or sub.indie_id not in INDEPENDENT_SHOWS:
+                raise ValueError("Proposta de Produção Independente inválida.")
+            if p.indie_offers and sub.indie_id not in p.indie_offers:
+                raise ValueError("Essa proposta não está disponível nesta rodada.")
+            entry = p.schedule[sub.slot_id]
+            if entry.contract_left > 0:
+                raise ValueError(
+                    f"Esse horário já está sob contrato ({entry.contract_left} rodada(s) restantes)."
+                )
+
+        p.pending_action = sub
+        if self._all_actions_submitted():
+            self._resolve_actions_and_compute_ibope()
+            return True
+        return False
+
+    def _schedule_bot_actions(self) -> None:
+        for pid in self.state.player_order:
+            p = self.state.players[pid]
+            if p.is_bot and p.pending_action is None:
+                p.pending_action = choose_bot_action(self, p)
+
+    def _all_actions_submitted(self) -> bool:
+        return all(p.pending_action is not None for p in self.state.players.values())
+
+    # ---------------- Phase 3: Joint Resolution + Schedule Run + Per-Slot IBOPE ----------------
+    def _resolve_actions_and_compute_ibope(self) -> None:
+        order = self.priority_order()
+        ev = self.state.current_event or {}
+        demand_before = {g.value: self.state.stacks[g].demand_size for g in GenreId}
+        resolution_logs: dict[str, dict[str, Any]] = {}
+        active_trumps: dict[str, dict[str, Any]] = {}
+        kept_players: set[str] = set()
+        played_this_turn: dict[str, tuple[SlotId, int, bool]] = {}  # pid -> (slot, cid, broke_contract)
+
+        # Pass A: Trumps & Main Actions in deterministic priority order
+        for pid in order:
+            p = self.state.players[pid]
+            sub = p.pending_action or TurnSubmission(action="keep")
+            p.pending_action = None
+
+            entry: dict[str, Any] = {
+                "player_id": p.player_id,
+                "player_name": p.name,
+                "broadcaster_id": p.broadcaster_id,
+                "action": sub.action,
+                "card": None,
+                "indie": None,
+                "slot_id": sub.slot_id.value if sub.slot_id else None,
+                "headline": "",
+                "effects": [],
+                "cash_earned": 0,
+                "ibope_earned": 0,
+                "special_fx": None,
+            }
+
+            # 1. Once-per-game Broadcaster Trump
+            if sub.use_trump and not p.trump_used:
+                p.trump_used = True
+                spec = BROADCASTERS[p.broadcaster_id]
+                target_g = sub.trump_genre or GenreId.AUDITORIO
+                if p.broadcaster_id == "globo":
+                    self._adjust_demand_tokens(target_g, 3)
+                    active_trumps[pid] = {"kind": "globo", "genre": target_g}
+                    entry["effects"].append(
+                        {"icon": "trump", "text": f"Trunfo {spec.trump_name}: +3 {GENRE_META[target_g]['name']} e +4 força"}
+                    )
+                elif p.broadcaster_id == "sbt":
+                    p.cash += 5
+                    active_trumps[pid] = {"kind": "sbt"}
+                    entry["effects"].append({"icon": "cash", "text": f"Trunfo {spec.trump_name}: +5$ e +3 força Audit./Humor"})
+                elif p.broadcaster_id == "record":
+                    p.ignore_age_this_turn = True
+                    active_trumps[pid] = {"kind": "record"}
+                    entry["effects"].append({"icon": "unlock", "text": f"Trunfo {spec.trump_name}: C.E. livre e +5 força na carta"})
+                elif p.broadcaster_id == "band":
+                    p.cash += 3
+                    active_trumps[pid] = {"kind": "band"}
+                    entry["effects"].append({"icon": "slot_madrugada", "text": f"Trunfo {spec.trump_name}: 2x força na Madrugada e +3$"})
+                elif p.broadcaster_id == "mtv":
+                    self._adjust_demand_tokens(target_g, -4)
+                    active_trumps[pid] = {"kind": "mtv"}
+                    entry["effects"].append(
+                        {"icon": "trend_down", "text": f"Trunfo {spec.trump_name}: -4 {GENRE_META[target_g]['name']} e +4 força 16/18"}
+                    )
+                elif p.broadcaster_id == "cultura":
+                    g2 = sub.trump_genre_2 or (
+                        GenreId.JORNALISMO if target_g != GenreId.JORNALISMO else GenreId.INFANTIL
+                    )
+                    self._adjust_demand_tokens(target_g, 2)
+                    self._adjust_demand_tokens(g2, 2)
+                    active_trumps[pid] = {"kind": "cultura"}
+                    entry["effects"].append(
+                        {
+                            "icon": "trend_up",
+                            "text": f"Trunfo {spec.trump_name}: +2 {GENRE_META[target_g]['short']}, +2 {GENRE_META[g2]['short']} e 2x Manhã/Tarde",
+                        }
+                    )
+                elif p.broadcaster_id == "redetv":
+                    active_trumps[pid] = {"kind": "redetv"}
+                    entry["effects"].append(
+                        {"icon": "steal", "text": f"Trunfo {spec.trump_name}: rouba 35% do share rival no horário mais pesado!"}
+                    )
+
+            # 2. Main Action
+            if sub.action == "play" and sub.card_id is not None and sub.slot_id is not None:
+                card = CARDS_BY_ID[sub.card_id]
+                cost = self.effective_card_cost(p, card)
+                p.cash = max(0, p.cash - cost)
+                p.next_play_discount = 0
+                if sub.card_id in p.hand:
+                    p.hand.remove(sub.card_id)
+
+                old_slot = p.schedule[sub.slot_id]
+                broke_contract = False
+                if old_slot.kind == "attraction" and old_slot.card_id is not None:
+                    old_card = CARDS_BY_ID[old_slot.card_id]
+                    returned = self._return_overwritten_to_demand_stack(old_slot.card_id)
+                    suffix = " (voltou pra pilha)" if returned else ""
+                    entry["effects"].append({"icon": "swap", "text": f"Substituiu {old_card.name}{suffix}"})
+                elif old_slot.kind == "indie" and old_slot.contract_left > 0:
+                    broke_contract = True
+                    ind_name = INDEPENDENT_SHOWS[old_slot.indie_id].name if old_slot.indie_id in INDEPENDENT_SHOWS else "Contrato"
+                    entry["effects"].append({"icon": "unlock", "text": f"Quebrou contrato de {ind_name} (+3 força!)"})
+
+                p.schedule[sub.slot_id] = SlotEntry(
+                    kind="attraction", card_id=card.id, contract_left=0, turns_on_air=0
+                )
+                played_this_turn[pid] = (sub.slot_id, card.id, broke_contract)
+                entry["card"] = card.model_dump()
+                entry["headline"] = f"{card.name} em {SLOT_META[sub.slot_id]['name']}"
+                self._resolve_on_play_ability(p, card, entry)
+
+            elif sub.action == "rent" and sub.slot_id is not None and sub.indie_id in INDEPENDENT_SHOWS:
+                indie = INDEPENDENT_SHOWS[sub.indie_id]
+                old_slot = p.schedule[sub.slot_id]
+                if old_slot.kind == "attraction" and old_slot.card_id is not None:
+                    old_card = CARDS_BY_ID[old_slot.card_id]
+                    self._return_overwritten_to_demand_stack(old_slot.card_id)
+                    entry["effects"].append({"icon": "swap", "text": f"Substituiu {old_card.name} (voltou pra pilha)"})
+
+                contract_dur = max(1, indie.contract_turns - (1 if p.broadcaster_id == "redetv" else 0))
+                rent_bonus = int(SLOT_META[sub.slot_id]["rent_bonus"])
+                redetv_bonus = 2 if p.broadcaster_id == "redetv" else 0
+                ev_indie_bonus = int(ev.get("extra_indie_cash", 0))
+                upfront = indie.upfront_cash + rent_bonus + redetv_bonus + ev_indie_bonus
+                p.cash += upfront
+                entry["cash_earned"] += upfront
+
+                p.schedule[sub.slot_id] = SlotEntry(
+                    kind="indie",
+                    indie_id=indie.id,
+                    contract_left=contract_dur,
+                    turns_on_air=0,
+                )
+                entry["indie"] = indie.model_dump()
+                entry["headline"] = f"Alugou {SLOT_META[sub.slot_id]['name']}: {indie.name}"
+                entry["effects"].append(
+                    {
+                        "icon": "commercials",
+                        "text": f"Assinatura +{upfront}$ · Contrato {contract_dur} rodada(s)",
+                    }
+                )
+                # Upfront Independent Show perks
+                if indie.effect_type == "draw_one":
+                    top_g = max(GenreId, key=lambda g: self.state.stacks[g].demand_size)
+                    drawn_cid = self._draw_from_stack(top_g)
+                    if drawn_cid is not None:
+                        p.hand.append(drawn_cid)
+                        entry["effects"].append({"icon": "draw", "text": f"Polishop: +1 carta de {GENRE_META[top_g]['short']}"})
+                elif indie.effect_type == "next_discount":
+                    p.next_play_discount += 2
+                    entry["effects"].append({"icon": "cash", "text": "Tekpix: próxima atração custa -2$"})
+                elif indie.effect_type == "piao_cash":
+                    roll = random.randint(1, 6)
+                    eff = min(6, roll + (1 if p.broadcaster_id == "sbt" else 0))
+                    bonus = 4 if eff >= 4 else 2
+                    p.cash += bonus
+                    entry["cash_earned"] += bonus
+                    entry["special_fx"] = {"kind": "piao", "roll": roll, "success": eff >= 4}
+                    entry["effects"].append({"icon": "piao", "text": f"Pião Tele Sena ({roll}): +{bonus}$ extra!"})
+
+            else:
+                kept_players.add(pid)
+                no_fat = p.broadcaster_id == "cultura" or bool(ev.get("no_fatigue"))
+                entry["headline"] = "Manteve a Grade Atual"
+                entry["effects"].append(
+                    {
+                        "icon": "clock",
+                        "text": "Sem fadiga (Acervo Clássico!)" if no_fat else "Fadiga de reprise (-15% força nesta rodada)",
+                    }
+                )
+
+            resolution_logs[pid] = entry
+
+        # Pass B: Recurring Schedule Effects (Cash, Shield, Demand Updates, Turns-on-Air)
+        for pid in order:
+            p = self.state.players[pid]
+            entry = resolution_logs[pid]
+            turn_cash = 0
+            sbt_first_comm = False
+            teleton_cash_given = False
+
+            for slot_id in SLOT_ORDER:
+                se = p.schedule[slot_id]
+                if se.kind == "commercial":
+                    gain = 1 + int(ev.get("extra_commercial_cash", 0))
+                    if p.broadcaster_id == "sbt" and not sbt_first_comm:
+                        gain += 1
+                        sbt_first_comm = True
+                    turn_cash += gain
+                elif se.kind == "indie" and se.indie_id in INDEPENDENT_SHOWS:
+                    indie = INDEPENDENT_SHOWS[se.indie_id]
+                    gain = indie.per_turn_cash + int(ev.get("extra_commercial_cash", 0))
+                    if indie.effect_type == "prime_recurring" and slot_id in (
+                        SlotId.NOITE,
+                        SlotId.HORARIO_NOBRE,
+                        SlotId.MADRUGADA,
+                    ):
+                        gain += 1
+                    elif indie.effect_type == "rival_tax":
+                        rivals_airing = sum(
+                            1
+                            for other in self.state.players.values()
+                            if other.player_id != pid and other.schedule[slot_id].kind == "attraction"
+                        )
+                        if rivals_airing > 0:
+                            gain += rivals_airing
+                            entry["effects"].append(
+                                {"icon": "steal", "text": f"Quiz 0900: +{rivals_airing}$ nas ligações dos rivais!"}
+                            )
+                    elif indie.effect_type == "replenish_lowest":
+                        low_g = min(GenreId, key=lambda g: self.state.stacks[g].demand_size)
+                        if self._adjust_demand_tokens(low_g, 1) > 0:
+                            entry["effects"].append(
+                                {"icon": "trend_up", "text": f"Top Therm: +1 {GENRE_META[low_g]['short']}"}
+                            )
+                    turn_cash += gain
+                elif se.kind == "attraction" and se.card_id is not None:
+                    se.turns_on_air += 1
+                    card = CARDS_BY_ID[se.card_id]
+                    if card.base_cash:
+                        turn_cash += card.base_cash
+                    if card.ability_type == "merchan":
+                        d = self.state.stacks[card.genre].demand_size
+                        m_cash = 2 if d >= 8 else 1
+                        turn_cash += m_cash
+                    if card.ability_type == "shield":
+                        p.shielded = True
+                    if p.broadcaster_id == "band" and slot_id == SlotId.MADRUGADA:
+                        turn_cash += 1
+                    if ev.get("livre_bonus_cash") and card.age.value == "L" and not teleton_cash_given:
+                        turn_cash += int(ev["livre_bonus_cash"])
+                        teleton_cash_given = True
+                    if card.ability_type == "boost_genre":
+                        g_val = card.ability_param.get("genre", card.genre.value)
+                        if self.state.stacks[GenreId(g_val)].demand_size < 8:
+                            self._adjust_demand_tokens(GenreId(g_val), 1)
+                    if card.ability_type == "sabotage_rival_genre":
+                        rival_genres: dict[GenreId, int] = {}
+                        for other in self.state.players.values():
+                            if other.player_id == pid:
+                                continue
+                            ose = other.schedule[slot_id]
+                            if ose.kind == "attraction" and ose.card_id is not None:
+                                og = CARDS_BY_ID[ose.card_id].genre
+                                rival_genres[og] = rival_genres.get(og, 0) + 1
+                        if rival_genres:
+                            victim_g = max(rival_genres.keys(), key=lambda g: rival_genres[g])
+                            if self._adjust_demand_tokens(victim_g, -1) < 0:
+                                entry["effects"].append(
+                                    {"icon": "trend_down", "text": f"{card.name}: -1 {GENRE_META[victim_g]['short']} rival"}
+                                )
+                    if card.ability_type == "steal_cash":
+                        if pid in played_this_turn and played_this_turn[pid][1] == card.id:
+                            rivals = [
+                                pl
+                                for pl in self.state.players.values()
+                                if pl.player_id != pid and not pl.shielded and pl.cash > 0
+                            ]
+                            if rivals:
+                                target = max(rivals, key=lambda pl: pl.cash)
+                                target.cash -= 1
+                                turn_cash += 1
+                                entry["effects"].append(
+                                    {"icon": "steal", "text": f"{card.name} roubou 1$ de {target.name}"}
+                                )
+
+            if turn_cash > 0:
+                p.cash += turn_cash
+                entry["cash_earned"] += turn_cash
+                entry["effects"].append({"icon": "cash", "text": f"Caixa da grade: +{turn_cash}$"})
+
+        # Global names in play across all schedules for cross-board Brazilian TV combos!
+        global_names = {
+            CARDS_BY_ID[cid].name
+            for pl in self.state.players.values()
+            for cid in pl.played_card_ids()
+        }
+
+        # Pass C: Compute Per-Slot Audience Power (Manhã -> Madrugada)
+        slot_power: dict[str, dict[SlotId, float]] = {pid: {} for pid in order}
+        steal_share_slots: list[tuple[str, SlotId, str]] = []
+
+        for pid in order:
+            p = self.state.players[pid]
+            entry = resolution_logs[pid]
+            played_ids = p.played_card_ids()
+            genre_counts: dict[GenreId, int] = {}
+            for cid in played_ids:
+                g = CARDS_BY_ID[cid].genre
+                genre_counts[g] = genre_counts.get(g, 0) + 1
+
+            prev_power = 0.0
+            for idx, slot_id in enumerate(SLOT_ORDER):
+                se = p.schedule[slot_id]
+                if se.kind == "commercial":
+                    power = 0.6
+                elif se.kind == "indie":
+                    indie = INDEPENDENT_SHOWS.get(se.indie_id or "")
+                    power = 4.2 if (indie and indie.effect_type == "late_cult" and slot_id == SlotId.MADRUGADA) else 0.5
+                elif se.kind == "attraction" and se.card_id is not None:
+                    card = CARDS_BY_ID[se.card_id]
+                    d = self.state.stacks[card.genre].demand_size
+                    power = card.base_success * (1.1 + 0.26 * d)
+                    if card.is_intern:
+                        power = min(power, 2.5)
+
+                    # Card Abilities affecting Audience Power
+                    ab = card.ability_type
+                    param = card.ability_param
+                    if ab == "combo":
+                        partner = param.get("partner")
+                        if partner and partner in global_names:
+                            c_boost = 12.0 if ev.get("double_combos") else 6.0
+                            power += c_boost
+                            entry["special_fx"] = {"kind": "combo", "card": card.name, "partner": partner}
+                            entry["effects"].append(
+                                {"icon": "combo", "text": f"Combo {card.name} + {partner} (+{int(c_boost)} força!)"}
+                            )
+                    elif ab == "evergreen":
+                        streak = min(4, max(0, se.turns_on_air - 1))
+                        if streak > 0:
+                            power += 2.0 * streak
+                    elif ab == "lead_in":
+                        if prev_power > 1.0:
+                            power += round(prev_power * 0.4, 2)
+                    elif ab == "steal_share":
+                        steal_share_slots.append((pid, slot_id, card.name))
+                    elif ab == "break_contract":
+                        if pid in played_this_turn and played_this_turn[pid][0] == slot_id and played_this_turn[pid][2]:
+                            power += 3.0
+                    elif ab == "bonus_genre_count":
+                        g_val = param.get("genre", card.genre.value)
+                        others = max(0, genre_counts.get(GenreId(g_val), 0) - 1)
+                        power += 2.2 * others
+                    elif ab == "copy_prev":
+                        if idx > 0 and p.schedule[SLOT_ORDER[idx - 1]].kind == "attraction":
+                            power += 2.5
+                    elif ab == "night_bonus" and slot_id in (
+                        SlotId.NOITE,
+                        SlotId.HORARIO_NOBRE,
+                        SlotId.MADRUGADA,
+                    ):
+                        power += 3.5
+                    elif ab == "morning_bonus" and slot_id in (SlotId.MANHA, SlotId.TARDE):
+                        power += 3.5
+                    elif ab == "polemico":
+                        power += 2.0
+                    elif ab == "shield":
+                        power += 1.5
+                    elif ab == "piao" and (
+                        slot_id == SlotId.HORARIO_NOBRE
+                        or (pid in played_this_turn and played_this_turn[pid][1] == card.id)
+                    ):
+                        roll = random.randint(1, 6)
+                        eff = min(6, roll + (1 if p.broadcaster_id == "sbt" else 0))
+                        win = eff > 3
+                        entry["special_fx"] = {"kind": "piao", "roll": roll, "success": win}
+                        if win:
+                            power += 5.0
+                            entry["effects"].append({"icon": "piao", "text": f"Pião ({card.name}): {roll} -> +5 força!"})
+                        else:
+                            entry["effects"].append({"icon": "piao", "text": f"Pião ({card.name}): {roll} (Perdeu tudo)"})
+                    elif ab == "dado" and (
+                        slot_id == SlotId.HORARIO_NOBRE
+                        or (pid in played_this_turn and played_this_turn[pid][1] == card.id)
+                    ):
+                        win = random.random() < (0.75 if p.broadcaster_id == "sbt" else 0.66)
+                        entry["special_fx"] = {"kind": "dado", "success": win}
+                        if win:
+                            power += 5.0
+                            entry["effects"].append({"icon": "dado", "text": f"Dado ({card.name}): +5 força!"})
+                        else:
+                            entry["effects"].append({"icon": "dado", "text": f"Dado ({card.name}): Errou!"})
+
+                    # Broadcaster Passives
+                    if p.broadcaster_id == "globo" and slot_id == SlotId.HORARIO_NOBRE:
+                        power *= 1.35
+                    elif p.broadcaster_id == "record" and card.age.value == "L":
+                        power += 2.0
+                    elif p.broadcaster_id == "band" and slot_id == SlotId.MADRUGADA:
+                        power += 5.0 if self.state.turn >= 7 else 3.0
+                    elif p.broadcaster_id == "mtv" and card.age.value in ("14", "16", "18"):
+                        power += 2.5
+                    elif (
+                        p.broadcaster_id == "cultura"
+                        and slot_id in (SlotId.MANHA, SlotId.TARDE)
+                        and (card.age.value == "L" or card.genre == GenreId.JORNALISMO)
+                    ):
+                        power += 2.5
+
+                    # Active Turn Trumps
+                    tr = active_trumps.get(pid)
+                    if tr:
+                        if tr["kind"] == "globo" and card.genre == tr["genre"]:
+                            power += 4.0
+                        elif tr["kind"] == "sbt" and card.genre in (GenreId.AUDITORIO, GenreId.INFANTIL):
+                            power += 3.0
+                        elif (
+                            tr["kind"] == "record"
+                            and pid in played_this_turn
+                            and played_this_turn[pid][0] == slot_id
+                        ):
+                            power += 5.0
+                        elif tr["kind"] == "band" and slot_id == SlotId.MADRUGADA:
+                            power *= 2.0
+                        elif tr["kind"] == "mtv" and card.age.value in ("16", "18"):
+                            power += 4.0
+
+                    # Event Power Modifiers
+                    b_map = ev.get("boost_genre_power", {})
+                    if card.genre.value in b_map:
+                        power *= float(b_map[card.genre.value])
+                    if ev.get("adult_power_bonus") and card.age.value in ("16", "18"):
+                        power += float(ev["adult_power_bonus"])
+                    if ev.get("livre_power_bonus") and card.age.value == "L":
+                        power += float(ev["livre_power_bonus"])
+                    if (
+                        ev.get("prime_jornalismo_double")
+                        and slot_id == SlotId.HORARIO_NOBRE
+                        and card.genre == GenreId.JORNALISMO
+                    ):
+                        power *= 2.0
+
+                    # Fatigue penalty if player chose "Manter Grade" (keep)
+                    if (
+                        pid in kept_players
+                        and p.broadcaster_id != "cultura"
+                        and ab != "evergreen"
+                        and not ev.get("no_fatigue")
+                    ):
+                        power *= 0.85
+                else:
+                    power = 0.5
+
+                slot_power[pid][slot_id] = max(0.2, power)
+                prev_power = power
+
+            # Cultura Trump: double best slot in Manhã or Tarde
+            if active_trumps.get(pid, {}).get("kind") == "cultura":
+                best_mt = max((SlotId.MANHA, SlotId.TARDE), key=lambda s: slot_power[pid][s])
+                slot_power[pid][best_mt] *= 2.0
+
+        # Direct Share Steal pass (steal_share cards + RedeTV! trump)
+        for thief_pid, s_id, cname in steal_share_slots:
+            stolen_total = 0.0
+            for other_pid in order:
+                if other_pid == thief_pid:
+                    continue
+                other_p = self.state.players[other_pid]
+                if other_p.shielded or other_p.schedule[s_id].kind != "attraction":
+                    continue
+                take = min(3.5, slot_power[other_pid][s_id] * 0.22)
+                slot_power[other_pid][s_id] = max(0.5, slot_power[other_pid][s_id] - take)
+                stolen_total += take
+            if stolen_total > 0.4:
+                slot_power[thief_pid][s_id] += stolen_total
+                resolution_logs[thief_pid]["effects"].append(
+                    {"icon": "steal", "text": f"{cname}: roubou share direto em {SLOT_META[s_id]['name']}!"}
+                )
+
+        for pid, tr in active_trumps.items():
+            if tr["kind"] == "redetv":
+                p = self.state.players[pid]
+                attr_slots = [s for s in SLOT_ORDER if p.schedule[s].kind == "attraction" and p.schedule[s].card_id]
+                if attr_slots:
+                    target_slot = max(
+                        attr_slots,
+                        key=lambda s: (AGE_ORDER[CARDS_BY_ID[p.schedule[s].card_id].age.value], SLOT_META[s]["ibope_cap"]),
+                    )
+                    stolen_total = 0.0
+                    for other_pid in order:
+                        if other_pid == pid:
+                            continue
+                        take = slot_power[other_pid][target_slot] * 0.35
+                        slot_power[other_pid][target_slot] = max(0.3, slot_power[other_pid][target_slot] - take)
+                        stolen_total += take
+                    slot_power[pid][target_slot] += stolen_total
+
+        # Pass D: Distribute IBOPE per slot (default caps: 15+20+20+30+15 = 100!)
+        n_players = max(1, len(order))
+        turn_ramp = 0.58 + 0.055 * self.state.turn
+        n_scale = (3.0 / max(3.0, n_players * 0.80)) * turn_ramp
+        slot_caps_override = ev.get("slot_caps", {})
+        cap_mult = float(ev.get("cap_multiplier", 1.0))
+
+        round_ibope_by_player: dict[str, int] = {pid: 0 for pid in order}
+        slot_breakdown: list[dict[str, Any]] = []
+        total_cap_round = 0
+        total_distributed_round = 0
+
+        for slot_id in SLOT_ORDER:
+            base_cap = int(slot_caps_override.get(slot_id.value, SLOT_META[slot_id]["ibope_cap"]))
+            cap = max(5, int(round(base_cap * cap_mult)))
+            total_cap_round += cap
+
+            weights = {pid: slot_power[pid][slot_id] for pid in order}
+            raw_sum = sum(weights.values())
+            distributed = min(cap, int(round(raw_sum * n_scale)))
+            alloc = _allocate_proportional_ints(weights, distributed)
+            tvs_off = max(0, cap - distributed)
+            total_distributed_round += distributed
+
+            # Troféu Imprensa bonus for slot leader!
+            winner_pid = max(order, key=lambda pid: (alloc[pid], weights[pid])) if order else None
+            bonus_winner = 0
+            if ev.get("slot_winner_bonus") and winner_pid and alloc[winner_pid] >= 3:
+                bonus_winner = int(ev["slot_winner_bonus"])
+                round_ibope_by_player[winner_pid] += bonus_winner
+                resolution_logs[winner_pid]["effects"].append(
+                    {"icon": "crown", "text": f"Troféu Imprensa ({SLOT_META[slot_id]['name']}): +{bonus_winner} pts!"}
+                )
+
+            slot_players_detail = []
+            for pid in order:
+                round_ibope_by_player[pid] += alloc[pid]
+                p = self.state.players[pid]
+                se = p.schedule[slot_id]
+                if se.kind == "attraction" and se.card_id is not None:
+                    show_name = CARDS_BY_ID[se.card_id].name
+                elif se.kind == "indie" and se.indie_id in INDEPENDENT_SHOWS:
+                    show_name = INDEPENDENT_SHOWS[se.indie_id].name
+                else:
+                    show_name = "Intervalo Comercial"
+                slot_players_detail.append(
+                    {
+                        "player_id": pid,
+                        "player_name": p.name,
+                        "broadcaster_id": p.broadcaster_id,
+                        "show_name": show_name,
+                        "kind": se.kind,
+                        "ibope": alloc[pid] + (bonus_winner if pid == winner_pid else 0),
+                        "is_leader": pid == winner_pid and alloc[pid] > 0,
+                    }
+                )
+            slot_players_detail.sort(key=lambda x: x["ibope"], reverse=True)
+            slot_breakdown.append(
+                {
+                    "slot_id": slot_id.value,
+                    "slot_name": SLOT_META[slot_id]["name"],
+                    "icon": SLOT_META[slot_id]["icon"],
+                    "cap": cap,
+                    "distributed": distributed,
+                    "tvs_off": tvs_off,
+                    "players": slot_players_detail,
+                }
+            )
+
+        # Decrement active contracts & accumulate player IBOPE
+        player_round_summary: list[dict[str, Any]] = []
+        for pid in order:
+            p = self.state.players[pid]
+            for slot_id in SLOT_ORDER:
+                se = p.schedule[slot_id]
+                if se.contract_left > 0:
+                    se.contract_left -= 1
+            earned = round_ibope_by_player[pid]
+            p.total_ibope += earned
+            p.round_ibope_history.append(earned)
+            resolution_logs[pid]["ibope_earned"] = earned
+            player_round_summary.append(
+                {
+                    "player_id": pid,
+                    "player_name": p.name,
+                    "broadcaster_id": p.broadcaster_id,
+                    "round_ibope": earned,
+                    "total_ibope": p.total_ibope,
+                }
+            )
+        player_round_summary.sort(key=lambda x: (x["round_ibope"], x["total_ibope"]), reverse=True)
+
+        self.state.last_resolution = [resolution_logs[pid] for pid in order]
+        self.state.last_stack_changes = {
+            g.value: self.state.stacks[g].demand_size - demand_before[g.value]
+            for g in GenreId
+            if self.state.stacks[g].demand_size != demand_before[g.value]
+        }
+        self.state.last_ibope_summary = {
+            "turn": self.state.turn,
+            "total_cap": total_cap_round,
+            "total_distributed": total_distributed_round,
+            "tvs_off": max(0, total_cap_round - total_distributed_round),
+            "players": player_round_summary,
+            "slots": slot_breakdown,
+        }
+
+        self._open_reveal()
+
+    def _resolve_on_play_ability(
+        self, p: PlayerState, card: Card, entry: dict[str, Any]
+    ) -> None:
+        ab = card.ability_type
+        param = card.ability_param
+        if ab == "draw":
+            cnt = int(param.get("count", 1))
+            drawn = 0
+            for _ in range(cnt):
+                cid = self._draw_random()
+                if cid is not None:
+                    p.hand.append(cid)
+                    drawn += 1
+            entry["effects"].append({"icon": "draw", "text": f"{card.name}: +{drawn} carta(s) extra"})
+        elif ab == "all_draw":
+            for pl in self.state.players.values():
+                cid = self._draw_random()
+                if cid is not None:
+                    pl.hand.append(cid)
+            p.cash += 2
+            entry["cash_earned"] += 2
+            entry["effects"].append({"icon": "users", "text": f"{card.name}: todos +1 carta e você +2$"})
+        elif ab == "boost_genre":
+            g_val = param.get("genre", card.genre.value)
+            delta = int(param.get("delta", 1)) + 1
+            self._adjust_demand_tokens(GenreId(g_val), delta)
+            entry["effects"].append(
+                {"icon": "trend_up", "text": f"{card.name}: +{delta} cartas em {GENRE_META[GenreId(g_val)]['short']}"}
+            )
+        elif ab == "drain_top":
+            top_g = max(GenreId, key=lambda g: self.state.stacks[g].demand_size)
+            self._adjust_demand_tokens(top_g, -3)
+            entry["effects"].append(
+                {"icon": "trend_down", "text": f"{card.name}: -3 cartas em {GENRE_META[top_g]['short']}"}
+            )
+        elif ab == "polemico":
+            top_g = max(GenreId, key=lambda g: self.state.stacks[g].demand_size)
+            self._adjust_demand_tokens(top_g, -2)
+            entry["effects"].append(
+                {"icon": "polemico", "text": f"{card.name}: -2 cartas em {GENRE_META[top_g]['short']}"}
+            )
+        elif ab == "cash" and card.base_success == 1:
+            p.cash += 2
+            entry["cash_earned"] += 2
+            entry["effects"].append({"icon": "cash", "text": f"{card.name}: +2$ patrocínio imediato"})
+
+    def _open_reveal(self) -> None:
+        self.state.match_log.append(
+            {
+                "turn": self.state.turn,
+                "event": self.state.current_event,
+                "drafts": [dict(d) for d in self.state.last_draft_results],
+                "entries": [dict(e) for e in self.state.last_resolution],
+                "ibope_summary": dict(self.state.last_ibope_summary),
+                "stack_changes": dict(self.state.last_stack_changes),
+            }
+        )
+        self.state.reveal_acks = [p.player_id for p in self.state.players.values() if p.is_bot]
+        self.state.phase = "reveal"
+
+    def ack_reveal(self, pid: str) -> bool:
+        if self.state.phase != "reveal":
+            return False
+        if pid not in self.state.reveal_acks:
+            self.state.reveal_acks.append(pid)
+        human_ids = {p.player_id for p in self.state.players.values() if not p.is_bot}
+        if human_ids.issubset(set(self.state.reveal_acks)):
+            self._advance_turn()
+            return True
+        return False
+
+    def _advance_turn(self) -> None:
+        if self.state.turn >= self.state.max_turns:
+            self._finish_game()
+            return
+        self.state.turn += 1
+        if self.state.player_order:
+            self.state.priority_index = (self.state.priority_index + 1) % len(self.state.player_order)
+        self._begin_turn()
+
+    # ---------------- Scoring (Pure Accumulated IBOPE — No End-Game Bonus!) ----------------
+    def _serialize_schedule(self, p: PlayerState) -> dict[str, Any]:
+        out: dict[str, Any] = {}
+        for s in SLOT_ORDER:
+            se = p.schedule[s]
+            item: dict[str, Any] = {
+                "kind": se.kind,
+                "contract_left": se.contract_left,
+                "turns_on_air": se.turns_on_air,
+                "card": None,
+                "indie": None,
+            }
+            if se.kind == "attraction" and se.card_id is not None:
+                item["card"] = CARDS_BY_ID[se.card_id].model_dump()
+            elif se.kind == "indie" and se.indie_id in INDEPENDENT_SHOWS:
+                item["indie"] = INDEPENDENT_SHOWS[se.indie_id].model_dump()
+            out[s.value] = item
+        return out
+
+    def _finish_game(self) -> None:
+        self.state.phase = "finished"
+        standings = []
+        for pid in self.state.player_order:
+            p = self.state.players[pid]
+            last_round = p.round_ibope_history[-1] if p.round_ibope_history else 0
+            avg_ibope = round(p.total_ibope / max(1, len(p.round_ibope_history)), 1)
+            standings.append(
+                {
+                    "player_id": p.player_id,
+                    "name": p.name,
+                    "broadcaster": BROADCASTERS[p.broadcaster_id].model_dump(),
+                    "is_bot": p.is_bot,
+                    "total": p.total_ibope,
+                    "avg_ibope": avg_ibope,
+                    "last_round_ibope": last_round,
+                    "round_history": list(p.round_ibope_history),
+                    "cash": p.cash,
+                    "hand_count": len(p.hand),
+                    "schedule": self._serialize_schedule(p),
+                }
+            )
+        standings.sort(key=lambda s: (s["total"], s["last_round_ibope"], s["cash"]), reverse=True)
+        for rank, s in enumerate(standings, start=1):
+            s["rank"] = rank
+            if rank == 1:
+                s["headline"] = "LÍDER ISOLADO NO IBOPE"
+            elif rank == 2:
+                s["headline"] = "VICE-LÍDER NO HORÁRIO NOBRE"
+            elif s["avg_ibope"] >= 20:
+                s["headline"] = "BOMBOU NAS REDES SOCIAIS"
+            else:
+                s["headline"] = "TRAÇO DE AUDIÊNCIA NA MADRUGADA"
+        self.state.final_standings = standings
+
+    # ---------------- Player View Serialization ----------------
+    def state_for_player(self, pid: str | None) -> dict[str, Any]:
+        me = self.state.players.get(pid) if pid else None
+        priority_pid = self.priority_order()[0] if self.state.player_order else None
+
+        players_pub = []
+        for p_id in self.state.player_order:
+            p = self.state.players[p_id]
+            players_pub.append(
+                {
+                    "player_id": p.player_id,
+                    "name": p.name,
+                    "broadcaster": BROADCASTERS[p.broadcaster_id].model_dump(),
+                    "is_bot": p.is_bot,
+                    "is_host": p.is_host,
+                    "has_priority": p.player_id == priority_pid,
+                    "cash": p.cash,
+                    "hand_count": len(p.hand),
+                    "trump_used": p.trump_used,
+                    "draft_locked": p.pending_draft is not None,
+                    "locked_in": p.pending_action is not None,
+                    "acked_reveal": p.player_id in self.state.reveal_acks,
+                    "live_ibope": p.total_ibope,
+                    "round_history": list(p.round_ibope_history),
+                    "schedule": self._serialize_schedule(p),
+                }
+            )
+
+        my_hand = []
+        my_indie_offers = []
+        if me:
+            for cid in me.hand:
+                c = CARDS_BY_ID[cid]
+                d = c.model_dump()
+                d["effective_cost"] = self.effective_card_cost(me, c)
+                d["valid_slots"] = [s.value for s in self.valid_slots_for_card(me, c, use_trump=False)]
+                d["valid_slots_with_trump"] = [
+                    s.value for s in self.valid_slots_for_card(me, c, use_trump=True)
+                ]
+                my_hand.append(d)
+            for iid in me.indie_offers:
+                if iid in INDEPENDENT_SHOWS:
+                    ind = INDEPENDENT_SHOWS[iid].model_dump()
+                    ind["effective_contract"] = max(
+                        1,
+                        INDEPENDENT_SHOWS[iid].contract_turns
+                        - (1 if me.broadcaster_id == "redetv" else 0),
+                    )
+                    my_indie_offers.append(ind)
+
+        stacks_pub = {
+            g.value: {
+                "genre": g.value,
+                "meta": GENRE_META[g],
+                "cards_left": len(self.state.stacks[g].cards),
+                "reserve_left": len(self.state.stacks[g].reserve),
+                "max_cards": MAX_STACK_CARDS,
+                "demand_size": self.state.stacks[g].demand_size,
+            }
+            for g in GenreId
+        }
+
+        my_draft_result = None
+        if me:
+            for dr in self.state.last_draft_results:
+                if dr["player_id"] == me.player_id:
+                    my_draft_result = dr
+                    break
+
+        return {
+            "room_code": self.code,
+            "phase": self.state.phase,
+            "turn": self.state.turn,
+            "max_turns": self.state.max_turns,
+            "priority_player_id": priority_pid,
+            "slots": [SLOT_META[s] for s in SLOT_ORDER],
+            "stacks": stacks_pub,
+            "genres": {g.value: GENRE_META[g] for g in GenreId},
+            "broadcasters": {k: v.model_dump() for k, v in BROADCASTERS.items()},
+            "current_event": self.state.current_event,
+            "players": players_pub,
+            "me": {
+                "player_id": me.player_id,
+                "name": me.name,
+                "broadcaster_id": me.broadcaster_id,
+                "is_host": me.is_host,
+                "cash": me.cash,
+                "next_play_discount": me.next_play_discount,
+                "hand": my_hand,
+                "indie_offers": my_indie_offers,
+                "free_rent_slots": [
+                    s.value for s in SLOT_ORDER if me.schedule[s].contract_left == 0
+                ],
+                "trump_used": me.trump_used,
+                "draft_locked": me.pending_draft is not None,
+                "locked_in": me.pending_action is not None,
+                "last_draft": my_draft_result,
+            }
+            if me
+            else None,
+            "last_draft_results": self.state.last_draft_results,
+            "last_resolution": self.state.last_resolution,
+            "last_ibope_summary": self.state.last_ibope_summary,
+            "last_stack_changes": self.state.last_stack_changes,
+            "match_log": self.state.match_log,
+            "final_standings": self.state.final_standings,
+            "loading_tip": random.choice(LOADING_TIPS),
+        }

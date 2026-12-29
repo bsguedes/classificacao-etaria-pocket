@@ -1,0 +1,1671 @@
+// Classificação Etária Pocket v2 — 3D Perspective Tabletop Client + Share de 100 IBOPE
+const {
+  svgIcon,
+  sym,
+  ceBadgeHtml,
+  broadcasterLogoHtml,
+  demandBarsHtml,
+  cardAbilityBadgesHtml,
+  cardMechanicLines,
+  cardFluffText,
+  broadcasterVisualSummary,
+} = window.CEIcons;
+
+const SLOT_TIMECODES = {
+  manha: "06:00",
+  tarde: "13:00",
+  noite: "19:00",
+  horario_nobre: "21:00",
+  madrugada: "00:00",
+};
+
+const state = {
+  roomCode: null,
+  playerId: null,
+  ws: null,
+  game: null,
+  soundEnabled: true,
+  lastEventTurnKey: null,
+  lastPhaseKey: null,
+  lastDraftToastTurn: 0,
+  useTrump: false,
+  selectedCard: null,
+  selectedSlot: null,
+  handModalIndex: -1,
+  rentSelectedIndie: null,
+  rentSelectedSlot: null,
+  splashTimer: null,
+};
+
+// ---------------- Web Audio Synthesized Brazilian TV SFX ----------------
+let audioCtx = null;
+function getAudio() {
+  if (!state.soundEnabled) return null;
+  if (!audioCtx) {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (Ctx) audioCtx = new Ctx();
+  }
+  if (audioCtx && audioCtx.state === "suspended") audioCtx.resume();
+  return audioCtx;
+}
+
+function playTone(freq, startOffset, duration, type = "triangle", gainVal = 0.14) {
+  const ctx = getAudio();
+  if (!ctx) return;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime + startOffset);
+  gain.gain.setValueAtTime(gainVal, ctx.currentTime + startOffset);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + startOffset + duration);
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+  osc.start(ctx.currentTime + startOffset);
+  osc.stop(ctx.currentTime + startOffset + duration);
+}
+
+const SFX = {
+  plantao() {
+    [523.25, 659.25, 523.25, 659.25, 783.99].forEach((n, i) => playTone(n, i * 0.11, 0.1, "square", 0.08));
+  },
+  piao() {
+    for (let i = 0; i < 8; i++) playTone(300 + i * 70, i * 0.06, 0.05, "triangle", 0.1);
+    playTone(880, 0.52, 0.25, "sine", 0.14);
+  },
+  combo() {
+    [523.25, 659.25, 783.99, 1046.5].forEach((n, i) => playTone(n, i * 0.08, 0.2, "triangle", 0.12));
+  },
+  dadoWin() {
+    [440, 554.37, 659.25].forEach((n, i) => playTone(n, i * 0.09, 0.18, "triangle", 0.12));
+  },
+  dadoFail() {
+    playTone(340, 0, 0.18, "sawtooth", 0.08);
+    playTone(240, 0.18, 0.28, "sawtooth", 0.08);
+  },
+  lock() {
+    playTone(620, 0, 0.08, "sine", 0.1);
+  },
+};
+
+const $ = (sel) => document.querySelector(sel);
+
+function hydrateStaticIcons() {
+  document.querySelectorAll("[data-ic]").forEach((el) => {
+    el.innerHTML = svgIcon(el.dataset.ic, "ic");
+  });
+  $("#btn-close-card-modal").innerHTML = svgIcon("close", "ic");
+  $("#btn-close-info-modal").innerHTML = svgIcon("close", "ic");
+  $("#btn-close-rent-modal").innerHTML = svgIcon("close", "ic");
+  $("#btn-card-prev").innerHTML = svgIcon("chevron_left", "ic");
+  $("#btn-card-next").innerHTML = svgIcon("chevron_right", "ic");
+  $("#btn-hud-log").innerHTML = svgIcon("history", "ic");
+  $("#btn-info-broadcaster").innerHTML = svgIcon("info", "ic");
+  $("#btn-hud-tutorial").innerHTML = svgIcon("help", "ic");
+  $("#btn-sound").innerHTML = svgIcon("sound_on", "ic");
+}
+
+function showScreen(id) {
+  document.querySelectorAll(".screen").forEach((el) => el.classList.remove("active"));
+  $(`#${id}`).classList.add("active");
+}
+
+function toast(msg) {
+  const box = $("#toast-container");
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = msg;
+  box.appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+function cardImgHtml(card, cls = "tv-card-img") {
+  const iconKey = state.game?.genres?.[card.genre]?.icon || "tv";
+  if (!card.img) {
+    return `<div class="tv-card-fallback">${svgIcon(card.is_intern ? "users" : iconKey, "ic-lg")}</div>`;
+  }
+  return `<img class="${cls}" src="/static/cards/${encodeURIComponent(card.img)}" alt="${card.name}" onerror="this.style.display='none'" />`;
+}
+
+// ---------------- Rich Drawn-Symbol Text Formatting ----------------
+function formatEventBadgeText(txt) {
+  return String(txt || "")
+    .replace(/\$/g, "")
+    .trim();
+}
+
+function escapeHtml(txt) {
+  return String(txt || "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function formatRichGameText(txt) {
+  return escapeHtml(txt)
+    .replace(/([+-]?\d+)\s*\$/g, (_, n) => `${n} ${sym("cash", "sym-cash")}`)
+    .replace(/\$\s*(\d+)/g, (_, n) => `${n} ${sym("cash", "sym-cash")}`)
+    .replace(/([+-]?\d+)\s*pts\b/gi, (_, n) => `${n} ${sym("ibope", "sym-ibope")}`);
+}
+
+// ---------------- Fullscreen Phase Transition Splash ----------------
+function showPhaseSplash({ kicker, icon, title, badges = [], sub = "", accent = "#d4a853", duration = 1800, requireTap = false }) {
+  const overlay = $("#phase-splash");
+  const card = $("#splash-card");
+  if (state.splashTimer) clearTimeout(state.splashTimer);
+
+  card.style.borderColor = accent;
+  $("#splash-kicker").textContent = kicker;
+  $("#splash-kicker").style.background = accent;
+  $("#splash-icon").innerHTML = svgIcon(icon, "ic-xl");
+  $("#splash-icon").style.color = accent;
+  $("#splash-title").textContent = title;
+  $("#splash-badges").innerHTML = badges
+    .map((b) => `<span class="splash-badge">${svgIcon(b.icon, "ic")}<span>${formatEventBadgeText(b.text)}</span></span>`)
+    .join("");
+  $("#splash-sub").innerHTML = formatRichGameText(sub);
+
+  $("#btn-splash-continue").classList.toggle("hidden", !requireTap);
+  $("#splash-tap-hint").classList.toggle("hidden", requireTap);
+
+  overlay.classList.remove("hidden");
+  if (!requireTap && duration > 0) {
+    state.splashTimer = setTimeout(() => {
+      overlay.classList.add("hidden");
+    }, duration);
+  }
+}
+
+$("#phase-splash").addEventListener("click", () => {
+  if (state.splashTimer) clearTimeout(state.splashTimer);
+  $("#phase-splash").classList.add("hidden");
+  if (state.game?.turn === 1 && !localStorage.getItem("ce_pocket_tutorial_seen")) {
+    openTutorial(0);
+  }
+});
+
+// ---------------- Home ----------------
+async function initHome() {
+  hydrateStaticIcons();
+  const params = new URLSearchParams(window.location.search);
+  const preRoom = params.get("room");
+  if (preRoom) $("#input-room-code").value = preRoom.toUpperCase();
+
+  try {
+    const res = await fetch("/api/meta");
+    const meta = await res.json();
+    const tips = meta.loading_tips || [];
+    if (tips.length) {
+      let i = 0;
+      $("#home-ticker").textContent = tips[0];
+      setInterval(() => {
+        i = (i + 1) % tips.length;
+        $("#home-ticker").textContent = tips[i];
+      }, 3800);
+    }
+  } catch (e) {
+    console.error(e);
+  }
+}
+
+$("#btn-create-room").addEventListener("click", async () => {
+  const name = $("#input-name").value.trim() || "Emissora 1";
+  const res = await fetch("/api/rooms", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ player_name: name }),
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(data.detail || "Erro ao criar mesa");
+  connectRoom(data.room_code, data.player_id, data.state);
+});
+
+$("#btn-join-room").addEventListener("click", async () => {
+  const name = $("#input-name").value.trim() || "Jogador";
+  const code = $("#input-room-code").value.trim().toUpperCase();
+  if (code.length < 4) return toast("Digite o código de 4 letras!");
+  const res = await fetch(`/api/rooms/${code}/join`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ player_name: name }),
+  });
+  const data = await res.json();
+  if (!res.ok) return toast(data.detail || "Erro ao entrar");
+  connectRoom(data.room_code, data.player_id, data.state);
+});
+
+function connectRoom(code, playerId, initialState) {
+  state.roomCode = code;
+  state.playerId = playerId;
+  state.game = initialState;
+
+  const proto = window.location.protocol === "https:" ? "wss" : "ws";
+  const ws = new WebSocket(`${proto}://${window.location.host}/ws/${code}/${playerId}`);
+  state.ws = ws;
+
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    if (msg.type === "state") {
+      const prevPhase = state.game?.phase;
+      state.game = msg.data;
+      if (state.game.phase === "action" && prevPhase !== "action") {
+        state.useTrump = false;
+        const ld = state.game.me?.last_draft;
+        if (ld && state.lastDraftToastTurn !== state.game.turn) {
+          state.lastDraftToastTurn = state.game.turn;
+          toast(
+            ld.was_intern
+              ? `Pilha vazia! Chegou ${ld.card_name}`
+              : `Contratado: ${ld.card_name}`
+          );
+        }
+      }
+      render();
+    } else if (msg.type === "error") {
+      toast(msg.message);
+    }
+  };
+  ws.onclose = () => toast("Conexão encerrada.");
+  render();
+}
+
+function sendWS(payload) {
+  if (state.ws && state.ws.readyState === WebSocket.OPEN) {
+    state.ws.send(JSON.stringify(payload));
+  }
+}
+
+// ---------------- Render Router ----------------
+function render() {
+  const g = state.game;
+  if (!g) return;
+
+  if (g.phase === "lobby") {
+    showScreen("screen-lobby");
+    $("#reveal-overlay").classList.add("hidden");
+    $("#rent-modal").classList.add("hidden");
+    renderLobby(g);
+  } else if (g.phase === "draft" || g.phase === "action" || g.phase === "reveal") {
+    showScreen("screen-game");
+    renderGame(g);
+
+    const eventKey = `${g.turn}:${g.current_event?.id || ""}`;
+    if ((g.phase === "draft" || g.phase === "action") && g.current_event && eventKey !== state.lastEventTurnKey) {
+      state.lastEventTurnKey = eventKey;
+      SFX.plantao();
+      // Turn Event ALWAYS requires explicit tap/click to continue!
+      showPhaseSplash({
+        kicker: `RODADA ${g.turn} • EVENTO`,
+        icon: g.current_event.icon || "event_plantao",
+        title: g.current_event.title,
+        badges: g.current_event.badges || [],
+        sub: g.current_event.desc,
+        accent: g.current_event.accent || "#c9332b",
+        requireTap: true,
+      });
+    }
+
+    const phaseKey = `${g.turn}:${g.phase}`;
+    if (g.phase === "reveal" && phaseKey !== state.lastPhaseKey) {
+      state.lastPhaseKey = phaseKey;
+      showPhaseSplash({
+        kicker: `RODADA ${g.turn}`,
+        icon: "ibope",
+        title: "AUDIÊNCIA APURADA",
+        badges: [],
+        sub: "Veja o placar de IBOPE e o share dos 5 horários.",
+        accent: "#c9332b",
+        duration: 1200,
+      });
+    }
+
+    if (g.phase === "reveal") {
+      renderReveal(g);
+    } else {
+      $("#reveal-overlay").classList.add("hidden");
+    }
+  } else if (g.phase === "finished") {
+    $("#reveal-overlay").classList.add("hidden");
+    $("#rent-modal").classList.add("hidden");
+    showScreen("screen-finished");
+    renderFinished(g);
+  }
+}
+
+// ---------------- Lobby (7 Broadcasters, Mobile Swipe Carousel / Desktop Grid) ----------------
+function renderLobby(g) {
+  $("#lobby-code").textContent = g.room_code;
+  $("#lobby-count").textContent = g.players.length;
+  const me = g.me;
+
+  const grid = $("#broadcaster-grid");
+  const dots = $("#broadcaster-dots");
+  grid.innerHTML = "";
+  dots.innerHTML = "";
+  const broadcastersList = Object.values(g.broadcasters);
+  broadcastersList.forEach((b) => {
+    const vis = broadcasterVisualSummary(b.id);
+    const btn = document.createElement("button");
+    btn.className = `emissora-card ${me?.broadcaster_id === b.id ? "selected" : ""}`;
+    btn.innerHTML = `
+      <div class="emissora-top">
+        <div class="emissora-id-col">
+          ${broadcasterLogoHtml(b, "em-logo em-logo-lg")}
+          <div>
+            <div class="emissora-name">${b.name}</div>
+            <div class="emissora-champ">${b.champion}</div>
+          </div>
+        </div>
+        <img class="em-champ-thumb" src="${b.champion_img}" alt="${b.champion}" />
+      </div>
+      <div class="emissora-detail-box">
+        <div class="emissora-detail-kicker">${svgIcon("success", "ic-xs")} PASSIVA • ${b.passive_title}</div>
+        <div class="emissora-detail-text">${vis.passiveHtml}</div>
+      </div>
+      <div class="emissora-detail-box trump">
+        <div class="emissora-detail-kicker">${svgIcon("trump", "ic-xs")} TRUNFO 1x • ${b.trump_name}</div>
+        <div class="emissora-detail-text">${vis.trumpHtml}</div>
+      </div>
+    `;
+    btn.onclick = () => sendWS({ type: "set_broadcaster", broadcaster_id: b.id });
+    grid.appendChild(btn);
+
+    const dot = document.createElement("button");
+    dot.className = `em-dot ${me?.broadcaster_id === b.id ? "active" : ""}`;
+    dot.setAttribute("aria-label", b.name);
+    dot.onclick = () => {
+      btn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
+      sendWS({ type: "set_broadcaster", broadcaster_id: b.id });
+    };
+    dots.appendChild(dot);
+  });
+
+  const pList = $("#lobby-players");
+  pList.innerHTML = "";
+  g.players.forEach((p) => {
+    const row = document.createElement("div");
+    row.className = "player-row";
+    row.innerHTML = `
+      <div class="player-info">
+        ${broadcasterLogoHtml(p.broadcaster, "em-logo")}
+        <div>
+          <strong style="display:inline-flex;align-items:center;gap:5px">
+            ${p.name}
+            ${p.is_host ? svgIcon("crown", "ic-sm") : ""}
+            ${p.is_bot ? svgIcon("bot", "ic-sm") : ""}
+          </strong>
+          <div class="muted" style="font-size:0.74rem">${p.broadcaster.name}</div>
+        </div>
+      </div>
+      ${me?.is_host && p.player_id !== me.player_id ? `<button class="btn btn-xs btn-outline" data-rm="${p.player_id}">${svgIcon("close", "ic-xs")}</button>` : ""}
+    `;
+    const rmBtn = row.querySelector("[data-rm]");
+    if (rmBtn) rmBtn.onclick = () => sendWS({ type: "remove_player", target_id: p.player_id });
+    pList.appendChild(row);
+  });
+
+  $("#btn-add-bot").classList.toggle("hidden", !me?.is_host || g.players.length >= 6);
+  $("#btn-start-game").classList.toggle("hidden", !me?.is_host);
+  $("#lobby-wait-msg").classList.toggle("hidden", Boolean(me?.is_host));
+}
+
+$("#btn-copy-link").addEventListener("click", () => {
+  navigator.clipboard?.writeText(`${window.location.origin}/?room=${state.roomCode}`);
+  toast(`Convite copiado (Mesa ${state.roomCode})`);
+});
+$("#btn-add-bot").addEventListener("click", () => sendWS({ type: "add_bot" }));
+$("#btn-start-game").addEventListener("click", () => sendWS({ type: "start_game" }));
+
+// ---------------- 3D Tabletop Game Screen ----------------
+function renderGame(g) {
+  const me = g.me;
+  const mePub = g.players.find((p) => p.player_id === me.player_id);
+  const bSpec = g.broadcasters[me.broadcaster_id];
+
+  // Round number ONLY (e.g. "1", "2", "3")
+  $("#hud-turn").textContent = String(g.turn);
+  $("#hud-cash").innerHTML = `${svgIcon("cash", "ic-sm")}<span>${me.cash}</span>`;
+  $("#hud-ibope").innerHTML = `${svgIcon("ibope", "ic-sm")}<span>${mePub?.live_ibope ?? 0}</span>`;
+  $("#hand-count").textContent = String(me.hand.length);
+
+  // Compact Event Reminder Pill (no duplicate icon!)
+  const ev = g.current_event;
+  const evPill = $("#hud-event-pill");
+  if (ev) {
+    const evMainIcon = ev.icon || "event_plantao";
+    const badgesHtml = (ev.badges || [])
+      .map((b, idx) => {
+        const ic = idx === 0 && b.icon === evMainIcon ? "" : svgIcon(b.icon, "ic-xs");
+        return `<span style="display:inline-flex;align-items:center;gap:2px">${ic}${formatEventBadgeText(b.text)}</span>`;
+      })
+      .join("");
+    evPill.innerHTML = `${svgIcon(evMainIcon, "ic-sm")}${badgesHtml}`;
+    evPill.style.borderColor = ev.accent || "#c9332b";
+    evPill.onclick = () => openEventModal(ev);
+  }
+
+  // 1. FAR TABLE: Rivals' Physical 3D Player Mats
+  const rivalsRow = $("#rivals-table-row");
+  rivalsRow.innerHTML = "";
+  const rivals = g.players.filter((p) => p.player_id !== me.player_id);
+  const tableTargets = rivals.length ? rivals : g.players;
+  tableTargets.forEach((p) => {
+    const done = g.phase === "draft" ? p.draft_locked : p.locked_in;
+    const btn = document.createElement("button");
+    btn.className = `rival-table-mat ${done ? "locked" : ""}`;
+    const miniTiles = g.slots
+      .map((sl) => {
+        const se = p.schedule[sl.id];
+        if (se?.kind === "attraction" && se.card) {
+          return `<div class="rival-mat-tile">${
+            se.card.img
+              ? `<img src="/static/cards/${encodeURIComponent(se.card.img)}" alt="${se.card.name}" />`
+              : svgIcon("users", "ic-xs")
+          }</div>`;
+        }
+        if (se?.kind === "indie") {
+          return `<div class="rival-mat-tile" style="color:#fbbf24">${svgIcon("lock", "ic-xs")}</div>`;
+        }
+        return `<div class="rival-mat-tile" style="color:#6ee7b7;opacity:0.6">${svgIcon("commercials", "ic-xs")}</div>`;
+      })
+      .join("");
+    btn.innerHTML = `
+      <div class="rival-mat-top">
+        <div class="rival-mat-id">
+          ${p.has_priority ? `<span style="color:var(--brass)">${svgIcon("remote", "ic-xs")}</span>` : ""}
+          ${broadcasterLogoHtml(p.broadcaster, "em-logo")}
+          <span class="rival-mat-name">${p.name}</span>
+        </div>
+        <div class="rival-mat-stats">
+          <span style="color:#fda4af">${svgIcon("ibope", "ic-xs")}${p.live_ibope}</span>
+          <span style="color:${done ? "#6ee7b7" : "#a69c8e"}">${svgIcon(done ? "check" : "clock", "ic-xs")}</span>
+        </div>
+      </div>
+      <div class="rival-mat-slots">${miniTiles}</div>
+    `;
+    btn.onclick = () => openSingleRivalSpotlight(p, g);
+    rivalsRow.appendChild(btn);
+  });
+
+  // 2. CENTER TABLE: 5 Demand Stacks (Visual Bar Gauges — interactive directly in Phase 1 Draft!)
+  const isDraftPhase = g.phase === "draft" && !me.draft_locked;
+  $("#zone-market").classList.toggle("draft-active", isDraftPhase);
+  $("#market-hint").textContent = isDraftPhase
+    ? "TOQUE NUMA PILHA PARA CONTRATAR GRÁTIS"
+    : "DEMANDA DEFINE O IBOPE DO GÊNERO";
+
+  const dGrid = $("#demand-stacks");
+  dGrid.innerHTML = "";
+  Object.values(g.stacks).forEach((st) => {
+    const gen = st.meta;
+    const btn = document.createElement("button");
+    btn.className = `deck-stack-3d ${st.cards_left <= 3 ? "stack-low" : ""}`;
+    btn.style.setProperty("--deck-color", gen.color);
+    btn.innerHTML = `
+      <span style="color:${gen.color}">${svgIcon(gen.icon, "ic")}</span>
+      <span class="deck-genre-label">${gen.short}</span>
+      ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color)}
+      <span class="deck-cards-left">${st.cards_left > 0 ? `${svgIcon("draw", "ic-xs")}${st.cards_left}` : `${svgIcon("users", "ic-xs")}Estag.`}</span>
+    `;
+    btn.onclick = () => {
+      if (isDraftPhase) {
+        submitDraft(st.genre);
+      } else {
+        openDeckSpotlight(st, g);
+      }
+    };
+    dGrid.appendChild(btn);
+  });
+
+  // 3. NEAR TABLE: YOUR 5-Slot Broadcaster Board (Commercial / Indie Contract / Attraction!)
+  $("#my-board-crest").innerHTML = `
+    ${broadcasterLogoHtml(bSpec, "em-logo")}
+    <strong style="font-family:var(--font-display);font-size:1rem;letter-spacing:0.5px">${me.name}</strong>
+    ${mePub?.has_priority ? `<span style="color:var(--brass)" title="Você tem o Controle Remoto">${svgIcon("remote", "ic-sm")}</span>` : ""}
+  `;
+  const sched = $("#my-schedule");
+  sched.innerHTML = "";
+  g.slots.forEach((sl) => {
+    const se = mePub?.schedule?.[sl.id] || { kind: "commercial" };
+    const tc = SLOT_TIMECODES[sl.id] || "";
+    const div = document.createElement("div");
+    const clsExtra =
+      se.kind === "attraction"
+        ? "filled"
+        : se.kind === "indie"
+        ? "filled is-indie"
+        : "is-commercial";
+    div.className = `slot-card ${clsExtra}`;
+    div.title = `${sl.name} (${tc}) — C.E. máx. ${sl.max_age_label} • Teto ${sl.ibope_cap} IBOPE`;
+
+    let bodyHtml = "";
+    if (se.kind === "attraction" && se.card) {
+      const card = se.card;
+      const streak = card.ability_type === "evergreen" && se.turns_on_air > 1 ? ` • ${se.turns_on_air}x` : "";
+      bodyHtml = `
+        ${cardImgHtml(card, "slot-thumb")}
+        <div class="slot-show-name">${card.name}</div>
+        <div class="slot-show-stat">${svgIcon("success", "ic-xs")}${card.base_success}${streak}</div>
+      `;
+      div.onclick = () => openCardReadonlyModal(card);
+    } else if (se.kind === "indie" && se.indie) {
+      const ind = se.indie;
+      bodyHtml = `
+        <div class="slot-empty-icon" style="color:${ind.accent || "#fbbf24"}">${svgIcon(ind.icon || "commercials", "ic-lg")}</div>
+        <div class="slot-show-name">${ind.name}</div>
+        ${
+          se.contract_left > 0
+            ? `<div class="slot-contract-badge">${svgIcon("lock", "ic-xs")}${se.contract_left} rd</div>`
+            : `<div class="slot-comm-tag">+${ind.per_turn_cash}${svgIcon("cash", "ic-xs")}</div>`
+        }
+      `;
+      div.onclick = () => openIndieInfoModal(ind, se.contract_left, sl);
+    } else {
+      bodyHtml = `
+        <div class="slot-empty-time">${tc}</div>
+        <div class="slot-empty-icon" style="color:#6ee7b7">${svgIcon("commercials", "ic")}</div>
+        <div class="slot-comm-tag">+1${svgIcon("cash", "ic-xs")}</div>
+      `;
+    }
+
+    div.innerHTML = `
+      <div class="slot-head">
+        <span style="display:inline-flex;align-items:center;gap:2px">${svgIcon(sl.icon, "ic-xs")}</span>
+        <span class="slot-cap-tag">${sl.ibope_cap}</span>
+        ${ceBadgeHtml(sl.max_age_label, "ce-inline")}
+      </div>
+      ${bodyHtml}
+    `;
+    sched.appendChild(div);
+  });
+
+  // 4A. PHASE 1 DOCK: Free Talent Draft
+  const draftDock = $("#draft-dock");
+  const showDraftDock = g.phase === "draft" && !me.draft_locked;
+  draftDock.classList.toggle("hidden", !showDraftDock);
+  if (showDraftDock) {
+    const qRow = $("#draft-quick-row");
+    qRow.innerHTML = "";
+    Object.values(g.stacks).forEach((st) => {
+      const gen = st.meta;
+      const b = document.createElement("button");
+      b.className = `draft-pick-btn ${st.cards_left === 0 ? "empty-stack" : ""}`;
+      b.innerHTML = `
+        <span style="color:${gen.color}">${svgIcon(gen.icon, "ic")}</span>
+        <span class="draft-pick-name">${gen.short}</span>
+        ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color)}
+        <span class="draft-pick-sub">${st.cards_left > 0 ? "Grátis" : "Estagiário"}</span>
+      `;
+      b.onclick = () => submitDraft(st.genre);
+      qRow.appendChild(b);
+    });
+  }
+
+  // 4B. PHASE 2 DOCK: Hand Cards + Trump / Alugar Horário / Manter Grade
+  const showActionDock = g.phase === "action" && !me.locked_in;
+  $("#choosing-area").classList.toggle("hidden", !showActionDock);
+
+  const locked =
+    (g.phase === "draft" && me.draft_locked) || (g.phase === "action" && me.locked_in);
+  $("#locked-banner").classList.toggle("hidden", !locked);
+  if (locked) {
+    $("#locked-title").textContent =
+      g.phase === "draft" ? "CONTRATAÇÃO CONFIRMADA" : "PROGRAMAÇÃO TRAVADA NA MESA";
+    const waiting = g.players
+      .filter((p) => (g.phase === "draft" ? !p.draft_locked : !p.locked_in))
+      .map((p) => p.name);
+    $("#locked-sub").textContent = waiting.length
+      ? `Esperando: ${waiting.join(", ")}`
+      : "Resolvendo a rodada...";
+  }
+
+  if (showActionDock) {
+    const bVis = broadcasterVisualSummary(me.broadcaster_id);
+    const trumpBtn = $("#btn-trump-toggle");
+    trumpBtn.disabled = me.trump_used || me.locked_in;
+    trumpBtn.classList.toggle("active", state.useTrump && !me.trump_used);
+    trumpBtn.innerHTML = me.trump_used ? `${svgIcon("trump", "ic-sm")}<span>USADO</span>` : bVis.trumpChip;
+
+    const rentBtn = $("#btn-rent-slot");
+    const canRent = (me.free_rent_slots || []).length > 0 && (me.indie_offers || []).length > 0;
+    rentBtn.disabled = !canRent;
+    rentBtn.innerHTML = `${svgIcon("commercials", "ic-sm")}<span>Alugar</span>`;
+
+    const keepBtn = $("#btn-keep-schedule");
+    const noFat = me.broadcaster_id === "cultura" || Boolean(ev?.no_fatigue);
+    keepBtn.title = noFat
+      ? "Manter grade atual sem fadiga"
+      : "Manter grade atual (-15% força de audiência nesta rodada)";
+    keepBtn.innerHTML = `${svgIcon("clock", "ic-sm")}<span>Manter</span>`;
+
+    const needsGenre1 = ["globo", "mtv", "cultura"].includes(me.broadcaster_id);
+    const needsGenre2 = me.broadcaster_id === "cultura";
+    $("#trump-active-bar").classList.toggle("hidden", !state.useTrump || me.trump_used);
+    $("#trump-bar-text").innerHTML = `${svgIcon("trump", "ic-sm")} <strong>${bSpec.trump_name}</strong>`;
+
+    const tSel = $("#trump-genre-select");
+    const tSel2 = $("#trump-genre-select-2");
+    tSel.classList.toggle("hidden", !needsGenre1);
+    tSel2.classList.toggle("hidden", !needsGenre2);
+    if (needsGenre1 && !tSel.options.length) {
+      Object.values(g.genres).forEach((gn) => {
+        const opt = document.createElement("option");
+        opt.value = gn.id;
+        opt.textContent = gn.name;
+        tSel.appendChild(opt);
+      });
+    }
+    if (needsGenre2 && !tSel2.options.length) {
+      Object.values(g.genres).forEach((gn, idx) => {
+        const opt = document.createElement("option");
+        opt.value = gn.id;
+        opt.textContent = gn.name;
+        if (idx === 1) opt.selected = true;
+        tSel2.appendChild(opt);
+      });
+    }
+
+    // Hand Cards (Unlimited Hand Size, Swipeable Fullscreen Modal!)
+    const handEl = $("#hand-carousel");
+    handEl.innerHTML = "";
+    me.hand.forEach((card, cardIdx) => {
+      const projCash = me.cash + (state.useTrump && me.broadcaster_id === "sbt" ? 5 : 0);
+      const canAfford = projCash >= card.effective_cost;
+      const gen = g.genres[card.genre];
+      const el = document.createElement("div");
+      el.className = `tv-card ${canAfford ? "" : "unaffordable"}`;
+      el.style.setProperty("--card-genre-color", gen.color);
+      el.innerHTML = `
+        <div class="tv-card-topstrip"></div>
+        <div class="tv-card-img-wrap">
+          ${cardImgHtml(card)}
+          <span class="card-cost-tag">${svgIcon("cash", "ic-xs")}${card.effective_cost}</span>
+          <span class="card-ibope-tag">${svgIcon("success", "ic-xs")}${card.base_success}</span>
+          <span class="card-genre-corner" style="color:${gen.color}">${svgIcon(gen.icon, "ic-xs")}</span>
+          ${ceBadgeHtml(card.age, "card-ce-corner")}
+        </div>
+        <div class="tv-card-body">
+          <div class="tv-card-name">${card.name}</div>
+          ${cardAbilityBadgesHtml(card)}
+        </div>
+      `;
+      el.onclick = () => openCardPlayModal(card, canAfford, cardIdx);
+      handEl.appendChild(el);
+    });
+  }
+}
+
+function submitDraft(genre) {
+  SFX.lock();
+  sendWS({ type: "submit_draft", payload: { genre } });
+}
+
+function submitMainAction(payload) {
+  SFX.lock();
+  if (state.useTrump && !state.game.me.trump_used) {
+    payload.use_trump = true;
+    const tSel = $("#trump-genre-select");
+    const tSel2 = $("#trump-genre-select-2");
+    if (!tSel.classList.contains("hidden")) payload.trump_genre = tSel.value;
+    if (!tSel2.classList.contains("hidden")) payload.trump_genre_2 = tSel2.value;
+  }
+  sendWS({ type: "submit_action", payload });
+}
+
+$("#btn-trump-toggle").addEventListener("click", () => {
+  state.useTrump = !state.useTrump;
+  render();
+});
+
+$("#btn-rent-slot").addEventListener("click", () => openRentModal(state.game));
+$("#btn-keep-schedule").addEventListener("click", () => submitMainAction({ action: "keep" }));
+
+// ---------------- Rent Time Slot Modal (Produção Independente) ----------------
+function openRentModal(g) {
+  const me = g.me;
+  const mePub = g.players.find((p) => p.player_id === me.player_id);
+  const offers = me.indie_offers || [];
+  state.rentSelectedIndie = offers[0]?.id || null;
+  state.rentSelectedSlot = null;
+
+  function renderRentBody() {
+    const offersGrid = $("#rent-offers-grid");
+    offersGrid.innerHTML = "";
+    offers.forEach((ind) => {
+      const selected = state.rentSelectedIndie === ind.id;
+      const btn = document.createElement("button");
+      btn.className = `rent-offer-card ${selected ? "selected" : ""}`;
+      const redetvExtra = me.broadcaster_id === "redetv" ? 2 : 0;
+      const upBase = ind.upfront_cash + redetvExtra;
+      btn.innerHTML = `
+        <div class="rent-offer-top">
+          <span style="color:${ind.accent || "var(--brass)"};display:inline-flex;align-items:center;gap:6px">
+            ${svgIcon(ind.icon || "commercials", "ic")}
+            <span class="rent-offer-name">${ind.name}</span>
+          </span>
+          <span class="slot-contract-badge">${svgIcon("lock", "ic-xs")}${ind.effective_contract} rd</span>
+        </div>
+        <div class="rent-offer-tagline">"${ind.tagline}"</div>
+        <div class="rent-offer-desc">${formatRichGameText(ind.desc)}</div>
+        <div style="display:flex;gap:8px;margin-top:4px;font-family:var(--font-mono);font-size:0.72rem;color:#6ee7b7">
+          <span>Assinatura: +${upBase} ${sym("cash", "sym-cash")} (+horário)</span>
+          <span>Turno: +${ind.per_turn_cash} ${sym("cash", "sym-cash")}</span>
+        </div>
+      `;
+      btn.onclick = () => {
+        state.rentSelectedIndie = ind.id;
+        renderRentBody();
+      };
+      offersGrid.appendChild(btn);
+    });
+
+    const picker = $("#rent-slot-picker");
+    picker.innerHTML = "";
+    const activeIndie = offers.find((o) => o.id === state.rentSelectedIndie);
+    const redetvExtra = me.broadcaster_id === "redetv" ? 2 : 0;
+    const evExtra = g.current_event?.extra_indie_cash || 0;
+
+    g.slots.forEach((sl) => {
+      const se = mePub?.schedule?.[sl.id];
+      const locked = se && se.contract_left > 0;
+      const totalUpfront = activeIndie
+        ? activeIndie.upfront_cash + (sl.rent_bonus || 0) + redetvExtra + evExtra
+        : 0;
+      const btn = document.createElement("button");
+      btn.className = `slot-pick-btn ${state.rentSelectedSlot === sl.id ? "selected" : ""}`;
+      btn.disabled = locked;
+      btn.title = `${sl.name} (${SLOT_TIMECODES[sl.id]})`;
+      btn.innerHTML = `
+        <span class="mono-label" style="font-size:0.58rem">${SLOT_TIMECODES[sl.id]}</span>
+        <span>${svgIcon(sl.icon, "ic-lg")}</span>
+        <span style="display:inline-flex;align-items:center;gap:2px;font-size:0.64rem;color:${locked ? "#fbbf24" : "#6ee7b7"}">
+          ${locked ? `${svgIcon("lock", "ic-xs")}${se.contract_left}rd` : `+${totalUpfront}${svgIcon("cash", "ic-xs")}`}
+        </span>
+      `;
+      btn.onclick = () => {
+        state.rentSelectedSlot = sl.id;
+        renderRentBody();
+      };
+      picker.appendChild(btn);
+    });
+
+    const confirmBtn = $("#btn-confirm-rent");
+    if (activeIndie && state.rentSelectedSlot) {
+      const sl = g.slots.find((s) => s.id === state.rentSelectedSlot);
+      const totalUpfront = activeIndie.upfront_cash + (sl?.rent_bonus || 0) + redetvExtra + evExtra;
+      confirmBtn.disabled = false;
+      confirmBtn.innerHTML = `${svgIcon("contract", "ic")} <span>ASSINAR EM ${sl.name.toUpperCase()}</span> <span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px">(+${totalUpfront} ${svgIcon("cash", "ic-sm")})</span>`;
+    } else {
+      confirmBtn.disabled = true;
+      confirmBtn.textContent = "SELECIONE PROPOSTA E HORÁRIO";
+    }
+  }
+
+  renderRentBody();
+  $("#rent-modal").classList.remove("hidden");
+}
+
+$("#btn-close-rent-modal").addEventListener("click", () => $("#rent-modal").classList.add("hidden"));
+$("#btn-confirm-rent").addEventListener("click", () => {
+  if (!state.rentSelectedIndie || !state.rentSelectedSlot) return;
+  submitMainAction({
+    action: "rent",
+    indie_id: state.rentSelectedIndie,
+    slot_id: state.rentSelectedSlot,
+  });
+  $("#rent-modal").classList.add("hidden");
+});
+
+function openIndieInfoModal(ind, contractLeft, sl) {
+  $("#info-modal-body").innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <div class="tut-hero-icon" style="color:${ind.accent || "var(--brass)"};border-color:${ind.accent || "var(--brass)"}">${svgIcon(ind.icon || "commercials", "ic-xl")}</div>
+      <div>
+        <div class="section-kicker" style="margin:0 0 2px">PRODUÇÃO INDEPENDENTE • ${sl.name.toUpperCase()}</div>
+        <h2 style="font-family:var(--font-display);margin:0;font-size:1.5rem">${ind.name}</h2>
+        <div class="muted" style="font-style:italic;font-size:0.8rem">"${ind.tagline}"</div>
+      </div>
+    </div>
+    <div class="mech-box">
+      <div class="mech-box-label">${svgIcon("lock", "ic-xs")} Contrato na Grade</div>
+      <div class="mech-line"><span>${formatRichGameText(ind.desc)}</span></div>
+      <div class="mech-line">${svgIcon(contractLeft > 0 ? "lock" : "unlock", "ic-sm")}<span>${
+        contractLeft > 0
+          ? `Contrato ativo: restam <strong>${contractLeft}</strong> rodada(s) antes de poder substituir.`
+          : "Contrato encerrado! Você já pode substituir este horário por outra atração."
+      }</span></div>
+    </div>
+  `;
+  $("#info-modal").classList.remove("hidden");
+}
+
+// ---------------- Component Spotlights ----------------
+function openDeckSpotlight(st, g) {
+  const gen = st.meta;
+  $("#info-modal-body").innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <div class="tut-hero-icon" style="color:${gen.color};border-color:${gen.color}">${svgIcon(gen.icon, "ic-xl")}</div>
+      <div style="flex:1">
+        <div class="section-kicker" style="margin:0 0 2px">PILHA DE DEMANDA & CONTRATAÇÃO</div>
+        <h2 style="font-family:var(--font-display);margin:0 0 6px;font-size:1.6rem">${gen.name.toUpperCase()}</h2>
+        ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color)}
+      </div>
+    </div>
+    <div class="mech-box">
+      <div class="mech-box-label">${svgIcon("ibope", "ic-xs")} Estado da Pilha</div>
+      <div class="mech-line">${svgIcon("draw", "ic-sm")}<span><strong>${st.cards_left}</strong> cartas disponíveis nesta pilha (reserva: <strong>${st.reserve_left ?? 0}</strong>).</span></div>
+      <div class="mech-line">${svgIcon("ibope", "ic-sm")}<span>Quanto mais cheia a pilha, maior a audiência das atrações de <strong>${gen.name}</strong> ao rodar a grade!</span></div>
+      <div class="mech-line">${svgIcon("users", "ic-sm")}<span>Se a pilha chegar a 0, quem contratar daqui recebe um <strong>Estagiário / Influencer</strong> sem mexer na pilha.</span></div>
+    </div>
+  `;
+  $("#info-modal").classList.remove("hidden");
+}
+
+function renderMiniSlotTile(sl, se) {
+  if (se?.kind === "attraction" && se.card) {
+    return `
+      <div class="rival-slot-mini">
+        <span class="mono-label" style="font-size:0.56rem">${SLOT_TIMECODES[sl.id]}</span>
+        ${
+          se.card.img
+            ? `<img src="/static/cards/${encodeURIComponent(se.card.img)}" alt="${se.card.name}" />`
+            : `<div style="height:54px;display:flex;align-items:center;justify-content:center;color:var(--brass)">${svgIcon("users", "ic")}</div>`
+        }
+        <span>${se.card.name}</span>
+      </div>
+    `;
+  }
+  if (se?.kind === "indie" && se.indie) {
+    return `
+      <div class="rival-slot-mini">
+        <span class="mono-label" style="font-size:0.56rem">${SLOT_TIMECODES[sl.id]}</span>
+        <div style="height:54px;display:flex;align-items:center;justify-content:center;color:#fbbf24">${svgIcon(se.indie.icon || "commercials", "ic")}</div>
+        <span>${se.indie.name}</span>
+      </div>
+    `;
+  }
+  return `
+    <div class="rival-slot-mini">
+      <span class="mono-label" style="font-size:0.56rem">${SLOT_TIMECODES[sl.id]}</span>
+      <div style="height:54px;display:flex;align-items:center;justify-content:center;color:#6ee7b7;opacity:0.65">${svgIcon("commercials", "ic-sm")}</div>
+      <span>Comercial</span>
+    </div>
+  `;
+}
+
+function openSingleRivalSpotlight(p, g) {
+  const slotsHtml = g.slots.map((sl) => renderMiniSlotTile(sl, p.schedule[sl.id])).join("");
+  $("#info-modal-body").innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      ${broadcasterLogoHtml(p.broadcaster, "em-logo em-logo-lg")}
+      <img class="em-champ-thumb" src="${p.broadcaster.champion_img}" alt="${p.broadcaster.champion}" />
+      <div style="flex:1">
+        <div class="section-kicker" style="margin:0 0 2px">${p.broadcaster.name} • ${p.broadcaster.champion}</div>
+        <h2 style="font-family:var(--font-display);margin:0;font-size:1.5rem">${p.name}</h2>
+      </div>
+      <div class="token-pill token-ibope">${svgIcon("ibope", "ic-sm")}${p.live_ibope}</div>
+    </div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <span class="token-pill token-cash">${svgIcon("cash", "ic-sm")}${p.cash}</span>
+      <span class="mono-pill">Mão: ${p.hand_count}</span>
+      <span class="mono-pill">Trunfo: ${p.trump_used ? "Usado" : "Disponível"}</span>
+    </div>
+    <div class="section-kicker">GRADE NO TABULEIRO</div>
+    <div class="rival-slots-row">${slotsHtml}</div>
+  `;
+  $("#info-modal").classList.remove("hidden");
+}
+
+function openRivalsModal(g) {
+  const html = g.players
+    .map((p) => {
+      const slotsHtml = g.slots.map((sl) => renderMiniSlotTile(sl, p.schedule[sl.id])).join("");
+      return `
+        <div class="rival-block">
+          <div class="rival-block-head">
+            <div style="display:flex;align-items:center;gap:8px">
+              ${broadcasterLogoHtml(p.broadcaster, "em-logo")}
+              <strong>${p.name}</strong>
+              ${p.has_priority ? `<span style="color:var(--brass)">${svgIcon("remote", "ic-xs")}</span>` : ""}
+            </div>
+            <span class="token-pill token-ibope">${svgIcon("ibope", "ic-xs")}${p.live_ibope}</span>
+          </div>
+          <div class="rival-slots-row">${slotsHtml}</div>
+        </div>
+      `;
+    })
+    .join("");
+  $("#info-modal-body").innerHTML = `<div class="section-kicker">VISÃO GERAL DA MESA</div>${html}`;
+  $("#info-modal").classList.remove("hidden");
+}
+
+// ---------------- Fullscreen Card Inspection + Hand Swipe + Slot Icons ----------------
+function openCardPlayModal(card, canAfford, handIdx = -1) {
+  state.selectedCard = card;
+  state.selectedSlot = null;
+  state.handModalIndex = handIdx;
+  const g = state.game;
+  const me = g.me;
+  const mePub = g.players.find((p) => p.player_id === me.player_id);
+  const gen = g.genres[card.genre];
+  const validSlots = state.useTrump ? card.valid_slots_with_trump : card.valid_slots;
+
+  const swipeNav = $("#card-swipe-nav");
+  if (handIdx >= 0 && me.hand.length > 1) {
+    swipeNav.classList.remove("hidden");
+    $("#card-swipe-counter").textContent = `${handIdx + 1} / ${me.hand.length}`;
+  } else {
+    swipeNav.classList.add("hidden");
+  }
+
+  const mechLines = cardMechanicLines(card)
+    .map((m) => `<div class="mech-line"><span style="color:#93c5fd">${svgIcon(m.icon, "ic-sm")}</span><span>${m.html}</span></div>`)
+    .join("");
+  const fluffText = cardFluffText(card);
+
+  $("#card-modal-body").innerHTML = `
+    <div class="fs-card-hero">
+      ${cardImgHtml(card)}
+      <span class="card-cost-tag" style="font-size:0.95rem;padding:4px 10px">${svgIcon("cash", "ic-sm")}${card.effective_cost ?? card.cost}</span>
+      <span class="card-ibope-tag" style="font-size:0.95rem;padding:4px 10px">${svgIcon("success", "ic-sm")}${card.base_success}</span>
+      ${ceBadgeHtml(card.age, "card-ce-corner ce-lg")}
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+      <div>
+        <h2 style="font-family:var(--font-display);margin:0;font-size:1.55rem;letter-spacing:0.3px">${card.name}</h2>
+        <div class="muted">${card.label}${card.year ? ` • ${card.year}` : ""}</div>
+      </div>
+      <span class="mono-pill" style="color:${gen.color};display:inline-flex;align-items:center;gap:5px">${svgIcon(gen.icon, "ic-sm")}${gen.name}</span>
+    </div>
+    <div class="mech-box">
+      <div class="mech-box-label">${svgIcon("trump", "ic-xs")} Mecânica / Habilidade</div>
+      <div style="margin-bottom:6px">${cardAbilityBadgesHtml(card)}</div>
+      ${mechLines}
+    </div>
+    <div class="fluff-box">
+      <div class="fluff-box-label">Lore / Arquivo de TV</div>
+      <div class="fluff-box-text">"${fluffText}"</div>
+    </div>
+  `;
+
+  $(".slot-picker-title").classList.remove("hidden");
+  $("#slot-picker").classList.remove("hidden");
+  $(".modal-actions").classList.remove("hidden");
+
+  const picker = $("#slot-picker");
+  picker.innerHTML = "";
+  const confirmBtn = $("#btn-confirm-play");
+  confirmBtn.disabled = true;
+  confirmBtn.innerHTML = canAfford
+    ? `SELECIONE UM HORÁRIO`
+    : `CAIXA INSUFICIENTE (${card.effective_cost} ${svgIcon("cash", "ic-sm")})`;
+
+  g.slots.forEach((sl) => {
+    const allowed = validSlots.includes(sl.id);
+    const se = mePub?.schedule?.[sl.id];
+    const hasContract = se && se.contract_left > 0;
+    const isAttraction = se && se.kind === "attraction";
+    const btn = document.createElement("button");
+    btn.className = "slot-pick-btn";
+    btn.disabled = !allowed || !canAfford;
+    btn.title = `${sl.name} (${SLOT_TIMECODES[sl.id]}) • Teto ${sl.ibope_cap} IBOPE`;
+
+    let statusHtml = "";
+    if (!allowed) {
+      statusHtml = hasContract
+        ? `<span style="color:#fbbf24">${svgIcon("lock", "ic-xs")}${se.contract_left}rd</span>`
+        : `${svgIcon("lock", "ic-xs")}${ceBadgeHtml(sl.max_age_label, "ce-inline")}`;
+    } else if (hasContract && card.ability_type === "break_contract") {
+      statusHtml = `<span style="color:var(--brass)">${svgIcon("unlock", "ic-xs")}Quebra</span>`;
+    } else if (isAttraction) {
+      statusHtml = `${svgIcon("swap", "ic-xs")}`;
+    } else {
+      statusHtml = `${svgIcon("check", "ic-xs")}`;
+    }
+
+    btn.innerHTML = `
+      <span class="mono-label" style="font-size:0.58rem">${SLOT_TIMECODES[sl.id]}</span>
+      <span>${svgIcon(sl.icon, "ic-lg")}</span>
+      <span style="display:inline-flex;align-items:center;gap:2px;font-size:0.62rem;color:var(--muted)">${statusHtml}</span>
+    `;
+    btn.onclick = () => {
+      picker.querySelectorAll(".slot-pick-btn").forEach((b) => b.classList.remove("selected"));
+      btn.classList.add("selected");
+      state.selectedSlot = sl.id;
+      confirmBtn.disabled = false;
+      confirmBtn.innerHTML = `${svgIcon(sl.icon, "ic")} <span>COLOCAR EM ${sl.name.toUpperCase()}</span> <span style="display:inline-flex;align-items:center;gap:3px;margin-left:4px">(${card.effective_cost} ${svgIcon("cash", "ic-sm")})</span>`;
+    };
+    picker.appendChild(btn);
+  });
+
+  $("#card-modal").classList.remove("hidden");
+}
+
+function stepHandCardModal(delta) {
+  const g = state.game;
+  if (!g || state.handModalIndex < 0 || !g.me?.hand?.length) return;
+  const n = g.me.hand.length;
+  const nextIdx = (state.handModalIndex + delta + n) % n;
+  const card = g.me.hand[nextIdx];
+  const projCash = g.me.cash + (state.useTrump && g.me.broadcaster_id === "sbt" ? 5 : 0);
+  openCardPlayModal(card, projCash >= card.effective_cost, nextIdx);
+}
+
+$("#btn-card-prev").addEventListener("click", () => stepHandCardModal(-1));
+$("#btn-card-next").addEventListener("click", () => stepHandCardModal(1));
+
+let touchStartX = null;
+let touchStartY = null;
+$("#card-modal-sheet").addEventListener(
+  "touchstart",
+  (ev) => {
+    if (ev.touches.length === 1) {
+      touchStartX = ev.touches[0].clientX;
+      touchStartY = ev.touches[0].clientY;
+    }
+  },
+  { passive: true }
+);
+$("#card-modal-sheet").addEventListener(
+  "touchend",
+  (ev) => {
+    if (touchStartX === null) return;
+    const dx = ev.changedTouches[0].clientX - touchStartX;
+    const dy = ev.changedTouches[0].clientY - touchStartY;
+    touchStartX = null;
+    touchStartY = null;
+    if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+      stepHandCardModal(dx < 0 ? 1 : -1);
+    }
+  },
+  { passive: true }
+);
+document.addEventListener("keydown", (ev) => {
+  if (!$("#card-modal").classList.contains("hidden") && state.handModalIndex >= 0) {
+    if (ev.key === "ArrowLeft") stepHandCardModal(-1);
+    else if (ev.key === "ArrowRight") stepHandCardModal(1);
+    else if (ev.key === "Escape") $("#card-modal").classList.add("hidden");
+  }
+});
+
+function openCardReadonlyModal(card) {
+  openCardPlayModal(card, false, -1);
+  $(".slot-picker-title").classList.add("hidden");
+  $("#slot-picker").classList.add("hidden");
+  $(".modal-actions").classList.add("hidden");
+}
+
+$("#btn-close-card-modal").addEventListener("click", () => $("#card-modal").classList.add("hidden"));
+$("#btn-confirm-play").addEventListener("click", () => {
+  if (!state.selectedCard || !state.selectedSlot) return;
+  submitMainAction({ action: "play", card_id: state.selectedCard.id, slot_id: state.selectedSlot });
+  $("#card-modal").classList.add("hidden");
+});
+
+// ---------------- Reveal & Round IBOPE Summary ----------------
+function renderReveal(g) {
+  const overlay = $("#reveal-overlay");
+  const newlyOpened = overlay.classList.contains("hidden");
+  overlay.classList.remove("hidden");
+
+  if (newlyOpened) {
+    const res = g.last_resolution || [];
+    if (res.some((r) => r.special_fx?.kind === "combo")) SFX.combo();
+    else if (res.some((r) => r.special_fx?.kind === "piao")) SFX.piao();
+    else {
+      const dado = res.find((r) => r.special_fx?.kind === "dado");
+      if (dado) dado.special_fx.success ? SFX.dadoWin() : SFX.dadoFail();
+    }
+  }
+
+  $("#reveal-title").textContent = `IBOPE DA RODADA ${g.turn}`;
+
+  // 1. Round IBOPE Share Panel (out of 100!)
+  const ib = g.last_ibope_summary || {};
+  const ibPanel = $("#reveal-ibope-panel");
+  if (ib.players && ib.players.length) {
+    const cap = ib.total_cap || 100;
+    const dist = ib.total_distributed || 0;
+    const tvsOff = ib.tvs_off ?? Math.max(0, cap - dist);
+
+    const segs = ib.players
+      .map((pl) => {
+        const b = g.broadcasters[pl.broadcaster_id];
+        const pct = Math.max(0, (pl.round_ibope / Math.max(1, cap)) * 100);
+        return `<div class="share-seg" style="width:${pct.toFixed(1)}%;background:${b?.color || "#d4a853"}" title="${pl.player_name}: +${pl.round_ibope} IBOPE"></div>`;
+      })
+      .join("");
+    const offPct = Math.max(0, (tvsOff / Math.max(1, cap)) * 100);
+
+    const rowsHtml = ib.players
+      .map((pl) => {
+        const b = g.broadcasters[pl.broadcaster_id];
+        return `
+          <div class="ibope-rank-row" style="border-left-color:${b?.color || "var(--brass)"}">
+            <div class="ibope-rank-who">
+              ${broadcasterLogoHtml(b, "em-logo")}
+              <span>${pl.player_name}</span>
+            </div>
+            <div class="ibope-rank-nums">
+              <span class="ibope-round-gain">${svgIcon("ibope", "ic-xs")}+${pl.round_ibope}</span>
+              <span class="ibope-total-acc">Total: ${pl.total_ibope}</span>
+            </div>
+          </div>
+        `;
+      })
+      .join("");
+
+    const slotsHtml = (ib.slots || [])
+      .map((sl) => {
+        const chips = (sl.players || [])
+          .map((sp) => {
+            const b = g.broadcasters[sp.broadcaster_id];
+            return `<span class="slot-battle-chip ${sp.is_leader ? "leader" : ""}">${broadcasterLogoHtml(b, "em-logo")}<strong>${sp.ibope}</strong><span class="muted">${sp.show_name}</span></span>`;
+          })
+          .join("");
+        return `
+          <div class="slot-battle-row">
+            <div class="slot-battle-head">
+              <span style="display:inline-flex;align-items:center;gap:5px">${svgIcon(sl.icon, "ic-xs")} ${sl.slot_name}</span>
+              <span class="muted" style="font-family:var(--font-mono);font-size:0.68rem">${sl.distributed}/${sl.cap} IBOPE</span>
+            </div>
+            <div class="slot-battle-chips">${chips}</div>
+          </div>
+        `;
+      })
+      .join("");
+
+    ibPanel.innerHTML = `
+      <div class="ibope-meter-head">
+        <span style="color:var(--brass);font-weight:800">${svgIcon("ibope", "ic-xs")} ${dist} / ${cap} DISTRIBUÍDOS</span>
+        <span class="muted">${tvsOff} TVs desligadas</span>
+      </div>
+      <div class="share-meter-bar">
+        ${segs}
+        <div class="share-seg off" style="width:${offPct.toFixed(1)}%" title="TVs Desligadas: ${tvsOff}"></div>
+      </div>
+      <div class="ibope-rank-list">${rowsHtml}</div>
+      <details class="slot-battle-details">
+        <summary>Ver disputa por horário (Manhã a Madrugada)</summary>
+        <div class="slot-battle-list">${slotsHtml}</div>
+      </details>
+    `;
+  } else {
+    ibPanel.innerHTML = "";
+  }
+
+  // 2. Demand Shifts
+  const shifts = $("#reveal-demand-shifts");
+  const entries = Object.entries(g.last_stack_changes || {});
+  shifts.innerHTML = entries
+    .map(([gid, delta]) => {
+      const gm = g.genres[gid];
+      const cls = delta > 0 ? "up" : "down";
+      return `<span class="shift-pill ${cls}">${svgIcon(gm.icon, "ic-xs")} ${gm.short} ${delta > 0 ? `+${delta}` : delta}</span>`;
+    })
+    .join("");
+
+  // 3. Action Feed
+  const feed = $("#reveal-feed");
+  feed.innerHTML = "";
+  (g.last_resolution || []).forEach((item) => {
+    const b = g.broadcasters[item.broadcaster_id];
+    const div = document.createElement("div");
+    div.className = "reveal-item";
+    const effectsHtml = (item.effects || [])
+      .map((ef) => {
+        if (typeof ef === "string") return `<div class="reveal-effect">${formatRichGameText(ef)}</div>`;
+        return `<div class="reveal-effect">${svgIcon(ef.icon, "ic-xs")}<span>${formatRichGameText(ef.text)}</span></div>`;
+      })
+      .join("");
+
+    let thumbHtml = "";
+    if (item.card) {
+      thumbHtml = cardImgHtml(item.card, "reveal-thumb");
+    } else if (item.indie) {
+      thumbHtml = `<div class="reveal-thumb" style="color:${item.indie.accent || "#fbbf24"}">${svgIcon(item.indie.icon || "commercials", "ic-lg")}</div>`;
+    } else {
+      thumbHtml = `<div class="reveal-thumb">${svgIcon("clock", "ic-lg")}</div>`;
+    }
+
+    div.innerHTML = `
+      ${thumbHtml}
+      <div class="reveal-content">
+        <div class="reveal-who">
+          ${broadcasterLogoHtml(b, "em-logo")} <span>${item.player_name}</span>
+          <span style="margin-left:auto;color:#fda4af;font-family:var(--font-mono);font-size:0.74rem;display:inline-flex;align-items:center;gap:2px">${svgIcon("ibope", "ic-xs")}+${item.ibope_earned ?? 0}</span>
+        </div>
+        <div class="reveal-headline">${formatRichGameText(item.headline)}</div>
+        ${effectsHtml}
+      </div>
+    `;
+    feed.appendChild(div);
+  });
+
+  const mePub = g.players.find((p) => p.player_id === g.me.player_id);
+  const acked = mePub?.acked_reveal;
+  $("#btn-ack-reveal").textContent = g.turn >= g.max_turns ? "VER RESULTADO FINAL" : "PRÓXIMA RODADA";
+  $("#btn-ack-reveal").classList.toggle("hidden", Boolean(acked));
+  $("#reveal-wait-msg").classList.toggle("hidden", !acked);
+}
+
+$("#btn-ack-reveal").addEventListener("click", () => sendWS({ type: "ack_reveal" }));
+
+// ---------------- Info / Event / Match Log Modals ----------------
+function openEventModal(ev) {
+  const badges = (ev.badges || [])
+    .map((b) => `<span class="splash-badge">${svgIcon(b.icon, "ic-sm")}${formatEventBadgeText(b.text)}</span>`)
+    .join("");
+  $("#info-modal-body").innerHTML = `
+    <div style="text-align:center;padding:8px 0">
+      <div class="splash-icon-wrap" style="color:${ev.accent || "#c9332b"}">${svgIcon(ev.icon || "event_plantao", "ic-xl")}</div>
+      <h2 style="font-family:var(--font-display);margin:0 0 10px;font-size:1.6rem">${ev.title}</h2>
+      <div class="splash-badges">${badges}</div>
+      <p class="muted" style="margin:0">${formatRichGameText(ev.desc)}</p>
+    </div>
+  `;
+  $("#info-modal").classList.remove("hidden");
+}
+
+function openMatchLogModal(g) {
+  const logs = g.match_log || [];
+  if (!logs.length) {
+    $("#info-modal-body").innerHTML = `
+      <div class="section-kicker">LOG DA PARTIDA</div>
+      <p class="muted">Nenhuma jogada resolvida ainda. Assim que a primeira rodada for apurada, todo o histórico aparecerá aqui.</p>
+    `;
+    $("#info-modal").classList.remove("hidden");
+    return;
+  }
+
+  const html = [...logs]
+    .reverse()
+    .map((turnLog) => {
+      const ev = turnLog.event;
+      const ib = turnLog.ibope_summary || {};
+      const ibChips = (ib.players || [])
+        .map((pl) => `<span class="mono-pill" style="color:#fda4af;font-size:0.68rem">${pl.player_name}: +${pl.round_ibope}</span>`)
+        .join("");
+
+      const entriesHtml = (turnLog.entries || [])
+        .map((item) => {
+          const b = g.broadcasters[item.broadcaster_id];
+          const effHtml = (item.effects || [])
+            .map((ef) =>
+              typeof ef === "string"
+                ? `<div class="reveal-effect">${formatRichGameText(ef)}</div>`
+                : `<div class="reveal-effect">${svgIcon(ef.icon, "ic-xs")}<span>${formatRichGameText(ef.text)}</span></div>`
+            )
+            .join("");
+          const thumb = item.card
+            ? cardImgHtml(item.card, "reveal-thumb")
+            : `<div class="reveal-thumb" style="width:42px;height:42px">${svgIcon(item.indie ? item.indie.icon || "commercials" : "clock", "ic")}</div>`;
+          return `
+            <div class="log-entry-row">
+              ${thumb}
+              <div style="flex:1;min-width:0">
+                <div class="reveal-who">
+                  ${broadcasterLogoHtml(b, "em-logo")} <strong>${item.player_name}</strong>
+                  <span style="margin-left:auto;color:#fda4af;font-family:var(--font-mono);font-size:0.72rem">+${item.ibope_earned ?? 0} ${svgIcon("ibope", "ic-xs")}</span>
+                </div>
+                <div style="font-weight:800;font-size:0.86rem;margin:2px 0">${formatRichGameText(item.headline)}</div>
+                ${effHtml}
+              </div>
+            </div>
+          `;
+        })
+        .join("");
+
+      return `
+        <div class="log-turn-group">
+          <div class="log-turn-head">
+            <span class="live-badge badge-brass">RODADA ${turnLog.turn}</span>
+            <span class="muted" style="font-size:0.74rem;display:inline-flex;align-items:center;gap:4px">
+              ${ev ? `${svgIcon(ev.icon || "event_plantao", "ic-xs")} ${ev.title}` : ""}
+            </span>
+          </div>
+          ${ib.total_distributed != null ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px"><span class="mono-pill" style="font-size:0.68rem">${ib.total_distributed}/${ib.total_cap} IBOPE</span>${ibChips}</div>` : ""}
+          ${entriesHtml}
+        </div>
+      `;
+    })
+    .join("");
+
+  $("#info-modal-body").innerHTML = `<div class="section-kicker">LOG COMPLETO DA PARTIDA (${logs.length} RODADA${logs.length > 1 ? "S" : ""})</div>${html}`;
+  $("#info-modal").classList.remove("hidden");
+}
+
+$("#btn-hud-log").addEventListener("click", () => openMatchLogModal(state.game));
+$("#btn-view-rivals").addEventListener("click", () => openRivalsModal(state.game));
+$("#btn-sound").addEventListener("click", () => {
+  state.soundEnabled = !state.soundEnabled;
+  $("#btn-sound").innerHTML = svgIcon(state.soundEnabled ? "sound_on" : "sound_off", "ic");
+});
+$("#btn-info-broadcaster").addEventListener("click", () => {
+  const b = state.game?.broadcasters?.[state.game?.me?.broadcaster_id];
+  const vis = broadcasterVisualSummary(b?.id);
+  $("#info-modal-body").innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      ${broadcasterLogoHtml(b, "em-logo em-logo-lg")}
+      <img class="em-champ-thumb" style="width:46px;height:46px" src="${b?.champion_img}" alt="${b?.champion}" />
+      <div>
+        <h2 style="font-family:var(--font-display);margin:0;font-size:1.6rem">${b?.name}</h2>
+        <div class="muted">${b?.champion}</div>
+      </div>
+    </div>
+    <div class="mech-box">
+      <div class="mech-box-label">${svgIcon("success", "ic-xs")} Passiva — ${b?.passive_title}</div>
+      <div class="mech-line"><span>${vis.passiveHtml}</span></div>
+    </div>
+    <div class="mech-box" style="border-color:#9f5bd1;background:#21172a">
+      <div class="mech-box-label" style="color:#e9d5ff">${svgIcon("trump", "ic-xs")} Trunfo (1x) — ${b?.trump_name}</div>
+      <div class="mech-line"><span>${vis.trumpHtml}</span></div>
+    </div>
+  `;
+  $("#info-modal").classList.remove("hidden");
+});
+$("#btn-close-info-modal").addEventListener("click", () => $("#info-modal").classList.add("hidden"));
+
+// ---------------- Finished Screen & Story Canvas (Pure Accumulated IBOPE) ----------------
+function renderFinished(g) {
+  const standings = g.final_standings || [];
+  const meRow = standings.find((s) => s.player_id === g.me.player_id) || standings[0];
+  $("#finish-headline").textContent = meRow?.headline || "FIM DA TEMPORADA";
+
+  const list = $("#standings-list");
+  list.innerHTML = "";
+  standings.forEach((s) => {
+    const div = document.createElement("div");
+    div.className = `standing-row ${s.rank === 1 ? "winner" : ""}`;
+    div.innerHTML = `
+      <div style="display:flex;align-items:center;gap:10px">
+        ${broadcasterLogoHtml(s.broadcaster, "em-logo em-logo-lg")}
+        <div>
+          <strong style="font-family:var(--font-display);font-size:1.1rem">#${s.rank} ${s.name}</strong>
+          <div class="muted" style="font-size:0.74rem">
+            Média ${s.avg_ibope}/rodada • Rodada Final: +${s.last_round_ibope}
+          </div>
+        </div>
+      </div>
+      <div class="token-pill token-ibope" style="font-size:1.05rem">${svgIcon("ibope", "ic")}${s.total}</div>
+    `;
+    list.appendChild(div);
+  });
+
+  const vis = $("#final-visual-schedule");
+  vis.innerHTML = "";
+  if (meRow) {
+    g.slots.forEach((sl) => {
+      const se = meRow.schedule[sl.id];
+      const wrap = document.createElement("div");
+      wrap.innerHTML = renderMiniSlotTile(sl, se);
+      vis.appendChild(wrap.firstElementChild);
+    });
+    drawStoryCanvas(meRow, g);
+  }
+  $("#btn-play-again").classList.toggle("hidden", !g.me?.is_host);
+}
+
+function loadImageSafe(src) {
+  return new Promise((resolve) => {
+    if (!src) return resolve(null);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
+async function drawStoryCanvas(meRow, g) {
+  const canvas = $("#story-canvas");
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width;
+  const H = canvas.height;
+
+  const logoImg = await loadImageSafe(meRow.broadcaster.logo);
+  const slotImgs = await Promise.all(
+    g.slots.map((sl) => {
+      const se = meRow.schedule[sl.id];
+      const card = se?.kind === "attraction" ? se.card : null;
+      return card && card.img ? loadImageSafe(`/static/cards/${encodeURIComponent(card.img)}`) : Promise.resolve(null);
+    })
+  );
+
+  const grad = ctx.createLinearGradient(0, 0, 0, H);
+  grad.addColorStop(0, "#241f19");
+  grad.addColorStop(0.5, "#171411");
+  grad.addColorStop(1, "#0f0d0b");
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.strokeStyle = "#d4a853";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(14, 14, W - 28, H - 28);
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#d4a853";
+  ctx.font = "bold 18px sans-serif";
+  ctx.fillText("CLASSIFICAÇÃO ETÁRIA POCKET", W / 2, 46);
+
+  if (logoImg) {
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.roundRect(W / 2 - 26, 60, 52, 52, 10);
+    ctx.fill();
+    ctx.drawImage(logoImg, W / 2 - 21, 65, 42, 42);
+  }
+
+  ctx.fillStyle = "#f4eee2";
+  ctx.font = "900 28px sans-serif";
+  ctx.fillText(`${meRow.name} (${meRow.broadcaster.name})`, W / 2, 142);
+
+  ctx.fillStyle = "#fda4af";
+  ctx.font = "bold 20px sans-serif";
+  ctx.fillText(`#${meRow.rank}  •  ${meRow.total} IBOPE (MÉDIA ${meRow.avg_ibope}/RD)`, W / 2, 172);
+
+  ctx.fillStyle = "#d4a853";
+  ctx.font = "bold 16px sans-serif";
+  ctx.fillText(meRow.headline, W / 2, 198);
+
+  g.slots.forEach((sl, idx) => {
+    const y = 218 + idx * 136;
+    ctx.fillStyle = "rgba(244,238,226,0.07)";
+    ctx.beginPath();
+    ctx.roundRect(28, y, W - 56, 120, 14);
+    ctx.fill();
+
+    const se = meRow.schedule[sl.id];
+    const thumb = slotImgs[idx];
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(40, y + 12, 96, 96, 10);
+    ctx.clip();
+    if (thumb) {
+      ctx.drawImage(thumb, 40, y + 12, 96, 96);
+    } else {
+      ctx.fillStyle = "#231e19";
+      ctx.fillRect(40, y + 12, 96, 96);
+    }
+    ctx.restore();
+
+    ctx.textAlign = "left";
+    ctx.fillStyle = "#d4a853";
+    ctx.font = "bold 14px sans-serif";
+    ctx.fillText(`${SLOT_TIMECODES[sl.id]}  ${sl.name.toUpperCase()}  (C.E. ${sl.max_age_label})`, 150, y + 34);
+
+    if (se?.kind === "attraction" && se.card) {
+      const card = se.card;
+      const gen = g.genres[card.genre];
+      ctx.fillStyle = "#f4eee2";
+      ctx.font = "bold 21px sans-serif";
+      ctx.fillText(card.name, 150, y + 68);
+      ctx.fillStyle = "#c8bfb0";
+      ctx.font = "15px sans-serif";
+      ctx.fillText(`${gen.name}  •  C.E. ${card.age}`, 150, y + 98);
+    } else if (se?.kind === "indie" && se.indie) {
+      ctx.fillStyle = "#fbbf24";
+      ctx.font = "bold 20px sans-serif";
+      ctx.fillText(se.indie.name, 150, y + 68);
+      ctx.fillStyle = "#c8bfb0";
+      ctx.font = "15px sans-serif";
+      ctx.fillText("Produção Independente", 150, y + 98);
+    } else {
+      ctx.fillStyle = "#6ee7b7";
+      ctx.font = "italic 18px sans-serif";
+      ctx.fillText("Intervalo Comercial", 150, y + 72);
+    }
+  });
+
+  ctx.textAlign = "center";
+  ctx.fillStyle = "#a69c8e";
+  ctx.font = "14px sans-serif";
+  ctx.fillText("Classificação Etária Pocket • Edição de Mesa", W / 2, H - 26);
+}
+
+$("#btn-download-story").addEventListener("click", () => {
+  const link = document.createElement("a");
+  link.download = `minha-programacao-${state.roomCode}.png`;
+  link.href = $("#story-canvas").toDataURL("image/png");
+  link.click();
+  toast("Story salvo em PNG!");
+});
+
+$("#btn-play-again").addEventListener("click", () => sendWS({ type: "play_again" }));
+
+// ---------------- Interactive 5-Step Tutorial (v2 Rules!) ----------------
+let tutStep = 0;
+
+function getTutorialSlides() {
+  return [
+    {
+      icon: "commercials",
+      color: "#6ee7b7",
+      title: "COMECE SÓ COM COMERCIAIS",
+      desc: "Sua grade inicia com 5 Intervalos Comerciais (+1 dinheiro cada, quase zero audiência). Você começa com 3 cartas na mão e caixa inicial.",
+      visual: `
+        <div class="tut-flow-row">
+          <span class="tut-flow-pill" style="color:#6ee7b7">${svgIcon("cash", "ic-sm")} Comerciais geram caixa</span>
+          <span class="tut-flow-pill" style="color:#fda4af">${svgIcon("ibope", "ic-sm")} Atrações geram IBOPE</span>
+        </div>
+      `,
+    },
+    {
+      icon: "draw",
+      color: "#60a5fa",
+      title: "FASE 1: CONTRATE GRÁTIS",
+      desc: "Toda rodada, todos escolhem 1 pilha de gênero para contratar 1 talento grátis (mão ilimitada!). Se a pilha secar, chega um Estagiário/Influencer.",
+      visual: `
+        <div class="tut-flow-row">
+          <span class="tut-flow-pill" style="color:var(--brass)">${svgIcon("remote", "ic-sm")} Controle Remoto desempata</span>
+          <span class="tut-flow-pill" style="color:#93c5fd">${svgIcon("trend_down", "ic-sm")} Comprar reduz demanda</span>
+        </div>
+      `,
+    },
+    {
+      icon: "slot_nobre",
+      color: "#d4a853",
+      title: "FASE 2: PROGRAME OU ALUGUE",
+      desc: "Baixe 1 atração respeitando a C.E. do horário (cartas substituídas voltam embaralhadas à pilha!), Alugue um Horário com contrato de 2–3 rodadas, ou Mantenha a Grade (com leve fadiga).",
+      visual: `
+        <div class="tut-visual-grid cols-5">
+          <div class="tut-mini-card">${svgIcon("slot_manha", "ic")}<span class="mono-label">15</span>${ceBadgeHtml("L")}</div>
+          <div class="tut-mini-card">${svgIcon("slot_tarde", "ic")}<span class="mono-label">20</span>${ceBadgeHtml("12")}</div>
+          <div class="tut-mini-card">${svgIcon("slot_noite", "ic")}<span class="mono-label">20</span>${ceBadgeHtml("14")}</div>
+          <div class="tut-mini-card">${svgIcon("slot_nobre", "ic")}<span class="mono-label">30</span>${ceBadgeHtml("16")}</div>
+          <div class="tut-mini-card">${svgIcon("slot_madrugada", "ic")}<span class="mono-label">15</span>${ceBadgeHtml("18")}</div>
+        </div>
+      `,
+    },
+    {
+      icon: "ibope",
+      color: "#fda4af",
+      title: "TETO DE 100 DE IBOPE POR RODADA",
+      desc: "Os 5 horários somam até 100 pontos de IBOPE por rodada! No começo há muitas TVs desligadas; nos rounds finais a disputa pelo share ferve.",
+      visual: `
+        <div class="tut-flow-row">
+          <span class="tut-flow-pill" style="color:#fda4af">${svgIcon("ibope", "ic-sm")} 15 + 20 + 20 + 30 + 15 = 100</span>
+        </div>
+        <div class="muted" style="font-size:0.74rem">Sem bônus de fim de jogo: vence quem acumular mais IBOPE nas 10 rodadas!</div>
+      `,
+    },
+    {
+      icon: "event_plantao",
+      color: "#c9332b",
+      title: "EVENTOS, TRUNFOS E COMBOS",
+      desc: "20 eventos (Plantão, Troféu Imprensa, Teleton, Horário Eleitoral...) e habilidades de cartas agitam as pilhas e o share toda rodada.",
+      visual: `
+        <div class="tut-visual-grid">
+          <div class="tut-mini-card"><span style="color:#c9332b">${svgIcon("event_plantao", "ic")}</span><span>20 Eventos</span><span class="sub">Repõem pilhas e mudam tetos</span></div>
+          <div class="tut-mini-card"><span style="color:#e9d5ff">${svgIcon("combo", "ic")}</span><span>Combos & Trunfos</span><span class="sub">Dispute o share direto!</span></div>
+        </div>
+      `,
+    },
+  ];
+}
+
+function renderTutorialSlide() {
+  const slides = getTutorialSlides();
+  const s = slides[tutStep];
+  $("#tut-step-badge").textContent = `${tutStep + 1} / ${slides.length}`;
+  $("#tut-body").innerHTML = `
+    <div class="tut-hero-icon" style="color:${s.color};border-color:${s.color}">${svgIcon(s.icon, "ic-xl")}</div>
+    <h2 class="tut-title">${s.title}</h2>
+    <p class="tut-desc">${s.desc}</p>
+    ${s.visual}
+  `;
+
+  const dots = $("#tut-dots");
+  dots.innerHTML = "";
+  slides.forEach((_, i) => {
+    const b = document.createElement("button");
+    b.className = `tut-dot ${i === tutStep ? "active" : ""}`;
+    b.onclick = () => {
+      tutStep = i;
+      renderTutorialSlide();
+    };
+    dots.appendChild(b);
+  });
+
+  const prevBtn = $("#btn-tut-prev");
+  prevBtn.disabled = tutStep === 0;
+  prevBtn.innerHTML = `${svgIcon("chevron_left", "ic-sm")} ANTERIOR`;
+
+  const nextBtn = $("#btn-tut-next");
+  nextBtn.innerHTML =
+    tutStep === slides.length - 1
+      ? `${svgIcon("check", "ic-sm")} ENTENDI, VAMOS JOGAR`
+      : `PRÓXIMO ${svgIcon("chevron_right", "ic-sm")}`;
+}
+
+function openTutorial(step = 0) {
+  tutStep = step;
+  renderTutorialSlide();
+  $("#tutorial-modal").classList.remove("hidden");
+}
+
+function closeTutorial() {
+  localStorage.setItem("ce_pocket_tutorial_seen", "1");
+  $("#tutorial-modal").classList.add("hidden");
+}
+
+$("#btn-open-tutorial").addEventListener("click", () => openTutorial(0));
+$("#btn-hud-tutorial").addEventListener("click", () => openTutorial(0));
+$("#btn-skip-tutorial").addEventListener("click", closeTutorial);
+$("#btn-tut-prev").addEventListener("click", () => {
+  if (tutStep > 0) {
+    tutStep -= 1;
+    renderTutorialSlide();
+  }
+});
+$("#btn-tut-next").addEventListener("click", () => {
+  const total = getTutorialSlides().length;
+  if (tutStep < total - 1) {
+    tutStep += 1;
+    renderTutorialSlide();
+  } else {
+    closeTutorial();
+  }
+});
+
+initHome();
