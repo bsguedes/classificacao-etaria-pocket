@@ -144,6 +144,7 @@ class BroadcasterSpec(BaseModel):
     logo: str
     champion_img: str
     color: str
+    starting_cash: int = 5
     passive_title: str
     passive_desc: str
     passive_badge: str

@@ -261,7 +261,7 @@ class GameRoom:
 
         for pid in self.state.player_order:
             p = self.state.players[pid]
-            p.cash = 3
+            p.cash = BROADCASTERS[p.broadcaster_id].starting_cash
             p.hand = []
             # Start with all 5 slots airing basic Intervalo Comercial!
             p.schedule = {s: SlotEntry(kind="commercial") for s in SLOT_ORDER}

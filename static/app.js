@@ -359,7 +359,7 @@ function renderLobby(g) {
           ${broadcasterLogoHtml(b, "em-logo em-logo-lg")}
           <div>
             <div class="emissora-name">${b.name}</div>
-            <div class="emissora-champ">${b.champion}</div>
+            <div class="emissora-champ">${b.champion} • <span class="cash-val">${b.starting_cash ?? 5} ${svgIcon("cash", "ic-xs")}</span></div>
           </div>
         </div>
         <img class="em-champ-thumb" src="${b.champion_img}" alt="${b.champion}" />

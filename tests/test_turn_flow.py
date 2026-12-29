@@ -43,10 +43,12 @@ def test_v2_core_rules_contracts_interns_and_conservation() -> None:
     p2 = room.add_player("Matheus", broadcaster_id="redetv")
     room.start_game()
 
-    # Check initial state: 5 basic commercials, $3 cash, 3 cards in hand, draft phase
+    # Check initial state: 5 basic commercials, per-broadcaster starting cash, 3 cards in hand, draft phase
     assert room.state.phase == "draft"
-    expected_cash = 3 + int((room.state.current_event or {}).get("cash_all", 0))
-    assert p1.cash == expected_cash and p2.cash == expected_cash
+    ev_cash = int((room.state.current_event or {}).get("cash_all", 0))
+    from app.catalog import BROADCASTERS
+    assert p1.cash == BROADCASTERS[p1.broadcaster_id].starting_cash + ev_cash
+    assert p2.cash == BROADCASTERS[p2.broadcaster_id].starting_cash + ev_cash
     assert len(p1.hand) == 3 and len(p2.hand) == 3
     assert all(se.kind == "commercial" for se in p1.schedule.values())
     assert_physical_card_conservation(room)

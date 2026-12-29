@@ -1,0 +1,228 @@
+"""Generate an always-in-sync MANUAL.md directly from the live v2 catalog, models, and cards."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from app.catalog import (
+    ALL_CARDS,
+    BROADCASTERS,
+    GENRE_META,
+    INDEPENDENT_SHOWS,
+    INTERN_CARDS,
+    TV_EVENTS,
+)
+from app.models import GenreId, INITIAL_STACK_CARDS, MAX_STACK_CARDS, SLOT_META, SLOT_ORDER
+
+
+ABILITY_DESC_GUIDE: list[tuple[str, str, str]] = [
+    ("evergreen", "Clássico Imortal", "Ganha +4 de audiência a cada rodada consecutiva no ar (até +16) e é imune à fadiga ao Manter Grade."),
+    ("steal_share", "Guerra de Audiência", "Ao rodar a grade, rouba 6 de audiência de cada rival desprotegido competindo no mesmo horário."),
+    ("lead_in", "Espera de Audiência", "Ganha +8 de audiência se o horário anterior tiver uma atração (ou +12 se o horário anterior render 20+ de audiência)."),
+    ("break_contract", "Quebra de Contrato", "Pode ser jogada por cima de um Horário Alugado ainda sob contrato, encerrando o contrato e ganhando +8 de audiência na rodada."),
+    ("merchan", "Merchan ao Vivo", "Gera +1 dinheiro por rodada ao rodar a grade (+2 dinheiro se a pilha de demanda do seu gênero tiver 8+ cartas)."),
+    ("sabotage_rival_genre", "Derrubar Concorrente", "Ao rodar a grade, remove 1 carta da pilha do gênero mais usado pelos rivais neste mesmo horário."),
+    ("piao_discard", "Pião do Baú (Descarte)", "Toda rodada ao rodar a grade, gira o Pião (1–6): 5 ou 6 (4–6 no SBT) gera +6 de audiência e faz cada rival desprotegido descartar 1 carta aleatória da mão (volta à pilha)."),
+    ("dado_discard", "Dado pra Você (Descarte)", "Toda rodada ao rodar a grade, rola o Dado (1–6): 5 ou 6 (4–6 no SBT) gera +6 de audiência e faz o rival desprotegido com mais cartas descartar 1 carta aleatória da mão (volta à pilha)."),
+    ("combo", "Combo Clássico", "Se o parceiro listado estiver no ar em qualquer emissora da mesa, ganha +12 de audiência toda rodada (+24 no Especial de Fim de Ano)."),
+    ("piao", "Pião do Baú", "Ao entrar no ar ou toda rodada no Horário Nobre, gira o Pião (1–6): >3 (bônus +1 no SBT) gera +10 de audiência."),
+    ("dado", "Dado pra Você", "Ao entrar no ar ou toda rodada no Horário Nobre, rola o Dado: ao acertar (66%, ou 75% no SBT), gera +10 de audiência."),
+    ("cash", "Patrocínio", "Gera +1 dinheiro por rodada ao rodar a grade (cartas de audiência base ≤ 3 também geram +2 dinheiro ao entrar no ar)."),
+    ("steal_cash", "Roubo de Patrocínio", "Ao entrar no ar, rouba 1 dinheiro do rival desprotegido com mais caixa."),
+    ("shield", "Blindagem", "Enquanto estiver no ar, protege seu dinheiro, sua mão e sua audiência contra roubos e descartes, e gera +4 de audiência/rodada."),
+    ("boost_genre", "Impulsionar Gênero", "Ao entrar no ar, repõe +2/+3 cartas da reserva na pilha do gênero indicado; ao rodar, repõe +1 sempre que a pilha estiver abaixo de 8."),
+    ("drain_top", "Secar Maior Pilha", "Ao entrar no ar, devolve 3 cartas da maior pilha de demanda para a reserva."),
+    ("polemico", "Polêmico", "Ao entrar no ar, devolve 2 cartas da maior pilha para a reserva; gera +4 de audiência por rodada."),
+    ("draw", "Contratação Extra", "Ao entrar no ar, compra cartas extras para sua mão."),
+    ("all_draw", "Convidar a Mesa", "Ao entrar no ar, todos os jogadores compram 1 carta e você ganha +2 dinheiro."),
+    ("bonus_genre_count", "Grade Temática", "Ao rodar a grade, ganha +4 de audiência por cada outra atração do mesmo gênero no seu tabuleiro."),
+    ("copy_prev", "Dobradinha", "Ao rodar a grade, ganha +6 de audiência se o horário imediatamente anterior tiver uma atração."),
+    ("night_bonus", "Rei da Noite", "Em Noite, Horário Nobre ou Madrugada, ganha +8 de audiência toda rodada."),
+    ("morning_bonus", "Rei do Dia", "Em Manhã ou Tarde, ganha +8 de audiência toda rodada."),
+]
+
+
+def short_ability(card) -> str:
+    ab = card.ability_type
+    p = card.ability_param or {}
+    if ab == "combo":
+        return f"Combo com **{p.get('partner', '?')}** (+12 IBOPE/rd)"
+    if ab == "evergreen":
+        return "Clássico Imortal (+4 IBOPE/rd no ar, máx +16; sem fadiga)"
+    if ab == "steal_share":
+        return "Guerra de Audiência (rouba 6 IBOPE/rival no mesmo horário)"
+    if ab == "lead_in":
+        return "Espera de Audiência (+8/+12 IBOPE pelo horário anterior)"
+    if ab == "break_contract":
+        return "Quebra de Contrato (sobrepõe contrato ativo e +8 IBOPE)"
+    if ab == "merchan":
+        return "Merchan ao Vivo (+1 ou +2 caixa/rd)"
+    if ab == "sabotage_rival_genre":
+        return "Derrubar Concorrente (-1 carta da pilha rival no horário)"
+    if ab == "piao_discard":
+        return "Pião (toda rd, 5–6): +6 IBOPE e rivais descartam 1 carta"
+    if ab == "dado_discard":
+        return "Dado (toda rd, 5–6): +6 IBOPE e maior mão rival descarta 1 carta"
+    if ab == "piao":
+        return "Pião (entrada/Nobre, >3): +10 IBOPE"
+    if ab == "dado":
+        return "Dado (entrada/Nobre): +10 IBOPE"
+    if ab == "cash":
+        return "+2 caixa na entrada e +1/rd" if card.base_success <= 3 else "+1 caixa/rd"
+    if ab == "steal_cash":
+        return "Entrada: rouba 1 caixa do rival mais rico"
+    if ab == "shield":
+        return "Blindagem (protege caixa/mão/IBOPE) e +4 IBOPE/rd"
+    if ab == "boost_genre":
+        g = GENRE_META[GenreId(p.get("genre", card.genre.value))]["short"]
+        d = int(p.get("delta", 1)) + 1
+        return f"Entrada: +{d} em {g}; na grade: +1 se pilha < 8"
+    if ab == "drain_top":
+        return "Entrada: -3 cartas da maior pilha"
+    if ab == "polemico":
+        return "Entrada: -2 cartas da maior pilha; +4 IBOPE/rd"
+    if ab == "draw":
+        return f"Entrada: compra +{p.get('count', 1)} carta(s)"
+    if ab == "all_draw":
+        return "Entrada: todos compram 1 carta e você ganha +2 caixa"
+    if ab == "bonus_genre_count":
+        return "+4 IBOPE por outra atração do mesmo gênero na grade"
+    if ab == "copy_prev":
+        return "+6 IBOPE se o horário anterior tiver atração"
+    if ab == "night_bonus":
+        return "+8 IBOPE em Noite, Nobre ou Madrugada"
+    if ab == "morning_bonus":
+        return "+8 IBOPE em Manhã ou Tarde"
+    return ab
+
+
+def build_manual() -> str:
+    lines: list[str] = []
+    lines.append("# Classificação Etária Pocket — Manual Completo (v2)")
+    lines.append("")
+    lines.append(
+        "Manual oficial e sempre sincronizado com o código do jogo (**2 a 6 emissoras**, **10 rodadas simultâneas**, **100 cartas reais**, **7 emissoras**, **8 Produções Independentes** e **23 Eventos de TV**)."
+    )
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append("## 1. Objetivo e Preparação")
+    lines.append("- **Objetivo:** Acumular o maior total de **pontos de IBOPE** ao longo de **10 rodadas**. Não há bônus separado de fim de jogo — cada rodada apura a audiência real dos 5 horários e soma ao placar.")
+    lines.append("- **Grade Inicial:** Todas as emissoras começam com os **5 horários ocupados por Intervalos Comerciais** básicos (cada comercial gera `+1` dinheiro por rodada e audiência mínima).")
+    lines.append("- **Mão Inicial:** Cada jogador começa com **3 cartas** compradas aleatoriamente das pilhas de demanda. **A mão não tem limite de cartas.**")
+    lines.append("- **Caixa Inicial:** Varia de **4 a 6 dinheiro** conforme a emissora escolhida (para balanceamento assimétrico).")
+    lines.append(f"- **Pilhas Físicas de Demanda:** As **100 cartas reais** dividem-se em 5 gêneros (20 por gênero). Cada pilha começa com **{INITIAL_STACK_CARDS} cartas** visíveis (máximo **{MAX_STACK_CARDS}**) e **10 cartas na reserva** fora da mesa.")
+    lines.append("- **Controle Remoto (Prioridade):** Gira em sentido horário a cada rodada e define a ordem determinística de desempate em compras, eventos e habilidades.")
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append("## 2. Estrutura de Cada Rodada (Turnos Simultâneos)")
+    lines.append("1. **Evento da Rodada:** Revela 1 evento do baralho de **23 Eventos** (sem repetir na mesma partida). Aplica alterações imediatas nas pilhas, caixa ou descartes de mão. Exige toque/clique para continuar.")
+    lines.append("2. **Fase 1 — Contratação Grátis:** Todos escolhem simultaneamente **1 das 5 Pilhas de Demanda** para contratar 1 talento grátis para a mão. Comprar de uma pilha reduz a demanda daquele gênero em `-1`. Se a pilha estiver vazia (ou acabar durante o desempate pelo Controle Remoto), o jogador recebe um **Estagiário / Influencer** daquele gênero sem mexer na pilha.")
+    lines.append("3. **Fase 2 — Programação (1 Ação + Trunfo opcional 1x/jogo):**")
+    lines.append("   - **Colocar Atração no Ar:** Pague o custo em dinheiro e encaixe 1 carta da mão em um horário compatível com a Classificação Etária e sem contrato ativo (salvo cartas de *Quebra de Contrato*). Se já havia uma atração real naquele horário, **ela volta embaralhada para sua pilha de demanda** (até o máximo de 12; excesso vai à reserva).")
+    lines.append("   - **Alugar Horário (Produção Independente):** Escolha 1 de **2 propostas sorteadas** na rodada e encaixe em um horário sem contrato ativo. Paga dinheiro na assinatura (horários mais nobres pagam mais!) e renda/efeito por turno, mas **trava o horário em contrato por 2 ou 3 rodadas**.")
+    lines.append("   - **Manter Grade:** Roda a programação atual sem baixar carta nem alugar horário, sofrendo **fadiga de reprise (-4 de audiência por atração nesta rodada)** — imune para a **TV Cultura**, cartas **Clássico Imortal** e evento *Vale a Pena Ver de Novo*.")
+    lines.append("4. **Fase 3 — Rodar Programação & Apuração do IBOPE (Teto de 100):**")
+    lines.append("   - Comerciais, Produções Independentes e atrações geram caixa e disparam habilidades recorrentes (incluindo *Pião*, *Dado*, *Combos*, *Guerra de Audiência* e manipulação de pilhas).")
+    lines.append("   - A audiência é apurada **horário por horário**, respeitando o teto de cada faixa (total padrão **100 pontos** por rodada). No início do jogo, com muitos comerciais, a maioria das TVs fica desligada; nas rodadas finais, as grades completas disputam o bolo próximo de 100 em *share* proporcional.")
+    lines.append("   - Contratos ativos perdem `-1` rodada restante. O resumo da rodada mostra o share, o placar acumulado e a disputa em cada um dos 5 horários.")
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append("## 3. Os 5 Horários, Classificação Etária e Teto de IBOPE")
+    lines.append("| Horário | Faixa | C.E. Máxima | Teto de IBOPE | Bônus ao Alugar Horário |")
+    lines.append("|---|---|---:|---:|---:|")
+    tcs = {"manha": "06:00", "tarde": "13:00", "noite": "19:00", "horario_nobre": "21:00", "madrugada": "00:00"}
+    for sl in SLOT_ORDER:
+        m = SLOT_META[sl]
+        lines.append(
+            f"| **{m['name']}** | `{tcs[sl.value]}` | `{m['max_age_label']}` | **{m['ibope_cap']}** | `+{m['rent_bonus']}` caixa |"
+        )
+    lines.append("| **Total por Rodada** | — | — | **100** | — |")
+    lines.append("")
+    lines.append("### Multiplicador de Audiência das Pilhas de Demanda")
+    lines.append("Cada atração multiplica sua **Audiência Base (`2` a `8`)** pelo multiplicador atual da pilha do seu gênero:")
+    lines.append("")
+    lines.append("| Cartas na Pilha | Multiplicador de Audiência |")
+    lines.append("|---:|---:|")
+    lines.append("| `0 – 2` cartas | **`×1`** |")
+    lines.append("| `3 – 5` cartas | **`×2`** |")
+    lines.append("| `6 – 8` cartas | **`×3`** |")
+    lines.append("| `9 – 11` cartas | **`×4`** |")
+    lines.append("| `12` cartas (lotada) | **`×5`** |")
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append(f"## 4. As {len(BROADCASTERS)} Emissoras")
+    lines.append("| Emissora | Campeão | Caixa Inicial | Passiva | Trunfo (1x por partida) |")
+    lines.append("|---|---|---:|---|---|")
+    for b in BROADCASTERS.values():
+        lines.append(
+            f"| **{b.name}** | {b.champion} | `{b.starting_cash}` | **{b.passive_title}:** {b.passive_desc} | **{b.trump_name}:** {b.trump_desc} |"
+        )
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append(f"## 5. Produções Independentes — Alugar Horário ({len(INDEPENDENT_SHOWS)} Propostas)")
+    lines.append("| Programa | Contrato | Assinatura | Por Turno | Efeito |")
+    lines.append("|---|---:|---:|---:|---|")
+    for ind in INDEPENDENT_SHOWS.values():
+        lines.append(
+            f"| **{ind.name}** | {ind.contract_turns} rd | `+{ind.upfront_cash}` (+horário) | `+{ind.per_turn_cash}` | {ind.desc} |"
+        )
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append("## 6. Estagiários / Influencers (Pilha Vazia)")
+    lines.append("Entregues automaticamente quando a pilha escolhida na Fase 1 está vazia (sem alterar pilhas; saem de jogo ao serem substituídos). Todos têm **C.E. `L`**, **Custo `1`** e **Audiência Base `1`**.")
+    lines.append("")
+    lines.append("| Gênero | Carta | Lore |")
+    lines.append("|---|---|---|")
+    for g in GenreId:
+        ic = INTERN_CARDS[g]
+        lines.append(f"| {GENRE_META[g]['name']} | **{ic.name}** | *{ic.lore}* |")
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append(f"## 7. Baralho de Eventos de TV ({len(TV_EVENTS)} Eventos — 10 por partida)")
+    lines.append("| Evento | Rodada Mín. | Efeito |")
+    lines.append("|---|---:|---|")
+    for ev in TV_EVENTS:
+        lines.append(f"| **{ev['title']}** | {ev.get('min_turn', 1)} | {ev['desc']} |")
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append("## 8. Glossário de Habilidades das Cartas")
+    lines.append("| Código | Nome | Efeito Mecânico |")
+    lines.append("|---|---|---|")
+    for code, title, desc in ABILITY_DESC_GUIDE:
+        lines.append(f"| `{code}` | **{title}** | {desc} |")
+    lines.append("")
+    lines.append("---")
+    lines.append("")
+    lines.append(f"## 9. Catálogo Completo das {len(ALL_CARDS)} Cartas")
+    for g in GenreId:
+        g_cards = [c for c in ALL_CARDS if c.genre == g]
+        g_cards.sort(key=lambda c: (-c.base_success, c.cost, c.name))
+        lines.append("")
+        lines.append(f"### {GENRE_META[g]['name']} ({len(g_cards)} cartas)")
+        lines.append("| ID | Atração | C.E. | Custo | Base | Habilidade | Lore |")
+        lines.append("|---:|---|---:|---:|---:|---|---|")
+        for c in g_cards:
+            lore = (c.lore or "").replace("\n", " ").replace("|", "/")
+            lines.append(
+                f"| {c.id} | **{c.name}** | `{c.age.value}` | `{c.cost}` | `{c.base_success}` | {short_ability(c)} | *{lore}* |"
+            )
+
+    return "\n".join(lines) + "\n"
+
+
+if __name__ == "__main__":
+    out = ROOT / "MANUAL.md"
+    out.write_text(build_manual(), encoding="utf-8")
+    print(f"GENERATED {out} ({out.stat().st_size} bytes, {len(ALL_CARDS)} cards, {len(BROADCASTERS)} broadcasters, {len(TV_EVENTS)} events)")

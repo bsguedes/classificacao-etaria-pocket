@@ -1,285 +1,272 @@
-# Manual Oficial — Classificação Etária Pocket
+# Classificação Etária Pocket — Manual Completo (v2)
 
-**Classificação Etária Pocket** é um jogo de tabuleiro digital simultâneo de montagem de grade de TV aberta brasileira (2 a 6 jogadores, ~10–15 minutos por partida). Cada jogador comanda uma grande emissora, contrata personalidades e programas icônicos respeitando a **Classificação Indicativa** de cada faixa de horário, manipula a **Demanda de Audiência (IBOPE)** em pilhas compartilhadas e disputa a liderança ao final de **10 turnos**.
-
----
-
-## 1. Componentes e Conceitos Principais
-
-- **Jogadores:** 2 a 6 emissoras (humanos via código de sala e/ou Bots de TV).
-- **Duração:** **10 turnos simultâneos**.
-- **100 Cartas de Atrações (físicas, sem fichas abstratas)** divididas igualmente em **5 Gêneros** (20 cartas cada): *Jornalismo*, *Esportes*, *Dramaturgia*, *Auditório* e *Humor & Infantil*.
-- **5 Emissoras Assimétricas:** Globo, SBT, Record, Band e MTV — cada uma com **1 Passiva permanente** e **1 Trunfo de uso único por partida**.
-- **10 Eventos de TV (Plantões):** sorteados no início de cada turno, movendo cartas entre a Reserva e as Pilhas de Demanda ou alterando regras temporárias.
-- **Controle Remoto (Marcador de Prioridade):** gira 1 jogador por turno e define a ordem determinística de resolução em empates ou conflitos simultâneos.
-- **Recursos:**
-  - **Dinheiro / Patrocínio (`$`):** usado para colocar atrações no ar.
-  - **Sucesso:** produzido quando sua grade roda; permite repor cartas da **Reserva** nas **Pilhas de Demanda** e gera hype direto de IBOPE.
-  - **Pilha de Demanda / Compra (`0` a `12` cartas físicas):** a pilha de compra na mesa **é** a demanda daquele gênero! Toda carta comprada sai diretamente de uma das 5 pilhas, reduzindo a demanda em `-1`. Cada pilha nunca ultrapassa **12 cartas físicas** — e se todas as 20 cartas de um gênero estiverem nas mãos ou nos tabuleiros dos jogadores, sua demanda cai naturalmente para `0`!
+Manual oficial e sempre sincronizado com o código do jogo (**2 a 6 emissoras**, **10 rodadas simultâneas**, **100 cartas reais**, **7 emissoras**, **8 Produções Independentes** e **23 Eventos de TV**).
 
 ---
 
-## 2. Preparação da Mesa (Setup)
-
-1. Cada jogador escolhe sua **Emissora** no lobby.
-2. As **100 cartas** são embaralhadas por gênero (20 de cada): **10 cartas** de cada gênero formam a **Pilha de Demanda** visível na mesa (máximo `12`), e as outras **10 cartas** ficam na **Reserva** fora da mesa.
-3. Cada emissora começa com:
-   - **Tabuleiro vazio** de 5 horários (`06:00` a `00:00`);
-   - **`3$`** em caixa;
-   - **4 cartas iniciais** compradas diretamente das Pilhas de Demanda na mesa;
-   - **Limite de mão:** máximo de **5 cartas**;
-   - **Trunfo da Emissora** disponível (1 uso na partida).
-4. O jogador #1 recebe o **Controle Remoto** no Turno 1.
+## 1. Objetivo e Preparação
+- **Objetivo:** Acumular o maior total de **pontos de IBOPE** ao longo de **10 rodadas**. Não há bônus separado de fim de jogo — cada rodada apura a audiência real dos 5 horários e soma ao placar.
+- **Grade Inicial:** Todas as emissoras começam com os **5 horários ocupados por Intervalos Comerciais** básicos (cada comercial gera `+1` dinheiro por rodada e audiência mínima).
+- **Mão Inicial:** Cada jogador começa com **3 cartas** compradas aleatoriamente das pilhas de demanda. **A mão não tem limite de cartas.**
+- **Caixa Inicial:** Varia de **4 a 6 dinheiro** conforme a emissora escolhida (para balanceamento assimétrico).
+- **Pilhas Físicas de Demanda:** As **100 cartas reais** dividem-se em 5 gêneros (20 por gênero). Cada pilha começa com **10 cartas** visíveis (máximo **12**) e **10 cartas na reserva** fora da mesa.
+- **Controle Remoto (Prioridade):** Gira em sentido horário a cada rodada e define a ordem determinística de desempate em compras, eventos e habilidades.
 
 ---
 
-## 3. As 5 Emissoras Assimétricas
-
-| Emissora | Campeão | Passiva Permanente | Trunfo (1x por partida) |
-|---|---|---|---|
-| **Globo** | Faustão | **Padrão Globo:** Horário Nobre gera +1 Sucesso e +1 pt bônus quando sua grade roda. | **Plantão Urgente:** 1x/jogo: Injeta +3 fichas de demanda em um gênero e ganha +2 pts. |
-| **SBT** | Silvio Santos | **Quem Quer Dinheiro?:** Comerciais rendem +4 $, +1 carta e +1 pt; bônus em Pião/Dado. | **Aviãozinho:** 1x/jogo: Ganhe +4 $ e +3 pts imediatamente. |
-| **Record** | Xuxa | **Só Para Baixinhos:** Dramaturgia/Humor custam -1 $; ter atração C.E. Livre rende +1 pt/turno. | **Nave da Xuxa:** 1x/jogo: Ignora a Classificação Etária do slot neste turno e ganha +4 pts. |
-| **Band** | Ana Paula Padrão | **Faltam 10 Segundos!:** Madrugada gera +1 $/turno (e +1 pt nos turnos finais 7–10). | **Cine Band Privê:** 1x/jogo: Ganhe +2 fichas extras de injeção e +6 pts. |
-| **MTV** | João Gordo | **Quebrou Minha Mesa!:** Atrações C.E. 16 ou 18 geram +1 pt por turno (máx. +3/turno). | **Sabotagem:** 1x/jogo: Retira -4 de demanda do gênero escolhido e ganha +8 pts. |
-
----
-
-## 4. O Tabuleiro de 5 Horários & Classificação Etária
-
-Cada emissora possui uma grade com **5 slots fixos** que rodam sempre em ordem cronológica (**Manhã → Madrugada**). Uma atração só pode ser encaixada em um horário cujo limite de Classificação Etária (`C.E.`) seja **maior ou igual** à sua classificação (salvo pelo Trunfo *Nave da Xuxa* da Record ou pelo evento *Virada Cultural na TV*).
-
-| Horário | Faixa | C.E. Máxima Permitida | Classificações Aceitas | Observações |
-|---|---|---|---|---|
-| `06:00` | **Manhã** | `12` | `L`, `10`, `12` | Ativa habilidades `morning_bonus` (*Castelo Rá-Tim-Bum*). |
-| `13:00` | **Tarde** | `14` | `L`, `10`, `12`, `14` | Faixa intermediária para programas até `14`. |
-| `19:00` | **Noite** | `16` | `L`, `10`, `12`, `14`, `16` | Ativa habilidades `night_bonus`. |
-| `21:00` | **Horário Nobre** | `16` | `L`, `10`, `12`, `14`, `16` | Passiva da **Globo**; ativa `night_bonus`, **Pião do Baú** e **Dado pra Você™** todo turno! |
-| `00:00` | **Madrugada** | `18` | `L`, `10`, `12`, `14`, `16`, `18` | Passiva da **Band**; aceita qualquer classificação, inclusive `18`; ativa `night_bonus`. |
-
-**Substituição de Horário:** Você pode colocar uma nova atração em um slot **já ocupado** (pagando o custo normalmente). A atração anterior volta para a **Reserva** do seu gênero (podendo voltar à mesa em futuras injeções ou eventos).
+## 2. Estrutura de Cada Rodada (Turnos Simultâneos)
+1. **Evento da Rodada:** Revela 1 evento do baralho de **23 Eventos** (sem repetir na mesma partida). Aplica alterações imediatas nas pilhas, caixa ou descartes de mão. Exige toque/clique para continuar.
+2. **Fase 1 — Contratação Grátis:** Todos escolhem simultaneamente **1 das 5 Pilhas de Demanda** para contratar 1 talento grátis para a mão. Comprar de uma pilha reduz a demanda daquele gênero em `-1`. Se a pilha estiver vazia (ou acabar durante o desempate pelo Controle Remoto), o jogador recebe um **Estagiário / Influencer** daquele gênero sem mexer na pilha.
+3. **Fase 2 — Programação (1 Ação + Trunfo opcional 1x/jogo):**
+   - **Colocar Atração no Ar:** Pague o custo em dinheiro e encaixe 1 carta da mão em um horário compatível com a Classificação Etária e sem contrato ativo (salvo cartas de *Quebra de Contrato*). Se já havia uma atração real naquele horário, **ela volta embaralhada para sua pilha de demanda** (até o máximo de 12; excesso vai à reserva).
+   - **Alugar Horário (Produção Independente):** Escolha 1 de **2 propostas sorteadas** na rodada e encaixe em um horário sem contrato ativo. Paga dinheiro na assinatura (horários mais nobres pagam mais!) e renda/efeito por turno, mas **trava o horário em contrato por 2 ou 3 rodadas**.
+   - **Manter Grade:** Roda a programação atual sem baixar carta nem alugar horário, sofrendo **fadiga de reprise (-4 de audiência por atração nesta rodada)** — imune para a **TV Cultura**, cartas **Clássico Imortal** e evento *Vale a Pena Ver de Novo*.
+4. **Fase 3 — Rodar Programação & Apuração do IBOPE (Teto de 100):**
+   - Comerciais, Produções Independentes e atrações geram caixa e disparam habilidades recorrentes (incluindo *Pião*, *Dado*, *Combos*, *Guerra de Audiência* e manipulação de pilhas).
+   - A audiência é apurada **horário por horário**, respeitando o teto de cada faixa (total padrão **100 pontos** por rodada). No início do jogo, com muitos comerciais, a maioria das TVs fica desligada; nas rodadas finais, as grades completas disputam o bolo próximo de 100 em *share* proporcional.
+   - Contratos ativos perdem `-1` rodada restante. O resumo da rodada mostra o share, o placar acumulado e a disputa em cada um dos 5 horários.
 
 ---
 
-## 5. Estrutura do Turno (Os 4 Passos)
+## 3. Os 5 Horários, Classificação Etária e Teto de IBOPE
+| Horário | Faixa | C.E. Máxima | Teto de IBOPE | Bônus ao Alugar Horário |
+|---|---|---:|---:|---:|
+| **Manhã** | `06:00` | `L` | **15** | `+0` caixa |
+| **Tarde** | `13:00` | `12` | **20** | `+1` caixa |
+| **Noite** | `19:00` | `14` | **20** | `+1` caixa |
+| **Horário Nobre** | `21:00` | `16` | **30** | `+2` caixa |
+| **Madrugada** | `00:00` | `18` | **15** | `+0` caixa |
+| **Total por Rodada** | — | — | **100** | — |
 
-Cada um dos **10 turnos** segue exatamente 4 passos:
+### Multiplicador de Audiência das Pilhas de Demanda
+Cada atração multiplica sua **Audiência Base (`2` a `8`)** pelo multiplicador atual da pilha do seu gênero:
 
-### Passo 1 — Esfriamento do Público & Evento do Turno (Plantão)
-
-- **Esfriamento Natural (a partir do Turno 2):** toda pilha de gênero com **mais de `8` cartas** devolve **`1` carta física** do fundo para a Reserva, mantendo o mercado dinâmico entre `0` e `12`.
-- **Evento do Turno:** um dos 10 eventos abaixo é revelado em tela cheia para toda a mesa (sem repetir até esgotar o baralho de eventos):
-
-| Evento | Efeito na Mesa |
-|---|---|
-| **PLANTÃO DA GLOBO** | Notícia urgente! +3 demanda em Jornalismo. |
-| **FINAL DA COPA DO MUNDO** | O Brasil parou! +3 demanda em Esportes e Esportes custam -1 $. |
-| **CAPÍTULO FINAL DA NOVELA** | Quem matou Odete Roitman? +3 demanda em Dramaturgia. |
-| **DOMINGO NO PARQUE** | Auditório lotado! +3 demanda em Auditório e todos ganham +1 $. |
-| **FÉRIAS ESCOLARES** | Criançada em casa! +3 demanda em Humor & Infantil. |
-| **VIRADA CULTURAL NA TV** | Restrições de Classificação Etária suspensas neste turno! |
-| **APAGÃO NACIONAL** | Caiu a energia! Comerciais rendem +1 $ extra neste turno. |
-| **TRETA AO VIVO NO ESTÚDIO** | Polêmica! Shows C.E. 16 e 18 geram +1 Sucesso extra neste turno. |
-| **SHOW DE PATROCÍNIO** | Todas as atrações custam -1 $ (mín. 0) neste turno! |
-| **VALE A PENA VER DE NOVO** | Saudade da TV clássica: +1 demanda em todos os gêneros! |
-
-### Passo 2 — Ação Principal Simultânea (+ Trunfo Opcional)
-
-Todos os jogadores escolhem **em segredo e ao mesmo tempo** 1 ação principal (podendo acionar junto o seu **Trunfo 1x/jogo**):
-
-1. **Colocar no Ar (`play`):** Pague o custo efetivo em `$` (já descontando passiva da Record ou eventos de desconto) e encaixe 1 carta da mão em um slot compatível com sua C.E. (vazio ou substituindo). Dispara imediatamente habilidades do tipo *Ao Entrar*.
-2. **Contratar / Sabotar Pilha (`draft`):** Escolha uma das 5 pilhas da mesa (com cartas disponíveis e estando abaixo do limite de 5 cartas na mão). Você compra **até 2 cartas** daquela pilha — **reduzindo imediatamente a demanda daquele gênero** (excelente tanto para buscar cartas quanto para sabotar rivais!).
-3. **Exibir Comerciais (`commercials`):** Ganhe **`+3$`** (`+4$` para o SBT, `+1$` extra durante *Apagão Nacional*). Apenas o **SBT** também compra `+1` carta e ganha `+1 pt` ao exibir comerciais.
-
-*Quando o último jogador trava sua jogada, as ações principais são resolvidas em ordem determinística a partir de quem segura o **Controle Remoto**.*
-
-### Passo 3 — Motor da Grade (`06:00 Manhã → 00:00 Madrugada`)
-
-A grade de cada jogador é avaliada sequencialmente do primeiro ao último horário, somando:
-- **Sucesso base** e **Patrocínio (`$`)** de cada carta;
-- **Passivas da Emissora** e modificadores do Evento do turno;
-- **Habilidades recorrentes** das cartas (*Combos*, *Pião*, *Dado*, *Polêmico*, *Sinergia*, etc.).
-
-**Conversão de Sucesso gerado no turno:**
-- **Fichas de Injeção:** `Sucesso // 3` (se gerar exatamente `2` de Sucesso, ganha `1` ficha; teto de **3 fichas por turno** por jogador, somadas a eventuais fichas do Trunfo da Band).
-- **Hype Direto de IBOPE:** `Sucesso // 2` pontos imediatos somados ao seu placar de bônus.
-
-### Passo 4 — Injeção de Audiência & Revelação Simultânea
-
-- Todos os jogadores que geraram pontos de injeção escolhem **simultaneamente** em quais das 5 pilhas repor cartas físicas vindas da **Reserva** (cada pilha nunca ultrapassa **`12` cartas físicas**; se não houver cartas na reserva, nada é adicionado).
-- Em seguida abre a tela **NO AR (Resolução do Turno)** mostrando todas as jogadas, ativações e variações de demanda da rodada.
-- Quando todos confirmam, o **Controle Remoto** gira para o próximo jogador e começa o turno seguinte.
+| Cartas na Pilha | Multiplicador de Audiência |
+|---:|---:|
+| `0 – 2` cartas | **`×1`** |
+| `3 – 5` cartas | **`×2`** |
+| `6 – 8` cartas | **`×3`** |
+| `9 – 11` cartas | **`×4`** |
+| `12` cartas (lotada) | **`×5`** |
 
 ---
 
-## 6. Pontuação Final e Critério de Desempate
-
-Ao encerrar o **Turno 10**, o IBOPE final de cada emissora é a soma de **5 parcelas**:
-
-1. **Base das Cartas:** para cada atração na sua grade final, **`Sucesso × 4 + 2`** (`S1 = 6 pts`, `S2 = 10 pts`, `S3 = 14 pts`).
-2. **Demanda das Pilhas (Multiplicador de IBOPE):** cada carta física restante na pilha daquele gênero (`0` a `12`) vale **`2` pontos de IBOPE** (`0` a `24 pts` por atração na grade) — com **retornos decrescentes** para evitar abuso de 5 cartas iguais:
-   - **1ª e 2ª carta** do mesmo gênero: **`100%`** da demanda da pilha;
-   - **3ª carta** do mesmo gênero: **`90%`** (arredondado);
-   - **4ª carta** do mesmo gênero: **`65%`**;
-   - **5ª carta** do mesmo gênero: **`50%`**.
-3. **Bônus de Diversidade (Grade Eclética):**
-   - 3 gêneros distintos na grade: **`+3 pts`**;
-   - 4 gêneros distintos: **`+10 pts`**;
-   - 5 gêneros distintos (um de cada!): **`+18 pts`**.
-4. **Bônus Acumulados:** todos os pontos ganhos durante a partida via habilidades, combos, passivas, trunfos e hype direto do motor.
-5. **Caixa Restante:** **`Dinheiro // 2`** pontos.
-
-**Critério de Desempate:** maior número de **cartas na mão** ao final do jogo.
+## 4. As 7 Emissoras
+| Emissora | Campeão | Caixa Inicial | Passiva | Trunfo (1x por partida) |
+|---|---|---:|---|---|
+| **Globo** | Faustão | `6` | **Padrão Globo:** Sua atração no Horário Nobre ganha +8 de audiência toda rodada. | **Plantão Urgente:** 1x/jogo: Repõe +3 cartas em uma pilha de gênero e dá +8 de audiência às suas atrações desse gênero nesta rodada. |
+| **SBT** | Silvio Santos | `5` | **Quem Quer Dinheiro?:** Comerciais básicos rendem +1 dinheiro extra no 1º slot livre; sorte ampliada em Pião e Dado. | **Aviãozinho:** 1x/jogo: Ganhe +5 dinheiro imediatamente e +6 de audiência em Auditório/Humor nesta rodada. |
+| **Record** | Xuxa | `5` | **Só Para Baixinhos:** Dramaturgia e Humor custam -1 dinheiro; atrações C.E. Livre ganham +4 de audiência. | **Nave da Xuxa:** 1x/jogo: Ignora a Classificação Etária nesta rodada e a atração baixada ganha +10 de audiência no turno. |
+| **Band** | Ana Paula Padrão | `5` | **Faltam 10 Segundos!:** Atração na Madrugada gera +1 dinheiro e +6 de audiência toda rodada (+10 nos turnos 7–10). | **Cine Band Privê:** 1x/jogo: Dobra a audiência da sua Madrugada nesta rodada e rende +3 dinheiro. |
+| **MTV** | João Gordo | `6` | **Quebrou Minha Mesa!:** Atrações C.E. 14, 16 ou 18 ganham +6 de audiência toda rodada. | **Sabotagem:** 1x/jogo: Retira -4 cartas da pilha de gênero escolhida e dá +8 de audiência para suas atrações 16/18 na rodada. |
+| **TV Cultura** | Castelo Rá-Tim-Bum | `4` | **Acervo Clássico:** Imune à fadiga ao Manter Grade; atrações C.E. Livre ou Jornalismo ganham +6 de audiência na Manhã e Tarde. | **Roda Viva Especial:** 1x/jogo: Repõe +2 cartas em duas pilhas de demanda e dobra a audiência da sua atração na Manhã ou Tarde nesta rodada. |
+| **RedeTV!** | João Kléber | `4` | **Para, Para, Para!:** Ao Alugar Horário, ganha +2 dinheiro extra na assinatura e o contrato dura 1 rodada a menos (mín. 1). | **Teste de Fidelidade:** 1x/jogo: Rouba 10 de audiência de cada rival no horário da sua atração de maior Classificação Etária nesta rodada. |
 
 ---
 
-## 7. Referência Completa de Todas as 15 Habilidades
-
-| Habilidade | Quando Dispara | Efeito Mecânico Exato | Cartas (Qtd) |
-|---|---|---|---|
-| **Patrocínio (`cash`)** | Ao rodar a grade (e ao entrar se S1) | Gera `+1$` todo turno ao rodar a grade. Cartas de Sucesso 1 (*Milton Neves*) também ganham `+2$` imediatos ao entrar no ar. | Chaves, Sandra Annenberg, Ronaldo Fenomeno, Milton Neves, Chacrinha, Fábio Jr., Tony Ramos, Márcio Canuto, Rodrigo Hilbert, Ivete Sangalo, Tiririca (**11**) |
-| **Combo de Dupla (`combo`)** | Ao rodar a grade (todo turno) | Se a atração parceira estiver em jogo em **qualquer tabuleiro da mesa** (seu ou de um rival), gera `+1 Sucesso` extra e `+2 pts` (`+3 pts` para sidekicks S1). | A Praça é Nossa, Mionzinho, Ricardo Boechat, Louro José, Xaropinho, Galvão Bueno, Arnaldo Cezar Coelho, Ana Maria Braga, Cid Moreira, Mister M, Ratinho, Marcos Mion, Erick Jacquin, Paola Carosella, Fiuk, Priscilla, Yudi, Marco Bianchi, Miguel Falabella, Henrique Fogaça, Carlos Alberto de Nóbrega, Sai de Baixo (**22**) |
-| **Pião do Baú (`piao`)** | Ao entrar no ar **ou** todo turno no Horário Nobre | Rola 1d6 (`+1` para o SBT). Se resultado `> 3`, gera `+2 Sucesso` e `+2 pts`; caso contrário, nada. | Walter Mercado, Silvio Luiz, Gugu Liberato, Supla, Cláudia Raia, Celso Portiolli (**6**) |
-| **Dado pra Você™ (`dado`)** | Ao entrar no ar **ou** todo turno no Horário Nobre | Teste de sorte (`66%` de chance; `75%` para o SBT). Em caso de sucesso, gera `+2 Sucesso` e `+3 pts`. | Cléber Machado, Gretchen, Inês Brasil, Daniela Cicarelli, Rodrigo Faro, Sérgio Malandro (**6**) |
-| **Impulsionar Gênero (`boost_genre`)** | Ao entrar + ao rodar a grade | Ao entrar: repõe `+(delta+1)` cartas físicas da reserva na pilha do gênero (até o limite de 12) e ganha `+2 pts`. Ao rodar a grade: ganha `+1 pt` se a pilha tiver `>= 8` cartas. | Os Trapalhões, William Bonner, Fátima Bernardes, Luís Roberto, Hebe Camargo, Fernanda Montenegro, Sérgio Chapelin, Tadeu Schmidt, Lima Duarte (**9**) |
-| **Zoeira / Sabotagem (`drain_top`)** | Ao entrar + ao rodar a grade | Ao entrar: devolve `-3` cartas físicas da maior pilha para a reserva e ganha `+3 pts`. Ao rodar a grade: ganha `+1 pt` por turno. | Casseta e Planeta, Sônia Abrão (**2**) |
-| **Polêmico (`polemico`)** | Ao entrar + ao rodar a grade | Ao entrar: devolve `-2` cartas da maior pilha para a reserva (cartas S1 também ganham `+3 pts`). Ao rodar a grade: gera `+1 pt` por turno. | Hermes & Renato, Silas Malafaia, Bóris Casoy, Neto, Datena, Marcelo Rezende, Alborghetti, Bambam, Dercy Gonçalves (**9**) |
-| **Contratação (`draw`)** | Ao entrar no ar | Compra até `N` cartas aleatórias (respeitando o limite de 5 cartas na mão) e ganha `+3 pts`. | A Grande Família, Evaristo Costa, Casagrande, Glória Maria, Zeca Camargo, Lazaro Ramos, Liminha, Maísa (**8**) |
-| **Elenco Aberto (`all_draw`)** | Ao entrar no ar | Todos os jogadores na mesa compram 1 carta (se abaixo do limite de mão) e você ganha `+5 pts`. | Pedro Bial (**1**) |
-| **Roubar Caixa (`steal_cash`)** | Ao entrar + ao rodar a grade | Ao entrar: rouba `1$` do rival desprotegido com mais dinheiro e ganha `+2 pts`. Nos turnos seguintes ao rodar a grade: ganha `+1 pt`. | Choque de Cultura, Nazaré, Tiago Leifert, Gil Gomes, Luciano Huck (**5**) |
-| **Escudo (`shield`)** | Ao rodar a grade (todo turno) | Protege seu caixa contra habilidades de roubo naquele turno e gera `+1 pt`. | Pedro & Bino, Beto Carrero (**2**) |
-| **Sinergia de Gênero (`bonus_genre_count`)** | Ao rodar a grade (todo turno) | Ganha `+1 pt` para cada **outra** atração do mesmo gênero presente na sua própria grade. | Chico Anysio, Renata Fan, Paulo Bonfá, Sandy & Junior, Suzana Vieira, Raul Gil, Boça (**7**) |
-| **Especialista da Manhã (`morning_bonus`)** | Ao rodar a grade (se na Manhã) | Se posicionada no slot `06:00 Manhã`, gera `+1 Sucesso` e `+1 pt` extras todo turno. | Castelo Rá-Tim-Bum, Fernando Rocha, Eliana (**3**) |
-| **Especialista Noturno (`night_bonus`)** | Ao rodar a grade (se à noite) | Se posicionada em `19:00 Noite`, `21:00 Horário Nobre` ou `00:00 Madrugada`, gera `+1 Sucesso` e `+1 pt` extras todo turno. | Zé do Caixão, Jô Soares, Wagner Moura, William Waack, Fábio Assunção, Serginho Groisman (**6**) |
-| **Imitador (`copy_prev`)** | Ao rodar a grade (todo turno) | Se houver qualquer atração posicionada no horário imediatamente anterior ao seu, gera `+1 pt` extra. | Tom Cavalcanti, Marília Gabriela, Glória Pires (**3**) |
+## 5. Produções Independentes — Alugar Horário (8 Propostas)
+| Programa | Contrato | Assinatura | Por Turno | Efeito |
+|---|---:|---:|---:|---|
+| **Show da Fé** | 3 rd | `+1` (+horário) | `+2` | Contrato de 3 rodadas. Rende +2 dinheiro por turno (+3 na Noite, Horário Nobre ou Madrugada). |
+| **Feirão de Tapetes Persas** | 2 rd | `+4` (+horário) | `+1` | Contrato de 2 rodadas. Paga +4 dinheiro na assinatura (+ bônus do horário) e +1 dinheiro por turno. |
+| **Ligue Já! Quiz 0900** | 2 rd | `+2` (+horário) | `+1` | Contrato de 2 rodadas. Paga +2 na assinatura (+ bônus do horário) e fatura +1 dinheiro extra por rival passando atração neste horário. |
+| **Polishop — Grill Elétrico** | 2 rd | `+2` (+horário) | `+1` | Contrato de 2 rodadas. Paga +2 na assinatura (+ bônus do horário), +1/turno e compra 1 carta grátis da maior pilha. |
+| **Tekpix — A Mais Vendida** | 2 rd | `+3` (+horário) | `+1` | Contrato de 2 rodadas. Paga +3 na assinatura (+ bônus do horário) e sua próxima atração custa -2 dinheiro. |
+| **Ômega 3 da Top Therm** | 3 rd | `+1` (+horário) | `+2` | Contrato de 3 rodadas. Rende +2 dinheiro/turno e repõe +1 carta na menor pilha de demanda toda rodada. |
+| **Carnê do Baú / Tele Sena** | 2 rd | `+2` (+horário) | `+1` | Contrato de 2 rodadas. Paga +2 na assinatura (+ bônus do horário) e gira o Pião do Baú (+2 ou +4 dinheiro extra!). |
+| **Disque-Tarô da Madrugada** | 2 rd | `+2` (+horário) | `+1` | Contrato de 2 rodadas. Paga +2 na assinatura (+ bônus do horário), +1/turno e gera audiência cult na Madrugada. |
 
 ---
 
-## 8. Catálogo Completo das 100 Cartas
+## 6. Estagiários / Influencers (Pilha Vazia)
+Entregues automaticamente quando a pilha escolhida na Fase 1 está vazia (sem alterar pilhas; saem de jogo ao serem substituídos). Todos têm **C.E. `L`**, **Custo `1`** e **Audiência Base `1`**.
 
-Todas as 100 atrações físicas do deck atual, organizadas nos **5 Gêneros** (20 cartas por gênero).
+| Gênero | Carta | Lore |
+|---|---|---|
+| Jornalismo | **Estagiário de Redação** | *Cobra só um vale-transporte e café requentado da redação.* |
+| Esportes | **Influencer Fitness** | *Faz publipost de whey ao vivo entre um lance e outro.* |
+| Dramaturgia | **Figurante de Novela** | *Passa no fundo da padaria cenográfica tomando café de mentira.* |
+| Auditório | **Coach de Plateia** | *Manda o auditório levantar a mão e gritar o próprio nome.* |
+| Humor & Infantil | **TikToker de Dancinha** | *Grava challenge de 15 segundos no corredor do estúdio.* |
+
+---
+
+## 7. Baralho de Eventos de TV (23 Eventos — 10 por partida)
+| Evento | Rodada Mín. | Efeito |
+|---|---:|---|
+| **PLANTÃO DA GLOBO** | 1 | Notícia urgente interrompe a programação! +3 cartas na pilha de Jornalismo. |
+| **FINAL DA COPA DO MUNDO** | 1 | O Brasil parou! +3 cartas em Esportes e atrações de Esportes custam -1 dinheiro. |
+| **CAPÍTULO FINAL DA NOVELA** | 1 | Quem matou Odete Roitman? +3 cartas em Dramaturgia e +6 de audiência para cada atração de Dramaturgia. |
+| **DOMINGO NO PARQUE** | 1 | Auditório lotado! +3 cartas em Auditório e todas as emissoras ganham +1 dinheiro. |
+| **FÉRIAS ESCOLARES** | 1 | Criançada em casa! +3 cartas em Humor & Infantil e teto da Manhã sobe para 22. |
+| **VIRADA CULTURAL NA TV** | 1 | Restrições de Classificação Etária suspensas nesta rodada! |
+| **APAGÃO NACIONAL** | 1 | Queda de energia derruba o teto de todos os horários em 20%, mas Comerciais pagam +1 extra. |
+| **TRETA AO VIVO NO ESTÚDIO** | 1 | Barraco ao vivo! Atrações C.E. 16 e 18 ganham +6 de audiência e +1 carta em Auditório e Jornalismo. |
+| **SHOW DE PATROCÍNIO** | 1 | Anunciantes em peso! Todas as atrações custam -1 dinheiro (mín. 0) nesta rodada. |
+| **VALE A PENA VER DE NOVO** | 1 | Nostalgia total: +1 carta em todas as 5 pilhas de demanda e sem fadiga ao Manter Grade! |
+| **TROFÉU IMPRENSA** | 4 | Noite de gala! Quem liderar cada horário nesta rodada ganha +2 IBOPE bônus de prestígio! |
+| **TELETON AO VIVO** | 1 | Maratona solidária! +2 em Auditório e Humor; quem tiver atração C.E. Livre ganha +2 dinheiro e +4 de audiência nela. |
+| **CRIANÇA ESPERANÇA** | 1 | Show de estrelas! Teto do Horário Nobre sobe para 40 nesta rodada e todos ganham +1 dinheiro. |
+| **HORÁRIO ELEITORAL GRATUITO** | 1 | Metade do Brasil desliga a TV: tetos de Noite (10) e Horário Nobre (16) caem, mas comerciais rendem +1 extra. |
+| **DEBATE PRESIDENCIAL** | 1 | Clima quente no estúdio! +3 cartas em Jornalismo e Jornalismo dobra a audiência no Horário Nobre! |
+| **FINAL DA LIBERTADORES** | 1 | Decisão sul-americana! +3 em Esportes e o teto da Noite sobe para 28. |
+| **APURAÇÃO DAS ESCOLAS DE SAMBA** | 1 | Dez! Nota dez! O Brasil inteiro gruda na Tarde: teto da Tarde dispara para 32 nesta rodada! |
+| **GRANDE FINAL DO BBB** | 1 | Votação recorde! +2 em Dramaturgia e Auditório; teto da Madrugada sobe para 24. |
+| **GREVE DOS ROTEIRISTAS** | 1 | Crise nos estúdios! Dramaturgia perde -2 cartas da pilha, mas Horários Alugados pagam +2 dinheiro extra! |
+| **ESPECIAL DE FIM DE ANO** | 5 | Roberto Carlos na tela! +1 carta em todas as pilhas e todos os Combos valem o dobro nesta rodada! |
+| **CORTE DE ORÇAMENTO NA TV** | 2 | Passaralho nas redações! Emissoras com mais de 2 cartas na mão descartam 1 carta aleatória (volta à pilha) e todos ganham +2 dinheiro. |
+| **ASSÉDIO DA CONCORRÊNCIA** | 3 | Briga pelos passes! Todas as emissoras (exceto a última colocada) descartam 1 carta aleatória da mão; a última colocada ganha +2 dinheiro. |
+| **VAZOU NOS BASTIDORES!** | 3 | Escândalo na imprensa! Emissoras sem blindagem com 4 ou mais cartas na mão descartam 1 carta aleatória (volta à pilha); +2 em Jornalismo. |
+
+---
+
+## 8. Glossário de Habilidades das Cartas
+| Código | Nome | Efeito Mecânico |
+|---|---|---|
+| `evergreen` | **Clássico Imortal** | Ganha +4 de audiência a cada rodada consecutiva no ar (até +16) e é imune à fadiga ao Manter Grade. |
+| `steal_share` | **Guerra de Audiência** | Ao rodar a grade, rouba 6 de audiência de cada rival desprotegido competindo no mesmo horário. |
+| `lead_in` | **Espera de Audiência** | Ganha +8 de audiência se o horário anterior tiver uma atração (ou +12 se o horário anterior render 20+ de audiência). |
+| `break_contract` | **Quebra de Contrato** | Pode ser jogada por cima de um Horário Alugado ainda sob contrato, encerrando o contrato e ganhando +8 de audiência na rodada. |
+| `merchan` | **Merchan ao Vivo** | Gera +1 dinheiro por rodada ao rodar a grade (+2 dinheiro se a pilha de demanda do seu gênero tiver 8+ cartas). |
+| `sabotage_rival_genre` | **Derrubar Concorrente** | Ao rodar a grade, remove 1 carta da pilha do gênero mais usado pelos rivais neste mesmo horário. |
+| `piao_discard` | **Pião do Baú (Descarte)** | Toda rodada ao rodar a grade, gira o Pião (1–6): 5 ou 6 (4–6 no SBT) gera +6 de audiência e faz cada rival desprotegido descartar 1 carta aleatória da mão (volta à pilha). |
+| `dado_discard` | **Dado pra Você (Descarte)** | Toda rodada ao rodar a grade, rola o Dado (1–6): 5 ou 6 (4–6 no SBT) gera +6 de audiência e faz o rival desprotegido com mais cartas descartar 1 carta aleatória da mão (volta à pilha). |
+| `combo` | **Combo Clássico** | Se o parceiro listado estiver no ar em qualquer emissora da mesa, ganha +12 de audiência toda rodada (+24 no Especial de Fim de Ano). |
+| `piao` | **Pião do Baú** | Ao entrar no ar ou toda rodada no Horário Nobre, gira o Pião (1–6): >3 (bônus +1 no SBT) gera +10 de audiência. |
+| `dado` | **Dado pra Você** | Ao entrar no ar ou toda rodada no Horário Nobre, rola o Dado: ao acertar (66%, ou 75% no SBT), gera +10 de audiência. |
+| `cash` | **Patrocínio** | Gera +1 dinheiro por rodada ao rodar a grade (cartas de audiência base ≤ 3 também geram +2 dinheiro ao entrar no ar). |
+| `steal_cash` | **Roubo de Patrocínio** | Ao entrar no ar, rouba 1 dinheiro do rival desprotegido com mais caixa. |
+| `shield` | **Blindagem** | Enquanto estiver no ar, protege seu dinheiro, sua mão e sua audiência contra roubos e descartes, e gera +4 de audiência/rodada. |
+| `boost_genre` | **Impulsionar Gênero** | Ao entrar no ar, repõe +2/+3 cartas da reserva na pilha do gênero indicado; ao rodar, repõe +1 sempre que a pilha estiver abaixo de 8. |
+| `drain_top` | **Secar Maior Pilha** | Ao entrar no ar, devolve 3 cartas da maior pilha de demanda para a reserva. |
+| `polemico` | **Polêmico** | Ao entrar no ar, devolve 2 cartas da maior pilha para a reserva; gera +4 de audiência por rodada. |
+| `draw` | **Contratação Extra** | Ao entrar no ar, compra cartas extras para sua mão. |
+| `all_draw` | **Convidar a Mesa** | Ao entrar no ar, todos os jogadores compram 1 carta e você ganha +2 dinheiro. |
+| `bonus_genre_count` | **Grade Temática** | Ao rodar a grade, ganha +4 de audiência por cada outra atração do mesmo gênero no seu tabuleiro. |
+| `copy_prev` | **Dobradinha** | Ao rodar a grade, ganha +6 de audiência se o horário imediatamente anterior tiver uma atração. |
+| `night_bonus` | **Rei da Noite** | Em Noite, Horário Nobre ou Madrugada, ganha +8 de audiência toda rodada. |
+| `morning_bonus` | **Rei do Dia** | Em Manhã ou Tarde, ganha +8 de audiência toda rodada. |
+
+---
+
+## 9. Catálogo Completo das 100 Cartas
 
 ### Jornalismo (20 cartas)
-
-| # | Carta | Atributo / Ano | C.E. | Custo | Sucesso | Habilidade | Mecânica Exata | Lore / Flavor |
-|---:|---|---|---|---:|---:|---|---|---|
-| 13 | **William Bonner** | Jornalista (1963) | `L` | `3$` | `2` | `boost_genre` | Ao entrar: repõe +2 cartas em Jornalismo e +2 pts; +1 pt/turno se pilha >= 8 | Boa noite. |
-| 14 | **Evaristo Costa** | Jornalista (1976) | `L` | `3$` | `3` | `draw` | Ao entrar: compra até 1 carta(s) e +3 pts | *Carisma puro!* |
-| 15 | **Sandra Annenberg** | Jornalista (1968) | `L` | `2$` | `2` | `cash` | +1$/turno na grade | Que deselegante! |
-| 16 | **Pedro Bial** | Jornalista (1958) | `L` | `2$` | `2` | `all_draw` | Ao entrar: todos compram 1 carta e você ganha +5 pts | Vem ser feliz aqui fora! |
-| 17 | **Fátima Bernardes** | Jornalista (1962) | `L` | `2$` | `2` | `boost_genre` | Ao entrar: repõe +2 cartas em Auditório e +2 pts; +1 pt/turno se pilha >= 8 | *Jornalista (1962)* |
-| 18 | **Ricardo Boechat** | Jornalista (1952) | `L` | `2$` | `2` | `combo` | Com **Silas Malafaia** na mesa: +1 Sucesso e +2 pts/turno | Ô Malafaia, vai procurar uma rola. Não me enche o saco. |
-| 19 | **Silas Malafaia** | Esotérico (1958) | `12` | `1$` | `1` | `polemico` | Ao entrar: -2 na maior pilha e +3 pts; +1 pt/turno | Você paga aluguel? Pega esse aluguel e oferece 30% para o Senhor™ lhe abrir as portas. |
-| 20 | **Bóris Casoy** | Jornalista (1941) | `14` | `1$` | `1` | `polemico` | Ao entrar: -2 na maior pilha e +3 pts; +1 pt/turno | *Isso é uma vergonha!* |
-| 21 | **Louro José** | Esotérico (1997) | `L` | `1$` | `1` | `combo` | Com **Ana Maria Braga** na mesa: +1 Sucesso e +3 pts/turno | Ó coitado! |
-| 22 | **Xaropinho** | Esotérico (1998) | `16` | `1$` | `1` | `combo` | Com **Ratinho** na mesa: +1 Sucesso e +3 pts/turno | Rapazzz! |
-| 23 | **Walter Mercado** | Esotérico (1932) | `14` | `2$` | `2` | `piao` | Ao entrar ou no Nobre: gira Pião (1–6); >3 dá +2 Sucesso e +2 pts | Ligue djá! |
-| 24 | **Zé do Caixão** | Esotérico (1936) | `18` | `3$` | `2` | `night_bonus` | Em Noite, Nobre ou Madrugada: +1 Sucesso e +1 pt/turno | A praga do dia! |
-| 61 | **Glória Maria** | Jornalista (1949) | `12` | `3$` | `3` | `draw` | Ao entrar: compra até 2 carta(s) e +3 pts | *Fantástico pelo mundo!* |
-| 62 | **Sérgio Chapelin** | Jornalista (1941) | `12` | `2$` | `2` | `boost_genre` | Ao entrar: repõe +2 cartas em Jornalismo e +2 pts; +1 pt/turno se pilha >= 8 | Hoje, no Globo Reporter. |
-| 63 | **William Waack** | Jornalista (1952) | `L` | `2$` | `2` | `night_bonus` | Em Noite, Nobre ou Madrugada: +1 Sucesso e +1 pt/turno | Zelda Merda, digo Zelda Melo... |
-| 64 | **Marília Gabriela** | Jornalista (1948) | `14` | `2$` | `2` | `copy_prev` | +1 pt/turno se houver atração no horário anterior | De frente com Gabi. |
-| 65 | **Márcio Canuto** | Jornalista (1946) | `16` | `2$` | `2` | `cash` | +1$/turno na grade | *Reportagem popular!* |
-| 66 | **Marcelo Rezende** | Apresentador (1951) | `16` | `2$` | `2` | `polemico` | Ao entrar: -2 na maior pilha; +1 pt/turno | Corta pra mim! |
-| 67 | **Gil Gomes** | Apresentador (1940) | `16` | `2$` | `2` | `steal_cash` | Ao entrar: rouba 1$ do rival mais rico e +2 pts; +1 pt/turno depois | Aqui, agora! |
-| 68 | **Alborghetti** | Apresentador (1945) | `18` | `1$` | `1` | `polemico` | Ao entrar: -2 na maior pilha e +3 pts; +1 pt/turno | VÁ A MERDAAAA. |
+| ID | Atração | C.E. | Custo | Base | Habilidade | Lore |
+|---:|---|---:|---:|---:|---|---|
+| 14 | **Evaristo Costa** | `L` | `7` | `7` | Entrada: compra +1 carta(s) | ** |
+| 61 | **Glória Maria** | `12` | `7` | `7` | Entrada: compra +2 carta(s) | ** |
+| 13 | **William Bonner** | `L` | `6` | `6` | Espera de Audiência (+8/+12 IBOPE pelo horário anterior) | *Boa noite.* |
+| 24 | **Zé do Caixão** | `18` | `6` | `6` | +8 IBOPE em Noite, Nobre ou Madrugada | *A praga do dia!* |
+| 66 | **Marcelo Rezende** | `16` | `5` | `5` | Quebra de Contrato (sobrepõe contrato ativo e +8 IBOPE) | *Corta pra mim!* |
+| 64 | **Marília Gabriela** | `14` | `5` | `5` | Espera de Audiência (+8/+12 IBOPE pelo horário anterior) | *De frente com Gabi.* |
+| 16 | **Pedro Bial** | `L` | `5` | `5` | Entrada: todos compram 1 carta e você ganha +2 caixa | *Vem ser feliz aqui fora!* |
+| 18 | **Ricardo Boechat** | `L` | `5` | `5` | Combo com **Silas Malafaia** (+12 IBOPE/rd) | *Ô Malafaia, vai procurar uma rola. Não me enche o saco.* |
+| 15 | **Sandra Annenberg** | `L` | `5` | `5` | Merchan ao Vivo (+1 ou +2 caixa/rd) | *Que deselegante!* |
+| 62 | **Sérgio Chapelin** | `12` | `5` | `5` | Entrada: +2 em Jornal; na grade: +1 se pilha < 8 | *Hoje, no Globo Reporter.* |
+| 63 | **William Waack** | `L` | `5` | `5` | +8 IBOPE em Noite, Nobre ou Madrugada | *Zelda Merda, digo Zelda Melo...* |
+| 17 | **Fátima Bernardes** | `L` | `4` | `4` | Espera de Audiência (+8/+12 IBOPE pelo horário anterior) | ** |
+| 67 | **Gil Gomes** | `16` | `4` | `4` | Entrada: rouba 1 caixa do rival mais rico | *Aqui, agora!* |
+| 65 | **Márcio Canuto** | `16` | `4` | `4` | +1 caixa/rd | ** |
+| 23 | **Walter Mercado** | `14` | `4` | `4` | Pião (toda rd, 5–6): +6 IBOPE e rivais descartam 1 carta | *Ligue djá!* |
+| 68 | **Alborghetti** | `18` | `3` | `3` | Derrubar Concorrente (-1 carta da pilha rival no horário) | *VÁ A MERDAAAA.* |
+| 21 | **Louro José** | `L` | `3` | `3` | Combo com **Ana Maria Braga** (+12 IBOPE/rd) | *Ó coitado!* |
+| 22 | **Xaropinho** | `16` | `3` | `3` | Combo com **Ratinho** (+12 IBOPE/rd) | *Rapazzz!* |
+| 20 | **Bóris Casoy** | `14` | `2` | `2` | Entrada: -2 cartas da maior pilha; +4 IBOPE/rd | ** |
+| 19 | **Silas Malafaia** | `12` | `2` | `2` | Quebra de Contrato (sobrepõe contrato ativo e +8 IBOPE) | *Você paga aluguel? Pega esse aluguel e oferece 30% para o Senhor™ lhe abrir as portas.* |
 
 ### Esportes (20 cartas)
-
-| # | Carta | Atributo / Ano | C.E. | Custo | Sucesso | Habilidade | Mecânica Exata | Lore / Flavor |
-|---:|---|---|---|---:|---:|---|---|---|
-| 25 | **Galvão Bueno** | Esportivo (1950) | `L` | `3$` | `2` | `combo` | Com **Arnaldo Cezar Coelho** na mesa: +1 Sucesso e +2 pts/turno | É TETRAAAAAA!!! |
-| 26 | **Arnaldo Cezar Coelho** | Esportivo (1943) | `L` | `2$` | `2` | `combo` | Com **Galvão Bueno** na mesa: +1 Sucesso e +2 pts/turno | A regra é clara. |
-| 27 | **Cléber Machado** | Esportivo (1962) | `L` | `3$` | `2` | `dado` | Ao entrar ou no Nobre: rola Dado (66% / 75% SBT); sucesso dá +2 Sucesso e +3 pts | HOJE NÃO! HOJE NÃO! Hoje sim.. hoje sim? |
-| 28 | **Neto** | Esportivo (1966) | `12` | `2$` | `2` | `polemico` | Ao entrar: -2 na maior pilha; +1 pt/turno | Isso é uma verrrgonha! |
-| 29 | **Casagrande** | Esportivo (1963) | `18` | `2$` | `2` | `draw` | Ao entrar: compra até 2 carta(s) e +3 pts | *Esportivo (1963)* |
-| 30 | **Silvio Luiz** | Esportivo (1934) | `L` | `2$` | `2` | `piao` | Ao entrar ou no Nobre: gira Pião (1–6); >3 dá +2 Sucesso e +2 pts | Olho no lance! |
-| 31 | **Ronaldo Fenomeno** | Esportivo (1976) | `14` | `3$` | `2` | `cash` | +1$/turno na grade | Assim não vai dar Galvão. |
-| 32 | **Luís Roberto** | Esportivo (1961) | `L` | `2$` | `2` | `boost_genre` | Ao entrar: repõe +2 cartas em Esportes e +2 pts; +1 pt/turno se pilha >= 8 | Esses negros... maravilhosos! |
-| 33 | **Milton Neves** | Esportivo (1951) | `L` | `1$` | `1` | `cash` | +2$ ao entrar; +1$/turno na grade | Agora o ouvinte Sérgio pega no meu pau aqui... |
-| 34 | **Renata Fan** | Esportivo (1977) | `L` | `2$` | `2` | `bonus_genre_count` | +1 pt/turno por cada outro show de Esportes na sua grade | *Esportivo (1977)* |
-| 35 | **Tiago Leifert** | Esportivo (1980) | `L` | `2$` | `2` | `steal_cash` | Ao entrar: rouba 1$ do rival mais rico e +2 pts; +1 pt/turno depois | *Esportivo (1980)* |
-| 36 | **Paulo Bonfá** | Humor (1972) | `L` | `2$` | `2` | `bonus_genre_count` | +1 pt/turno por cada outro show de Esportes na sua grade | Totalmente Excelente! |
-| 69 | **Tadeu Schmidt** | Jornalista (1974) | `L` | `2$` | `2` | `boost_genre` | Ao entrar: repõe +2 cartas em Esportes e +2 pts; +1 pt/turno se pilha >= 8 | *Cavalinhos do Fantástico!* |
-| 70 | **Marco Bianchi** | Humor (1972) | `14` | `2$` | `2` | `combo` | Com **Paulo Bonfá** na mesa: +1 Sucesso e +2 pts/turno | Você não tem envergadura moral para criticar esse jogo! |
-| 71 | **Fernando Rocha** | Apresentador (1967) | `L` | `1$` | `1` | `morning_bonus` | Em 06:00 Manhã: +1 Sucesso e +1 pt/turno | Não fica triste não, a gente se vê dentro do bolo. |
-| 72 | **Bambam** | Celebridades (1978) | `18` | `2$` | `2` | `polemico` | Ao entrar: -2 na maior pilha; +1 pt/turno | Saí de casa, comi pra caralho. BIRL! |
-| 73 | **Rodrigo Hilbert** | Ator (1980) | `L` | `3$` | `3` | `cash` | +1$/turno na grade | Homão da porra. |
-| 74 | **Daniela Cicarelli** | Ator (1978) | `16` | `2$` | `2` | `dado` | Ao entrar ou no Nobre: rola Dado (66% / 75% SBT); sucesso dá +2 Sucesso e +3 pts | *Na praia ou no palco!* |
-| 75 | **Beto Carrero** | Celebridades (1937) | `L` | `2$` | `2` | `shield` | Protege seu caixa contra roubos e +1 pt/turno | Beeeeetooo carreeirooooo plim blum, plim blim blim blum blum. |
-| 76 | **Zeca Camargo** | Jornalista (1963) | `L` | `2$` | `2` | `draw` | Ao entrar: compra até 1 carta(s) e +3 pts | *Volta ao mundo!* |
+| ID | Atração | C.E. | Custo | Base | Habilidade | Lore |
+|---:|---|---:|---:|---:|---|---|
+| 73 | **Rodrigo Hilbert** | `L` | `7` | `7` | Merchan ao Vivo (+1 ou +2 caixa/rd) | *Homão da porra.* |
+| 27 | **Cléber Machado** | `L` | `6` | `6` | Dado (entrada/Nobre): +10 IBOPE | *HOJE NÃO! HOJE NÃO! Hoje sim.. hoje sim?* |
+| 25 | **Galvão Bueno** | `L` | `6` | `6` | Combo com **Arnaldo Cezar Coelho** (+12 IBOPE/rd) | *É TETRAAAAAA!!!* |
+| 31 | **Ronaldo Fenomeno** | `14` | `6` | `6` | Merchan ao Vivo (+1 ou +2 caixa/rd) | *Assim não vai dar Galvão.* |
+| 26 | **Arnaldo Cezar Coelho** | `L` | `5` | `5` | Combo com **Galvão Bueno** (+12 IBOPE/rd) | *A regra é clara.* |
+| 72 | **Bambam** | `18` | `5` | `5` | Entrada: -2 cartas da maior pilha; +4 IBOPE/rd | *Saí de casa, comi pra caralho. BIRL!* |
+| 75 | **Beto Carrero** | `L` | `5` | `5` | Quebra de Contrato (sobrepõe contrato ativo e +8 IBOPE) | *Beeeeetooo carreeirooooo plim blum, plim blim blim blum blum.* |
+| 29 | **Casagrande** | `18` | `5` | `5` | Entrada: compra +2 carta(s) | ** |
+| 32 | **Luís Roberto** | `L` | `5` | `5` | Entrada: +2 em Esporte; na grade: +1 se pilha < 8 | *Esses negros... maravilhosos!* |
+| 70 | **Marco Bianchi** | `14` | `5` | `5` | Combo com **Paulo Bonfá** (+12 IBOPE/rd) | *Você não tem envergadura moral para criticar esse jogo!* |
+| 28 | **Neto** | `12` | `5` | `5` | Derrubar Concorrente (-1 carta da pilha rival no horário) | *Isso é uma verrrgonha!* |
+| 36 | **Paulo Bonfá** | `L` | `5` | `5` | +4 IBOPE por outra atração do mesmo gênero na grade | *Totalmente Excelente!* |
+| 69 | **Tadeu Schmidt** | `L` | `5` | `5` | Entrada: +2 em Esporte; na grade: +1 se pilha < 8 | ** |
+| 74 | **Daniela Cicarelli** | `16` | `4` | `4` | Dado (entrada/Nobre): +10 IBOPE | ** |
+| 34 | **Renata Fan** | `L` | `4` | `4` | +4 IBOPE por outra atração do mesmo gênero na grade | ** |
+| 30 | **Silvio Luiz** | `L` | `4` | `4` | Pião (entrada/Nobre, >3): +10 IBOPE | *Olho no lance!* |
+| 35 | **Tiago Leifert** | `L` | `4` | `4` | Entrada: rouba 1 caixa do rival mais rico | ** |
+| 76 | **Zeca Camargo** | `L` | `4` | `4` | Entrada: compra +1 carta(s) | ** |
+| 71 | **Fernando Rocha** | `L` | `3` | `3` | +8 IBOPE em Manhã ou Tarde | *Não fica triste não, a gente se vê dentro do bolo.* |
+| 33 | **Milton Neves** | `L` | `3` | `3` | Merchan ao Vivo (+1 ou +2 caixa/rd) | *Agora o ouvinte Sérgio pega no meu pau aqui...* |
 
 ### Dramaturgia (20 cartas)
-
-| # | Carta | Atributo / Ano | C.E. | Custo | Sucesso | Habilidade | Mecânica Exata | Lore / Flavor |
-|---:|---|---|---|---:|---:|---|---|---|
-| 49 | **Fábio Jr.** | Músico (1953) | `12` | `3$` | `2` | `cash` | +1$/turno na grade | *Alma gêmea!* |
-| 50 | **Fiuk** | Ator (1990) | `L` | `1$` | `1` | `combo` | Com **Fábio Jr.** na mesa: +1 Sucesso e +3 pts/turno | Fiuk, é você que me faz forças pra viver. |
-| 51 | **Priscilla** | Infantil (1996) | `L` | `1$` | `1` | `combo` | Com **Yudi** na mesa: +1 Sucesso e +3 pts/turno | Você ganhou um Jogo da Vida! |
-| 52 | **Yudi** | Infantil (1992) | `L` | `1$` | `1` | `combo` | Com **Priscilla** na mesa: +1 Sucesso e +3 pts/turno | Pleysteixo, pleysteixo! |
-| 53 | **Castelo Rá-Tim-Bum** | Infantil (1994) | `L` | `3$` | `2` | `morning_bonus` | Em 06:00 Manhã: +1 Sucesso e +1 pt/turno | Bum bum bum, castelo Rá-Tim-Bum. |
-| 54 | **Fernanda Montenegro** | Ator (1929) | `14` | `4$` | `3` | `boost_genre` | Ao entrar: repõe +3 cartas em Dramaturgia e +2 pts; +1 pt/turno se pilha >= 8 | *Lenda viva!* |
-| 55 | **Wagner Moura** | Ator (1976) | `16` | `3$` | `2` | `night_bonus` | Em Noite, Nobre ou Madrugada: +1 Sucesso e +1 pt/turno | Gordo malparido! |
-| 56 | **Tony Ramos** | Ator (1948) | `12` | `2$` | `2` | `cash` | +1$/turno na grade | Por isso, eu só compro carne Friboi™. |
-| 57 | **Gretchen** | Músico (1959) | `18` | `1$` | `2` | `dado` | Ao entrar ou no Nobre: rola Dado (66% / 75% SBT); sucesso dá +2 Sucesso e +3 pts | *Rainha dos memes!* |
-| 58 | **Supla** | Músico (1966) | `14` | `2$` | `2` | `piao` | Ao entrar ou no Nobre: gira Pião (1–6); >3 dá +2 Sucesso e +2 pts | Papito! |
-| 59 | **Sandy & Junior** | Infantil (1999) | `L` | `2$` | `2` | `bonus_genre_count` | +1 pt/turno por cada outro show de Dramaturgia na sua grade | Outono é sempre igual... as folhas caem no quintal... |
-| 60 | **Inês Brasil** | Celebridades (1969) | `18` | `1$` | `2` | `dado` | Ao entrar ou no Nobre: rola Dado (66% / 75% SBT); sucesso dá +2 Sucesso e +3 pts | Alô Alô, Graças a Deus! |
-| 77 | **Suzana Vieira** | Ator (1942) | `14` | `3$` | `3` | `bonus_genre_count` | +1 pt/turno por cada outro show de Dramaturgia na sua grade | Eu não tenho paciência para uma pessoa que está começando. |
-| 78 | **Lima Duarte** | Ator (1930) | `14` | `3$` | `2` | `boost_genre` | Ao entrar: repõe +2 cartas em Dramaturgia e +2 pts; +1 pt/turno se pilha >= 8 | Eu quero saber, quem foi que desenhou caralinhos voadores na parede do banheiro? |
-| 79 | **Glória Pires** | Ator (1963) | `14` | `2$` | `2` | `copy_prev` | +1 pt/turno se houver atração no horário anterior | Não estou em condições de opinar. |
-| 80 | **Lazaro Ramos** | Ator (1978) | `14` | `2$` | `2` | `draw` | Ao entrar: compra até 1 carta(s) e +3 pts | *Foguinho!* |
-| 81 | **Cláudia Raia** | Ator (1966) | `14` | `2$` | `2` | `piao` | Ao entrar ou no Nobre: gira Pião (1–6); >3 dá +2 Sucesso e +2 pts | *Show de musical!* |
-| 82 | **Miguel Falabella** | Ator (1956) | `L` | `2$` | `2` | `combo` | Com **Sai de Baixo** na mesa: +1 Sucesso e +2 pts/turno | Cala boca, Magda! |
-| 83 | **Fábio Assunção** | Ator (1971) | `16` | `2$` | `2` | `night_bonus` | Em Noite, Nobre ou Madrugada: +1 Sucesso e +1 pt/turno | *Galã das 9!* |
-| 84 | **Ivete Sangalo** | Jurado (1972) | `L` | `3$` | `2` | `cash` | +1$/turno na grade | Poeeeeeiraaa... |
+| ID | Atração | C.E. | Custo | Base | Habilidade | Lore |
+|---:|---|---:|---:|---:|---|---|
+| 54 | **Fernanda Montenegro** | `14` | `8` | `8` | Espera de Audiência (+8/+12 IBOPE pelo horário anterior) | ** |
+| 77 | **Suzana Vieira** | `14` | `7` | `7` | +4 IBOPE por outra atração do mesmo gênero na grade | *Eu não tenho paciência para uma pessoa que está começando.* |
+| 53 | **Castelo Rá-Tim-Bum** | `L` | `6` | `6` | Clássico Imortal (+4 IBOPE/rd no ar, máx +16; sem fadiga) | *Bum bum bum, castelo Rá-Tim-Bum.* |
+| 49 | **Fábio Jr.** | `12` | `6` | `6` | +1 caixa/rd | ** |
+| 84 | **Ivete Sangalo** | `L` | `6` | `6` | Merchan ao Vivo (+1 ou +2 caixa/rd) | *Poeeeeeiraaa...* |
+| 78 | **Lima Duarte** | `14` | `6` | `6` | Entrada: +2 em Drama; na grade: +1 se pilha < 8 | *Eu quero saber, quem foi que desenhou caralinhos voadores na parede do banheiro?* |
+| 55 | **Wagner Moura** | `16` | `6` | `6` | +8 IBOPE em Noite, Nobre ou Madrugada | *Gordo malparido!* |
+| 81 | **Cláudia Raia** | `14` | `5` | `5` | Pião (entrada/Nobre, >3): +10 IBOPE | ** |
+| 79 | **Glória Pires** | `14` | `5` | `5` | Espera de Audiência (+8/+12 IBOPE pelo horário anterior) | *Não estou em condições de opinar.* |
+| 80 | **Lazaro Ramos** | `14` | `5` | `5` | Entrada: compra +1 carta(s) | ** |
+| 82 | **Miguel Falabella** | `L` | `5` | `5` | Combo com **Sai de Baixo** (+12 IBOPE/rd) | *Cala boca, Magda!* |
+| 59 | **Sandy & Junior** | `L` | `5` | `5` | +4 IBOPE por outra atração do mesmo gênero na grade | *Outono é sempre igual... as folhas caem no quintal...* |
+| 56 | **Tony Ramos** | `12` | `5` | `5` | +1 caixa/rd | *Por isso, eu só compro carne Friboi™.* |
+| 83 | **Fábio Assunção** | `16` | `4` | `4` | +8 IBOPE em Noite, Nobre ou Madrugada | ** |
+| 57 | **Gretchen** | `18` | `4` | `4` | Dado (toda rd, 5–6): +6 IBOPE e maior mão rival descarta 1 carta | ** |
+| 60 | **Inês Brasil** | `18` | `4` | `4` | Dado (toda rd, 5–6): +6 IBOPE e maior mão rival descarta 1 carta | *Alô Alô, Graças a Deus!* |
+| 58 | **Supla** | `14` | `4` | `4` | Pião (toda rd, 5–6): +6 IBOPE e rivais descartam 1 carta | *Papito!* |
+| 50 | **Fiuk** | `L` | `3` | `3` | Combo com **Fábio Jr.** (+12 IBOPE/rd) | *Fiuk, é você que me faz forças pra viver.* |
+| 51 | **Priscilla** | `L` | `3` | `3` | Combo com **Yudi** (+12 IBOPE/rd) | *Você ganhou um Jogo da Vida!* |
+| 52 | **Yudi** | `L` | `3` | `3` | Combo com **Priscilla** (+12 IBOPE/rd) | *Pleysteixo, pleysteixo!* |
 
 ### Auditório (20 cartas)
-
-| # | Carta | Atributo / Ano | C.E. | Custo | Sucesso | Habilidade | Mecânica Exata | Lore / Flavor |
-|---:|---|---|---|---:|---:|---|---|---|
-| 37 | **Ana Maria Braga** | Apresentador (1949) | `L` | `2$` | `2` | `combo` | Com **Louro José** na mesa: +1 Sucesso e +2 pts/turno | Hmmmmmm. |
-| 38 | **Cid Moreira** | Apresentador (1927) | `L` | `3$` | `2` | `combo` | Com **Mister M** na mesa: +1 Sucesso e +2 pts/turno | Jabulaaaani... |
-| 39 | **Mister M** | Celebridades (1956) | `L` | `2$` | `2` | `combo` | Com **Cid Moreira** na mesa: +1 Sucesso e +2 pts/turno | ... |
-| 40 | **Ratinho** | Apresentador (1956) | `12` | `2$` | `2` | `combo` | Com **Xaropinho** na mesa: +1 Sucesso e +2 pts/turno | Teste de DNA, parabéns, você é o pai! |
-| 41 | **Marcos Mion** | Apresentador (1979) | `14` | `2$` | `2` | `combo` | Com **Mionzinho** na mesa: +1 Sucesso e +2 pts/turno | Tá loco! |
-| 42 | **Gugu Liberato** | Apresentador (1959) | `14` | `3$` | `2` | `piao` | Ao entrar ou no Nobre: gira Pião (1–6); >3 dá +2 Sucesso e +2 pts | Domingoooo? |
-| 43 | **Hebe Camargo** | Apresentador (1929) | `L` | `2$` | `2` | `boost_genre` | Ao entrar: repõe +2 cartas em Auditório e +2 pts; +1 pt/turno se pilha >= 8 | Que gracinha! |
-| 44 | **Jô Soares** | Apresentador (1938) | `12` | `3$` | `2` | `night_bonus` | Em Noite, Nobre ou Madrugada: +1 Sucesso e +1 pt/turno | Beijo do Gordo! |
-| 45 | **Datena** | Apresentador (1957) | `18` | `2$` | `2` | `polemico` | Ao entrar: -2 na maior pilha; +1 pt/turno | Comandante Hamilton, eu quero iBagens! |
-| 46 | **Chacrinha** | Jurado (1917) | `16` | `2$` | `2` | `cash` | +1$/turno na grade | *Quem não se comunica se trumbica!* |
-| 47 | **Erick Jacquin** | Jurado (1964) | `L` | `2$` | `2` | `combo` | Com **Paola Carosella** na mesa: +1 Sucesso e +2 pts/turno | Falta tompêro! |
-| 48 | **Paola Carosella** | Jurado (1972) | `L` | `2$` | `2` | `combo` | Com **Erick Jacquin** na mesa: +1 Sucesso e +2 pts/turno | *MasterChef!* |
-| 85 | **Celso Portiolli** | Apresentador (1967) | `L` | `2$` | `2` | `piao` | Ao entrar ou no Nobre: gira Pião (1–6); >3 dá +2 Sucesso e +2 pts | Passa ou repassa? |
-| 86 | **Luciano Huck** | Apresentador (1971) | `12` | `3$` | `2` | `steal_cash` | Ao entrar: rouba 1$ do rival mais rico e +2 pts; +1 pt/turno depois | Loucura, loucura, loucura! |
-| 87 | **Rodrigo Faro** | Apresentador (1973) | `L` | `2$` | `2` | `dado` | Ao entrar ou no Nobre: rola Dado (66% / 75% SBT); sucesso dá +2 Sucesso e +3 pts | *Dança Gatinho!* |
-| 88 | **Raul Gil** | Apresentador (1938) | `L` | `2$` | `2` | `bonus_genre_count` | +1 pt/turno por cada outro show de Auditório na sua grade | Pegue o seu banquinho, e saia de mansinho... |
-| 89 | **Serginho Groisman** | Apresentador (1950) | `16` | `2$` | `2` | `night_bonus` | Em Noite, Nobre ou Madrugada: +1 Sucesso e +1 pt/turno | Fala, garoto! |
-| 90 | **Henrique Fogaça** | Jurado (1974) | `L` | `2$` | `2` | `combo` | Com **Erick Jacquin** na mesa: +1 Sucesso e +2 pts/turno | *MasterChef!* |
-| 91 | **Sônia Abrão** | Celebridades (1958) | `14` | `2$` | `2` | `drain_top` | Ao entrar: -3 na maior pilha e +3 pts; +1 pt/turno | *A Tarde é Sua!* |
-| 92 | **Liminha** | Celebridades (1965) | `L` | `1$` | `1` | `draw` | Ao entrar: compra até 1 carta(s) e +3 pts | Uba Uba Uba Ê! |
+| ID | Atração | C.E. | Custo | Base | Habilidade | Lore |
+|---:|---|---:|---:|---:|---|---|
+| 38 | **Cid Moreira** | `L` | `6` | `6` | Combo com **Mister M** (+12 IBOPE/rd) | *Jabulaaaani...* |
+| 42 | **Gugu Liberato** | `14` | `6` | `6` | Guerra de Audiência (rouba 6 IBOPE/rival no mesmo horário) | *Domingoooo?* |
+| 44 | **Jô Soares** | `12` | `6` | `6` | +8 IBOPE em Noite, Nobre ou Madrugada | *Beijo do Gordo!* |
+| 86 | **Luciano Huck** | `12` | `6` | `6` | Guerra de Audiência (rouba 6 IBOPE/rival no mesmo horário) | *Loucura, loucura, loucura!* |
+| 37 | **Ana Maria Braga** | `L` | `5` | `5` | Combo com **Louro José** (+12 IBOPE/rd) | *Hmmmmmm.* |
+| 85 | **Celso Portiolli** | `L` | `5` | `5` | Pião (toda rd, 5–6): +6 IBOPE e rivais descartam 1 carta | *Passa ou repassa?* |
+| 46 | **Chacrinha** | `16` | `5` | `5` | Quebra de Contrato (sobrepõe contrato ativo e +8 IBOPE) | ** |
+| 47 | **Erick Jacquin** | `L` | `5` | `5` | Combo com **Paola Carosella** (+12 IBOPE/rd) | *Falta tompêro!* |
+| 43 | **Hebe Camargo** | `L` | `5` | `5` | Entrada: +2 em Audit.; na grade: +1 se pilha < 8 | *Que gracinha!* |
+| 90 | **Henrique Fogaça** | `L` | `5` | `5` | Combo com **Erick Jacquin** (+12 IBOPE/rd) | ** |
+| 41 | **Marcos Mion** | `14` | `5` | `5` | Combo com **Mionzinho** (+12 IBOPE/rd) | *Tá loco!* |
+| 48 | **Paola Carosella** | `L` | `5` | `5` | Combo com **Erick Jacquin** (+12 IBOPE/rd) | ** |
+| 40 | **Ratinho** | `12` | `5` | `5` | Combo com **Xaropinho** (+12 IBOPE/rd) | *Teste de DNA, parabéns, você é o pai!* |
+| 88 | **Raul Gil** | `L` | `5` | `5` | +4 IBOPE por outra atração do mesmo gênero na grade | *Pegue o seu banquinho, e saia de mansinho...* |
+| 87 | **Rodrigo Faro** | `L` | `5` | `5` | Guerra de Audiência (rouba 6 IBOPE/rival no mesmo horário) | ** |
+| 89 | **Serginho Groisman** | `16` | `5` | `5` | +8 IBOPE em Noite, Nobre ou Madrugada | *Fala, garoto!* |
+| 91 | **Sônia Abrão** | `14` | `5` | `5` | Derrubar Concorrente (-1 carta da pilha rival no horário) | ** |
+| 45 | **Datena** | `18` | `4` | `4` | Guerra de Audiência (rouba 6 IBOPE/rival no mesmo horário) | *Comandante Hamilton, eu quero iBagens!* |
+| 39 | **Mister M** | `L` | `4` | `4` | Combo com **Cid Moreira** (+12 IBOPE/rd) | *...* |
+| 92 | **Liminha** | `L` | `3` | `3` | Entrada: compra +1 carta(s) | *Uba Uba Uba Ê!* |
 
 ### Humor & Infantil (20 cartas)
-
-| # | Carta | Atributo / Ano | C.E. | Custo | Sucesso | Habilidade | Mecânica Exata | Lore / Flavor |
-|---:|---|---|---|---:|---:|---|---|---|
-| 1 | **A Grande Família** | Humor (2001) | `14` | `3$` | `2` | `draw` | Ao entrar: compra até 2 carta(s) e +3 pts | Essa família é muito unida, e também muito ouriçada, pan pan pan pan. |
-| 2 | **A Praça é Nossa** | Humor (1987) | `16` | `2$` | `2` | `combo` | Com **Chaves** na mesa: +1 Sucesso e +2 pts/turno | Ela é muito nossa. |
-| 3 | **Chaves** | Humor (1971) | `L` | `1$` | `2` | `cash` | +1$/turno na grade | Isso, isso, isso, isso! |
-| 4 | **Os Trapalhões** | Humor (1969) | `16` | `3$` | `2` | `boost_genre` | Ao entrar: repõe +2 cartas em Humor & Infantil e +2 pts; +1 pt/turno se pilha >= 8 | Ô da poltrona! |
-| 5 | **Chico Anysio** | Humor (1931) | `12` | `3$` | `2` | `bonus_genre_count` | +1 pt/turno por cada outro show de Humor & Infantil na sua grade | *Humor (1931)* |
-| 6 | **Casseta e Planeta** | Humor (1993) | `16` | `2$` | `2` | `drain_top` | Ao entrar: -3 na maior pilha e +3 pts; +1 pt/turno | *Zoa a concorrência!* |
-| 7 | **Choque de Cultura** | Humor (2016) | `14` | `2$` | `2` | `steal_cash` | Ao entrar: rouba 1$ do rival mais rico e +2 pts; +1 pt/turno depois | Achou que não iria ter carta do Choque de Cultura? Achou errado otário. |
-| 8 | **Hermes & Renato** | Humor (2000) | `16` | `3$` | `3` | `polemico` | Ao entrar: -2 na maior pilha; +1 pt/turno | PUTA QUE O PARIU! |
-| 9 | **Mionzinho** | Humor (1984) | `12` | `1$` | `1` | `combo` | Com **Marcos Mion** na mesa: +1 Sucesso e +3 pts/turno | ... |
-| 10 | **Nazaré** | Personagem (1947) | `14` | `2$` | `2` | `steal_cash` | Ao entrar: rouba 1$ do rival mais rico e +2 pts; +1 pt/turno depois | *Personagem (1947)* |
-| 11 | **Pedro & Bino** | Personagem (1979) | `14` | `2$` | `2` | `shield` | Protege seu caixa contra roubos e +1 pt/turno | É uma cilada, Bino! |
-| 12 | **Tom Cavalcanti** | Humor (1962) | `14` | `2$` | `2` | `copy_prev` | +1 pt/turno se houver atração no horário anterior | *Humor (1962)* |
-| 93 | **Carlos Alberto de Nóbrega** | Humor (1936) | `L` | `2$` | `2` | `combo` | Com **A Praça é Nossa** na mesa: +1 Sucesso e +2 pts/turno | Haaaa haa ha. |
-| 94 | **Dercy Gonçalves** | Humor (1907) | `18` | `2$` | `2` | `polemico` | Ao entrar: -2 na maior pilha; +1 pt/turno | VÁ PRA PUTA QUE O PARIU, PORRA. |
-| 95 | **Sai de Baixo** | Humor (1996) | `16` | `2$` | `2` | `combo` | Com **Miguel Falabella** na mesa: +1 Sucesso e +2 pts/turno | A família do Largo do Arouche. |
-| 96 | **Sérgio Malandro** | Humor (1955) | `16` | `2$` | `2` | `dado` | Ao entrar ou no Nobre: rola Dado (66% / 75% SBT); sucesso dá +2 Sucesso e +3 pts | Glu Glu, Raaá! |
-| 97 | **Tiririca** | Humor (1965) | `12` | `1$` | `1` | `cash` | +2$ ao entrar; +1$/turno na grade | Abestado! |
-| 98 | **Boça** | Personagem (1980) | `16` | `2$` | `2` | `bonus_genre_count` | +1 pt/turno por cada outro show de Humor & Infantil na sua grade | Puta mundo injusto meo. |
-| 99 | **Eliana** | Infantil (1973) | `L` | `2$` | `2` | `morning_bonus` | Em 06:00 Manhã: +1 Sucesso e +1 pt/turno | Eles se saúdam, e se vão! |
-| 100 | **Maísa** | Infantil (2002) | `L` | `1$` | `1` | `draw` | Ao entrar: compra até 1 carta(s) e +3 pts | É peruca Silvio Santos! |
+| ID | Atração | C.E. | Custo | Base | Habilidade | Lore |
+|---:|---|---:|---:|---:|---|---|
+| 8 | **Hermes & Renato** | `16` | `7` | `7` | Entrada: -2 cartas da maior pilha; +4 IBOPE/rd | *PUTA QUE O PARIU!* |
+| 1 | **A Grande Família** | `14` | `6` | `6` | Clássico Imortal (+4 IBOPE/rd no ar, máx +16; sem fadiga) | *Essa família é muito unida, e também muito ouriçada, pan pan pan pan.* |
+| 5 | **Chico Anysio** | `12` | `6` | `6` | +4 IBOPE por outra atração do mesmo gênero na grade | ** |
+| 98 | **Boça** | `16` | `5` | `5` | +4 IBOPE por outra atração do mesmo gênero na grade | *Puta mundo injusto meo.* |
+| 93 | **Carlos Alberto de Nóbrega** | `L` | `5` | `5` | Combo com **A Praça é Nossa** (+12 IBOPE/rd) | *Haaaa haa ha.* |
+| 94 | **Dercy Gonçalves** | `18` | `5` | `5` | Derrubar Concorrente (-1 carta da pilha rival no horário) | *VÁ PRA PUTA QUE O PARIU, PORRA.* |
+| 99 | **Eliana** | `L` | `5` | `5` | Guerra de Audiência (rouba 6 IBOPE/rival no mesmo horário) | *Eles se saúdam, e se vão!* |
+| 4 | **Os Trapalhões** | `16` | `5` | `5` | Clássico Imortal (+4 IBOPE/rd no ar, máx +16; sem fadiga) | *Ô da poltrona!* |
+| 11 | **Pedro & Bino** | `14` | `5` | `5` | Blindagem (protege caixa/mão/IBOPE) e +4 IBOPE/rd | *É uma cilada, Bino!* |
+| 95 | **Sai de Baixo** | `16` | `5` | `5` | Combo com **Miguel Falabella** (+12 IBOPE/rd) | *A família do Largo do Arouche.* |
+| 2 | **A Praça é Nossa** | `16` | `4` | `4` | Combo com **Chaves** (+12 IBOPE/rd) | *Ela é muito nossa.* |
+| 6 | **Casseta e Planeta** | `16` | `4` | `4` | Derrubar Concorrente (-1 carta da pilha rival no horário) | ** |
+| 3 | **Chaves** | `L` | `4` | `4` | Clássico Imortal (+4 IBOPE/rd no ar, máx +16; sem fadiga) | *Isso, isso, isso, isso!* |
+| 7 | **Choque de Cultura** | `14` | `4` | `4` | Entrada: rouba 1 caixa do rival mais rico | *Achou que não iria ter carta do Choque de Cultura? Achou errado otário.* |
+| 10 | **Nazaré** | `14` | `4` | `4` | Entrada: rouba 1 caixa do rival mais rico | ** |
+| 96 | **Sérgio Malandro** | `16` | `4` | `4` | Dado (toda rd, 5–6): +6 IBOPE e maior mão rival descarta 1 carta | *Glu Glu, Raaá!* |
+| 12 | **Tom Cavalcanti** | `14` | `4` | `4` | +6 IBOPE se o horário anterior tiver atração | ** |
+| 100 | **Maísa** | `L` | `3` | `3` | Entrada: compra +1 carta(s) | *É peruca Silvio Santos!* |
+| 9 | **Mionzinho** | `12` | `3` | `3` | Combo com **Marcos Mion** (+12 IBOPE/rd) | *...* |
+| 97 | **Tiririca** | `12` | `3` | `3` | +2 caixa na entrada e +1/rd | *Abestado!* |
