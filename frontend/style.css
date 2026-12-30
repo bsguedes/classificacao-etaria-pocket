@@ -427,6 +427,19 @@ input:focus { border-color: var(--brass); background: #1a1612; }
   font-size: 0.78rem;
   font-family: var(--font-mono);
 }
+.solo-boot-bar {
+  margin-top: 8px;
+  background: rgba(212, 168, 83, 0.12);
+  border: 1px solid var(--brass);
+  border-left: 4px solid var(--brass);
+  padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--paper);
+}
 .ticker-dot, .tally-dot {
   width: 8px;
   height: 8px;
@@ -809,11 +822,16 @@ input:focus { border-color: var(--brass); background: #1a1612; }
 .deck-mult-row {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 900;
-  color: #fda4af;
+  justify-content: center;
+  gap: 2px;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.25px;
+  text-transform: uppercase;
+  text-align: center;
+  line-height: 1.05;
+  color: var(--paper);
 }
 
 /* NEAR TABLE: YOUR 5-Slot Broadcaster Rack */
@@ -1604,7 +1622,7 @@ input:focus { border-color: var(--brass); background: #1a1612; }
   gap: 2px;
   color: var(--muted);
 }
-.mult-tier-pill strong { font-size: 0.9rem; color: var(--paper); }
+.mult-tier-pill strong { font-family: var(--font-display); font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.2px; color: var(--paper); }
 .mult-tier-pill.active {
   border-color: var(--brass);
   border-top: 3px solid var(--brass);

@@ -14,13 +14,25 @@ from dataclasses import dataclass, asdict
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+ENGINE_ROOT = Path(__file__).resolve().parent.parent
+if str(ENGINE_ROOT) not in sys.path:
+    sys.path.insert(0, str(ENGINE_ROOT))
 
-from app.catalog import ALL_CARDS, BROADCASTERS, CARDS_BY_ID, INDEPENDENT_SHOWS
-from app.engine import GameRoom, demand_multiplier
-from app.models import DraftSubmission, GenreId, PlayerState, SLOT_META, SLOT_ORDER, SlotId, TurnSubmission
+from ce_engine import (
+    ALL_CARDS,
+    BROADCASTERS,
+    CARDS_BY_ID,
+    DraftSubmission,
+    GameRoom,
+    GenreId,
+    INDEPENDENT_SHOWS,
+    PlayerState,
+    SLOT_META,
+    SLOT_ORDER,
+    SlotId,
+    TurnSubmission,
+    demand_multiplier,
+)
 
 
 @dataclass

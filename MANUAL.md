@@ -38,16 +38,16 @@ Manual oficial e sempre sincronizado com o código do jogo (**2 a 6 emissoras**,
 | **Madrugada** | `00:00` | `18` | **15** | `+0` caixa |
 | **Total por Rodada** | — | — | **100** | — |
 
-### Multiplicador de Audiência das Pilhas de Demanda
-Cada atração multiplica sua **Audiência Base (`2` a `8`)** pelo multiplicador atual da pilha do seu gênero:
+### Categorias de Demanda das Pilhas de Audiência
+Na interface, a demanda de cada gênero aparece em 5 categorias (**Muito Baixa** a **Popular**). Internamente, cada atração multiplica sua **Audiência Base (`2` a `8`)** pelo fator correspondente:
 
-| Cartas na Pilha | Multiplicador de Audiência |
-|---:|---:|
-| `0 – 2` cartas | **`×1`** |
-| `3 – 5` cartas | **`×2`** |
-| `6 – 8` cartas | **`×3`** |
-| `9 – 11` cartas | **`×4`** |
-| `12` cartas (lotada) | **`×5`** |
+| Cartas na Pilha | Categoria na Interface | Multiplicador Interno |
+|---:|---|---:|
+| `0 – 2` cartas | **Muito Baixa** | `×1` |
+| `3 – 5` cartas | **Baixa** | `×2` |
+| `6 – 8` cartas | **Normal** | `×3` |
+| `9 – 11` cartas | **Alta** | `×4` |
+| `12` cartas (lotada) | **Popular** | `×5` |
 
 ---
 

@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "frontend/**"
+      - "engine/**"
       - ".github/workflows/deploy-pages.yml"
   workflow_dispatch:
 
@@ -26,6 +27,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Bundle Python engine for client-side Solo mode (Pyodide)
+        run: python3 engine/scripts/bundle_for_web.py
       - name: Setup Pages
         uses: actions/configure-pages@v5
       - name: Upload static frontend artifact

@@ -1,0 +1,11 @@
+.git/
+.github/
+.venv/
+frontend/
+**/__pycache__/
+**/*.pyc
+.pytest_cache/
+engine/tests/
+engine/scripts/
+backend/tests/
+*.md

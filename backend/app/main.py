@@ -11,8 +11,17 @@ from fastapi.responses import FileResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
-from .catalog import ALL_CARDS, BROADCASTERS, GENRE_META, INDEPENDENT_SHOWS, LOADING_TIPS
-from .models import DraftSubmission, SLOT_META, SLOT_ORDER, TurnSubmission
+from ce_engine import (
+    ALL_CARDS,
+    BROADCASTERS,
+    DraftSubmission,
+    GENRE_META,
+    INDEPENDENT_SHOWS,
+    LOADING_TIPS,
+    SLOT_META,
+    SLOT_ORDER,
+    TurnSubmission,
+)
 from .room_manager import RoomManager
 
 logger = logging.getLogger("ce_pocket")
@@ -97,6 +106,7 @@ async def _dispatch_room_command(room: Any, player_id: str, msg: dict[str, Any])
             room.state.final_standings = []
             room.state.last_resolution = []
             room.state.last_ibope_summary = {}
+            manager.reset_match_recording(room.code)
             changed = True
 
     if changed:
@@ -192,6 +202,12 @@ async def ws_endpoint(websocket: WebSocket, code: str, player_id: str) -> None:
         manager.unregister_ws(room.code, player_id)
 
 
+@app.get("/api/stats/summary")
+async def get_stats_summary() -> dict[str, Any]:
+    """Aggregated stats for completed matches involving human players."""
+    return manager.stats_store.summary()
+
+
 @app.get("/health")
 async def health() -> dict[str, Any]:
     return {
@@ -199,6 +215,7 @@ async def health() -> dict[str, Any]:
         "service": "ce-pocket-api",
         "card_count": len(ALL_CARDS),
         "active_rooms": len(manager.rooms),
+        "recorded_human_matches": manager.stats_store.summary()["total_human_matches"],
     }
 
 

@@ -4,19 +4,23 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+ENGINE_ROOT = Path(__file__).resolve().parent.parent
+if str(ENGINE_ROOT) not in sys.path:
+    sys.path.insert(0, str(ENGINE_ROOT))
 
-from app.catalog import (
+from ce_engine import (
     ALL_CARDS,
     BROADCASTERS,
     GENRE_META,
+    GenreId,
     INDEPENDENT_SHOWS,
+    INITIAL_STACK_CARDS,
     INTERN_CARDS,
+    MAX_STACK_CARDS,
+    SLOT_META,
+    SLOT_ORDER,
     TV_EVENTS,
 )
-from app.models import GenreId, INITIAL_STACK_CARDS, MAX_STACK_CARDS, SLOT_META, SLOT_ORDER
 
 
 ABILITY_DESC_GUIDE: list[tuple[str, str, str]] = [
@@ -145,16 +149,16 @@ def build_manual() -> str:
         )
     lines.append("| **Total por Rodada** | — | — | **100** | — |")
     lines.append("")
-    lines.append("### Multiplicador de Audiência das Pilhas de Demanda")
-    lines.append("Cada atração multiplica sua **Audiência Base (`2` a `8`)** pelo multiplicador atual da pilha do seu gênero:")
+    lines.append("### Categorias de Demanda das Pilhas de Audiência")
+    lines.append("Na interface, a demanda de cada gênero aparece em 5 categorias (**Muito Baixa** a **Popular**). Internamente, cada atração multiplica sua **Audiência Base (`2` a `8`)** pelo fator correspondente:")
     lines.append("")
-    lines.append("| Cartas na Pilha | Multiplicador de Audiência |")
-    lines.append("|---:|---:|")
-    lines.append("| `0 – 2` cartas | **`×1`** |")
-    lines.append("| `3 – 5` cartas | **`×2`** |")
-    lines.append("| `6 – 8` cartas | **`×3`** |")
-    lines.append("| `9 – 11` cartas | **`×4`** |")
-    lines.append("| `12` cartas (lotada) | **`×5`** |")
+    lines.append("| Cartas na Pilha | Categoria na Interface | Multiplicador Interno |")
+    lines.append("|---:|---|---:|")
+    lines.append("| `0 – 2` cartas | **Muito Baixa** | `×1` |")
+    lines.append("| `3 – 5` cartas | **Baixa** | `×2` |")
+    lines.append("| `6 – 8` cartas | **Normal** | `×3` |")
+    lines.append("| `9 – 11` cartas | **Alta** | `×4` |")
+    lines.append("| `12` cartas (lotada) | **Popular** | `×5` |")
     lines.append("")
     lines.append("---")
     lines.append("")
@@ -223,6 +227,6 @@ def build_manual() -> str:
 
 
 if __name__ == "__main__":
-    out = ROOT.parent / "MANUAL.md"
+    out = ENGINE_ROOT.parent / "MANUAL.md"
     out.write_text(build_manual(), encoding="utf-8")
     print(f"GENERATED {out} ({out.stat().st_size} bytes, {len(ALL_CARDS)} cards, {len(BROADCASTERS)} broadcasters, {len(TV_EVENTS)} events)")

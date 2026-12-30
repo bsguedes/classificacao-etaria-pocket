@@ -53,6 +53,17 @@ def demand_multiplier(cards_left: int) -> int:
     return 5
 
 
+def demand_category(cards_left: int) -> str:
+    """Player-facing demand category mapped 1:1 to the 5 internal multiplier tiers."""
+    return {
+        1: "Muito Baixa",
+        2: "Baixa",
+        3: "Normal",
+        4: "Alta",
+        5: "Popular",
+    }[demand_multiplier(cards_left)]
+
+
 def _allocate_proportional_ints(weights: dict[str, int], total: int) -> dict[str, int]:
     """Largest-remainder integer allocation summing exactly to `total`."""
     if total <= 0 or not weights:
@@ -1325,6 +1336,8 @@ class GameRoom:
                 "reserve_left": len(self.state.stacks[g].reserve),
                 "max_cards": MAX_STACK_CARDS,
                 "demand_size": self.state.stacks[g].demand_size,
+                "demand_tier": demand_multiplier(self.state.stacks[g].demand_size),
+                "demand_label": demand_category(self.state.stacks[g].demand_size),
                 "multiplier": demand_multiplier(self.state.stacks[g].demand_size),
             }
             for g in GenreId

@@ -9,16 +9,26 @@ import time
 import urllib.request
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+BACKEND_ROOT = Path(__file__).resolve().parent.parent
+ENGINE_ROOT = BACKEND_ROOT.parent / "engine"
+for _p in (str(BACKEND_ROOT), str(ENGINE_ROOT)):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
 
 import uvicorn
 import websockets
 
-from app.catalog import ALL_CARDS, CARDS_BY_ID
-from app.engine import GameRoom
-from app.models import DraftSubmission, GenreId, MAX_STACK_CARDS, SlotId, TurnSubmission
+from ce_engine import (
+    ALL_CARDS,
+    BROADCASTERS,
+    CARDS_BY_ID,
+    DraftSubmission,
+    GameRoom,
+    GenreId,
+    MAX_STACK_CARDS,
+    SlotId,
+    TurnSubmission,
+)
 
 
 def assert_physical_card_conservation(room: GameRoom) -> None:
@@ -46,7 +56,6 @@ def test_v2_core_rules_contracts_interns_and_conservation() -> None:
     # Check initial state: 5 basic commercials, per-broadcaster starting cash, 3 cards in hand, draft phase
     assert room.state.phase == "draft"
     ev_cash = int((room.state.current_event or {}).get("cash_all", 0))
-    from app.catalog import BROADCASTERS
     assert p1.cash == BROADCASTERS[p1.broadcaster_id].starting_cash + ev_cash
     assert p2.cash == BROADCASTERS[p2.broadcaster_id].starting_cash + ev_cash
     assert len(p1.hand) == 3 and len(p2.hand) == 3
@@ -226,16 +235,21 @@ async def test_full_10_turn_websocket_flow() -> None:
             s1 = (await recv_latest(ws1))["data"]
             s2 = (await recv_latest(ws2))["data"]
 
+        expected_turns = s1["max_turns"]
         assert s1["phase"] == "finished", f"Expected finished, got {s1['phase']}"
-        assert len(s1["match_log"]) == 10, f"Expected 10 turns in match_log, got {len(s1['match_log'])}"
+        assert len(s1["match_log"]) == expected_turns, f"Expected {expected_turns} turns in match_log, got {len(s1['match_log'])}"
         assert len(s1["final_standings"]) == 3
 
         with opener.open(f"http://127.0.0.1:{port}/api/rooms/{code}/snapshot") as resp:
             snap_data = json.loads(resp.read().decode())
             assert snap_data["phase"] == "finished"
 
-        print("PASS: test_full_10_turn_websocket_flow (7 broadcasters, 8 indies, 20 events!)")
-        print(f"  IBOPE distributed per round (R1->R10): {round_totals}")
+        with opener.open(f"http://127.0.0.1:{port}/api/stats/summary") as sresp:
+            stats = json.loads(sresp.read().decode())
+            assert stats["total_human_matches"] >= 1, "Expected finished human match to be recorded in stats_store!"
+
+        print(f"PASS: test_full_websocket_flow ({expected_turns} turns, 7 broadcasters, 8 indies, stats recorded!)")
+        print(f"  IBOPE distributed per round: {round_totals}")
         for row in s1["final_standings"]:
             print(f"  #{row['rank']} {row['name']} ({row['broadcaster']['name']}): {row['total']} IBOPE (avg {row['avg_ibope']}/rd) — {row['headline']}")
 

@@ -30,7 +30,21 @@ const SLOT_TIMECODES = {
   madrugada: "00:00",
 };
 
+const DEMAND_TIERS = [
+  { tier: 1, range: "0–2", label: "Muito Baixa", color: "#94a3b8" },
+  { tier: 2, range: "3–5", label: "Baixa", color: "#fbbf24" },
+  { tier: 3, range: "6–8", label: "Normal", color: "#f3ece0" },
+  { tier: 4, range: "9–11", label: "Alta", color: "#4ade80" },
+  { tier: 5, range: "12", label: "Popular", color: "#fda4af" },
+];
+
+function getDemandTierInfo(st) {
+  const idx = Math.max(1, Math.min(5, Number(st?.demand_tier ?? st?.multiplier ?? 1))) - 1;
+  return DEMAND_TIERS[idx];
+}
+
 const state = {
+  mode: "online", // "online" (FastAPI WS/HTTP) | "solo" (100% client-side Python via Pyodide)
   roomCode: null,
   playerId: null,
   ws: null,
@@ -217,8 +231,7 @@ function updateServerUi(status, labelText) {
 async function checkServerAndLoadMeta() {
   const base = getApiBase();
   if (!base && !window.CEConfig.isLocalOrLanHost(window.location.hostname)) {
-    updateServerUi("offline", "Informe a URL da API do servidor para jogar");
-    $("#server-config-form")?.classList.remove("hidden");
+    updateServerUi("checking", "Modo Solo pronto • Configure um servidor para Online");
     return false;
   }
   updateServerUi("checking", `Conectando em ${base || window.location.origin}...`);
@@ -242,8 +255,7 @@ async function checkServerAndLoadMeta() {
     return true;
   } catch (e) {
     console.error(e);
-    updateServerUi("offline", `Servidor indisponível (${base || window.location.origin})`);
-    $("#server-config-form")?.classList.remove("hidden");
+    updateServerUi("offline", "Offline para Online • Modo Solo disponível");
     return false;
   }
 }
@@ -268,6 +280,34 @@ async function initHome() {
 
   await checkServerAndLoadMeta();
 }
+
+$("#btn-play-solo").addEventListener("click", async () => {
+  const btn = $("#btn-play-solo");
+  if (btn.disabled) return;
+  if (!window.CESoloEngine) {
+    return toast("Motor solo não carregado.");
+  }
+  btn.disabled = true;
+  const bootBar = $("#solo-boot-bar");
+  const bootText = $("#solo-boot-text");
+  if (!window.CESoloEngine.isReady()) {
+    bootBar?.classList.remove("hidden");
+  }
+  try {
+    const name = $("#input-name").value.trim() || "Emissora 1";
+    const data = await window.CESoloEngine.createSoloRoom(name, null, 2, (msg) => {
+      if (bootText) bootText.textContent = msg;
+    });
+    bootBar?.classList.add("hidden");
+    connectSoloRoom(data.room_code, data.player_id, data.state);
+  } catch (err) {
+    console.error("Solo engine init failed", err);
+    bootBar?.classList.add("hidden");
+    toast(err?.message || "Erro ao inicializar motor Python no navegador.");
+  } finally {
+    btn.disabled = false;
+  }
+});
 
 $("#btn-create-room").addEventListener("click", async () => {
   const btn = $("#btn-create-room");
@@ -408,6 +448,7 @@ function openRoomWebSocket() {
 }
 
 function connectRoom(code, playerId, initialState) {
+  state.mode = "online";
   state.roomCode = code;
   state.playerId = playerId;
   state.wsReconnectAttempts = 0;
@@ -416,6 +457,32 @@ function connectRoom(code, playerId, initialState) {
   state.lastDraftToastTurn = 0;
   state.game = initialState;
   openRoomWebSocket();
+  render();
+}
+
+function connectSoloRoom(code, playerId, initialState) {
+  if (state.wsReconnectTimer) {
+    clearTimeout(state.wsReconnectTimer);
+    state.wsReconnectTimer = null;
+  }
+  if (state.ws) {
+    const oldWs = state.ws;
+    oldWs.onopen = null;
+    oldWs.onmessage = null;
+    oldWs.onerror = null;
+    oldWs.onclose = null;
+    try {
+      oldWs.close();
+    } catch (_) {}
+    state.ws = null;
+  }
+  state.mode = "solo";
+  state.roomCode = code;
+  state.playerId = playerId;
+  state.lastEventTurnKey = null;
+  state.lastPhaseKey = null;
+  state.lastDraftToastTurn = 0;
+  state.game = initialState;
   render();
 }
 
@@ -445,6 +512,21 @@ async function sendCommandHttp(payload) {
 }
 
 function sendWS(payload) {
+  if (state.mode === "solo") {
+    window.CESoloEngine.dispatchCommand(payload)
+      .then((res) => {
+        if (!res?.ok) {
+          toast(res?.error || "Não foi possível executar essa ação.");
+          return;
+        }
+        if (res.state) applyIncomingState(res.state);
+      })
+      .catch((err) => {
+        console.error("Solo dispatch error", err);
+        toast("Erro no motor local Python.");
+      });
+    return;
+  }
   if (state.ws && state.ws.readyState === WebSocket.OPEN) {
     try {
       state.ws.send(JSON.stringify(payload));
@@ -463,6 +545,7 @@ function sendWS(payload) {
 
 document.addEventListener("visibilitychange", () => {
   if (
+    state.mode === "online" &&
     document.visibilityState === "visible" &&
     state.roomCode &&
     state.playerId &&
@@ -473,7 +556,12 @@ document.addEventListener("visibilitychange", () => {
 });
 
 window.addEventListener("online", () => {
-  if (state.roomCode && state.playerId && (!state.ws || state.ws.readyState === WebSocket.CLOSED)) {
+  if (
+    state.mode === "online" &&
+    state.roomCode &&
+    state.playerId &&
+    (!state.ws || state.ws.readyState === WebSocket.CLOSED)
+  ) {
     openRoomWebSocket();
   }
 });
@@ -542,8 +630,12 @@ function render() {
 
 // ---------------- Lobby (7 Broadcasters, Mobile Swipe Carousel / Desktop Grid) ----------------
 function renderLobby(g) {
+  const isSolo = state.mode === "solo";
+  $("#lobby-mode-label").textContent = isSolo ? "MODO" : "MESA";
   $("#lobby-code").textContent = g.room_code;
   $("#lobby-count").textContent = g.players.length;
+  $("#btn-copy-link")?.classList.toggle("hidden", isSolo);
+  $("#lobby-solo-badge")?.classList.toggle("hidden", !isSolo);
   const me = g.me;
 
   const grid = $("#broadcaster-grid");
@@ -695,27 +787,27 @@ function renderGame(g) {
     rivalsRow.appendChild(btn);
   });
 
-  // 2. CENTER TABLE: 5 Demand Stacks (Bar Gauges + Audience Multiplier ×1..×5 — directly clickable to draft!)
+  // 2. CENTER TABLE: 5 Demand Stacks (Bar Gauges + Demand Category — directly clickable to draft!)
   const isDraftPhase = g.phase === "draft" && !me.draft_locked;
   $("#zone-market").classList.toggle("draft-active", isDraftPhase);
   $("#market-hint").textContent = isDraftPhase
     ? "TOQUE NUMA PILHA PARA CONTRATAR GRÁTIS"
-    : "TOQUE NA PILHA PARA VER MULTIPLICADOR";
+    : "TOQUE NA PILHA PARA VER DEMANDA";
 
   const dGrid = $("#demand-stacks");
   dGrid.innerHTML = "";
   Object.values(g.stacks).forEach((st) => {
     const gen = st.meta;
-    const mult = st.multiplier ?? 1;
+    const tierInfo = getDemandTierInfo(st);
     const btn = document.createElement("button");
     btn.className = `deck-stack-3d ${st.cards_left <= 3 ? "stack-low" : ""}`;
     btn.style.setProperty("--deck-color", gen.color);
-    btn.title = `${gen.name} — Multiplicador ${mult}x (${st.cards_left} cartas)`;
+    btn.title = `${gen.name} — Demanda ${tierInfo.label} (${st.cards_left} cartas)`;
     btn.innerHTML = `
       <span style="color:${gen.color}">${svgIcon(gen.icon, "ic")}</span>
       <span class="deck-genre-label">${gen.short}</span>
       ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color)}
-      <span class="deck-mult-row">${svgIcon("ibope", "ic-xs")}×${mult}${st.cards_left === 0 ? " • Est." : ""}</span>
+      <span class="deck-mult-row" style="color:${tierInfo.color}">${tierInfo.label}${st.cards_left === 0 ? " • Est." : ""}</span>
     `;
     btn.onclick = () => {
       if (isDraftPhase) {
@@ -1034,20 +1126,11 @@ function openIndieInfoModal(ind, contractLeft, sl) {
 // ---------------- Component Spotlights ----------------
 function openDeckSpotlight(st, g) {
   const gen = st.meta;
-  const mult = st.multiplier ?? 1;
-  const tiers = [
-    { range: "0–2", m: 1 },
-    { range: "3–5", m: 2 },
-    { range: "6–8", m: 3 },
-    { range: "9–11", m: 4 },
-    { range: "12", m: 5 },
-  ];
-  const tiersHtml = tiers
-    .map(
-      (t) =>
-        `<div class="mult-tier-pill ${t.m === mult ? "active" : ""}"><span>${t.range}</span><strong>×${t.m}</strong></div>`
-    )
-    .join("");
+  const tierInfo = getDemandTierInfo(st);
+  const tiersHtml = DEMAND_TIERS.map(
+    (t) =>
+      `<div class="mult-tier-pill ${t.tier === tierInfo.tier ? "active" : ""}"><span>${t.range}</span><strong style="color:${t.color}">${t.label}</strong></div>`
+  ).join("");
 
   $("#info-modal-body").innerHTML = `
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
@@ -1056,15 +1139,15 @@ function openDeckSpotlight(st, g) {
         <div class="section-kicker" style="margin:0 0 2px">PILHA DE DEMANDA & CONTRATAÇÃO</div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
           <h2 style="font-family:var(--font-display);margin:0;font-size:1.6rem">${gen.name.toUpperCase()}</h2>
-          <span class="token-pill token-ibope" style="font-size:0.95rem">${svgIcon("ibope", "ic-sm")}×${mult}</span>
+          <span class="token-pill token-ibope" style="font-size:0.82rem;color:${tierInfo.color}">${svgIcon("ibope", "ic-sm")}${tierInfo.label.toUpperCase()}</span>
         </div>
         ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color)}
       </div>
     </div>
     <div class="mech-box">
-      <div class="mech-box-label">${svgIcon("ibope", "ic-xs")} Multiplicador de Audiência por Nível da Pilha</div>
+      <div class="mech-box-label">${svgIcon("ibope", "ic-xs")} Nível de Demanda da Audiência</div>
       <div class="mult-tier-strip">${tiersHtml}</div>
-      <div class="mech-line" style="margin-top:8px">${svgIcon("ibope", "ic-sm")}<span>Neste nível, cada atração de <strong>${gen.name}</strong> multiplica sua audiência base por ${ibopeValHtml(`×${mult}`)}.</span></div>
+      <div class="mech-line" style="margin-top:8px">${svgIcon("ibope", "ic-sm")}<span>A demanda atual por <strong>${gen.name}</strong> está <strong style="color:${tierInfo.color}">${tierInfo.label}</strong>, influenciando diretamente o IBOPE das atrações deste gênero.</span></div>
       <div class="mech-line">${svgIcon("draw", "ic-sm")}<span><strong>${st.cards_left}</strong> cartas disponíveis nesta pilha (reserva: <strong>${st.reserve_left ?? 0}</strong>).</span></div>
       <div class="mech-line">${svgIcon("users", "ic-sm")}<span>Se a pilha secar (0), quem contratar daqui recebe um <strong>Estagiário / Influencer</strong> sem mexer na pilha.</span></div>
     </div>

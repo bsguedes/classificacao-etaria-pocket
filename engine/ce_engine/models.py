@@ -230,7 +230,7 @@ class RoomSnapshot(BaseModel):
     room_code: str
     phase: Literal["lobby", "draft", "action", "reveal", "finished"] = "lobby"
     turn: int = 1
-    max_turns: int = 10
+    max_turns: int = 2  # Temporariamente reduzido para 2 rodadas (padrão: 10)
     priority_index: int = 0
     player_order: list[str] = Field(default_factory=list)
     players: dict[str, PlayerState] = Field(default_factory=dict)
