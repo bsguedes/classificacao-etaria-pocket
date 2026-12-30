@@ -1239,11 +1239,52 @@ function renderInspector() {
   });
 }
 
+function demandCategoryFromCount(n) {
+  const v = Number(n) || 0;
+  if (v <= 2) return { label: "Muito Baixa", color: "#94a3b8" };
+  if (v <= 5) return { label: "Baixa", color: "#fbbf24" };
+  if (v <= 8) return { label: "Normal", color: "#f3ece0" };
+  if (v <= 11) return { label: "Alta", color: "#4ade80" };
+  return { label: "Popular", color: "#fda4af" };
+}
+
 function renderSettingsTab() {
   if (!admin.settings) return;
   $("#cfg-max-turns").value = admin.settings.max_turns;
   $("#cfg-first-event-turn").value = admin.settings.first_event_turn ?? 1;
   $("#broadcasters-count-label").textContent = String(admin.broadcasters.length);
+
+  const demWrap = $("#cfg-initial-demand-grid");
+  if (demWrap) {
+    demWrap.innerHTML = "";
+    admin.settings.initial_demand = admin.settings.initial_demand || {};
+    Object.values(admin.genres).forEach((g) => {
+      const curVal = admin.settings.initial_demand[g.id] ?? 10;
+      const cat = demandCategoryFromCount(curVal);
+      const cell = document.createElement("div");
+      cell.className = "b-edit-block";
+      cell.style.borderLeft = `3px solid ${g.color}`;
+      cell.innerHTML = `
+        <div class="field" style="margin-bottom:0">
+          <label style="color:${g.color}">${g.name}</label>
+          <input type="number" min="0" max="12" value="${curVal}" data-init-dem="${g.id}" style="text-align:center;font-family:var(--font-mono);font-weight:800" />
+        </div>
+        <div class="muted" data-init-dem-cat="${g.id}" style="text-align:center;font-family:var(--font-mono);font-size:0.68rem;color:${cat.color}">${cat.label.toUpperCase()}</div>
+      `;
+      cell.querySelector("input").addEventListener("input", (ev) => {
+        const v = Math.max(0, Math.min(12, parseInt(ev.target.value, 10) || 0));
+        admin.settings.initial_demand[g.id] = v;
+        const c = demandCategoryFromCount(v);
+        const catEl = cell.querySelector(`[data-init-dem-cat="${g.id}"]`);
+        if (catEl) {
+          catEl.textContent = c.label.toUpperCase();
+          catEl.style.color = c.color;
+        }
+        updateDirtyUi();
+      });
+      demWrap.appendChild(cell);
+    });
+  }
 
   const bWrap = $("#broadcasters-list");
   bWrap.innerHTML = "";
@@ -1468,6 +1509,17 @@ $("#cfg-first-event-turn").addEventListener("input", (ev) => {
   $(`#btn-ev-turn-${r}`)?.addEventListener("click", () => {
     admin.settings.first_event_turn = r;
     $("#cfg-first-event-turn").value = r;
+    updateDirtyUi();
+  });
+});
+
+[6, 10].forEach((val) => {
+  $(`#btn-dem-all-${val}`)?.addEventListener("click", () => {
+    admin.settings.initial_demand = admin.settings.initial_demand || {};
+    Object.keys(admin.genres).forEach((gid) => {
+      admin.settings.initial_demand[gid] = val;
+    });
+    renderSettingsTab();
     updateDirtyUi();
   });
 });

@@ -13,6 +13,7 @@ from .catalog import (
     BROADCASTERS,
     CARDS_BY_ID,
     DEFAULT_FIRST_EVENT_TURN,
+    DEFAULT_INITIAL_DEMAND,
     DEFAULT_MAX_TURNS,
     GENRE_META,
     INDEPENDENT_SHOWS,
@@ -177,8 +178,9 @@ class GameRoom:
             by_g[c.genre].append(c.id)
         for g, cids in by_g.items():
             random.shuffle(cids)
-            self.state.stacks[g].cards = cids[:INITIAL_STACK_CARDS]
-            self.state.stacks[g].reserve = cids[INITIAL_STACK_CARDS:]
+            init_n = max(0, min(MAX_STACK_CARDS, len(cids), int(DEFAULT_INITIAL_DEMAND.get(g, INITIAL_STACK_CARDS))))
+            self.state.stacks[g].cards = cids[:init_n]
+            self.state.stacks[g].reserve = cids[init_n:]
 
     def _draw_from_stack(self, genre: GenreId) -> int | None:
         """Draw 1 physical card directly from a Demand Stack (reduces its demand by 1)."""

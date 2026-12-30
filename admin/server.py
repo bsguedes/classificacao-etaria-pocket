@@ -148,11 +148,18 @@ async def get_admin_state() -> dict[str, Any]:
                     d[k] = int(i_overrides[iid][k])
         indies_out.append(d)
 
+    raw_init_dem = settings.get("initial_demand") or {}
+    initial_demand = {
+        g.value: max(0, min(12, int(raw_init_dem.get(g.value, 10))))
+        for g in GenreId
+    }
+
     return {
         "cards": cards,
         "settings": {
             "max_turns": int(settings.get("max_turns", 10)),
             "first_event_turn": int(settings.get("first_event_turn", 1)),
+            "initial_demand": initial_demand,
             "independent_shows": {
                 ind["id"]: {
                     "contract_turns": ind["contract_turns"],
@@ -229,6 +236,11 @@ async def save_admin_state(req: AdminSaveRequest) -> dict[str, Any]:
     # Validate & sanitize settings
     max_turns = max(1, min(20, int(req.settings.get("max_turns", 10))))
     first_event_turn = max(1, min(20, int(req.settings.get("first_event_turn", 1))))
+    raw_dem = req.settings.get("initial_demand") or {}
+    clean_initial_demand = {
+        g.value: max(0, min(12, int(raw_dem.get(g.value, 10))))
+        for g in GenreId
+    }
 
     clean_i: dict[str, dict[str, int]] = {}
     for iid in INDEPENDENT_SHOWS:
@@ -243,6 +255,7 @@ async def save_admin_state(req: AdminSaveRequest) -> dict[str, Any]:
     clean_settings = {
         "max_turns": max_turns,
         "first_event_turn": first_event_turn,
+        "initial_demand": clean_initial_demand,
         "independent_shows": clean_i,
     }
 

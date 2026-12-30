@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .models import AgeRating, BroadcasterSpec, Card, GenreId, IndependentShow
+from .models import AgeRating, BroadcasterSpec, Card, GenreId, INITIAL_STACK_CARDS, IndependentShow, MAX_STACK_CARDS
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 
@@ -400,8 +400,8 @@ def load_game_settings() -> dict[str, Any]:
     return json.loads(cfg_path.read_text(encoding="utf-8"))
 
 
-def apply_game_settings(settings: dict[str, Any] | None = None) -> tuple[int, int]:
-    """Apply saved game_settings.json overrides to INDEPENDENT_SHOWS, max_turns & first_event_turn."""
+def apply_game_settings(settings: dict[str, Any] | None = None) -> tuple[int, int, dict[GenreId, int]]:
+    """Apply saved game_settings.json overrides to INDEPENDENT_SHOWS, max_turns, first_event_turn & initial_demand."""
     cfg = settings if settings is not None else load_game_settings()
     for bid, b_ov in (cfg.get("broadcasters") or {}).items():
         if bid in BROADCASTERS and isinstance(b_ov, dict) and "starting_cash" in b_ov:
@@ -416,10 +416,15 @@ def apply_game_settings(settings: dict[str, Any] | None = None) -> tuple[int, in
                 INDEPENDENT_SHOWS[iid].per_turn_cash = max(0, int(i_ov["per_turn_cash"]))
     max_turns = max(1, min(20, int(cfg.get("max_turns", 10))))
     first_event_turn = max(1, min(20, int(cfg.get("first_event_turn", 1))))
-    return max_turns, first_event_turn
+    raw_dem = cfg.get("initial_demand") or {}
+    initial_demand: dict[GenreId, int] = {
+        g: max(0, min(MAX_STACK_CARDS, int(raw_dem.get(g.value, INITIAL_STACK_CARDS))))
+        for g in GenreId
+    }
+    return max_turns, first_event_turn, initial_demand
 
 
-DEFAULT_MAX_TURNS, DEFAULT_FIRST_EVENT_TURN = apply_game_settings()
+DEFAULT_MAX_TURNS, DEFAULT_FIRST_EVENT_TURN, DEFAULT_INITIAL_DEMAND = apply_game_settings()
 ALL_CARDS: list[Card] = load_catalog()
 CARDS_BY_ID: dict[int, Card] = {c.id: c for c in ALL_CARDS}
 for _icard in INTERN_CARDS.values():

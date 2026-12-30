@@ -139,7 +139,7 @@
             </div>
           </div>
 
-          <div class="setting-row">
+          <div class="setting-row" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line-soft)">
             <div>
               <label for="cfg-first-event-turn">PRIMEIRO ROUND COM EVENTO (first_event_turn)</label>
               <div class="muted">Rodadas anteriores a esta acontecem sem revelar evento (padrão: 1).</div>
@@ -150,6 +150,20 @@
               <button class="btn btn-xs btn-outline" id="btn-ev-turn-3" type="button">R3</button>
               <input id="cfg-first-event-turn" type="number" min="1" max="20" value="1" style="width:76px;text-align:center" />
             </div>
+          </div>
+
+          <div class="setting-row" style="align-items:flex-start;flex-direction:column;gap:10px">
+            <div style="display:flex;align-items:center;justify-content:space-between;width:100%;flex-wrap:wrap;gap:8px">
+              <div>
+                <label>DEMANDA INICIAL POR TIPO DE ATRAÇÃO (0–12 CARTAS NA PILHA)</label>
+                <div class="muted">Define com quantas cartas cada pilha de gênero começa na mesa (restante fica na reserva).</div>
+              </div>
+              <div class="stepper-group">
+                <button class="btn btn-xs btn-outline" id="btn-dem-all-6" type="button">TODAS = 6 (NORMAL)</button>
+                <button class="btn btn-xs btn-outline" id="btn-dem-all-10" type="button">TODAS = 10 (ALTA)</button>
+              </div>
+            </div>
+            <div id="cfg-initial-demand-grid" class="ev-delta-grid" style="width:100%"></div>
           </div>
         </div>
 
