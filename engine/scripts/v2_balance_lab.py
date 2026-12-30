@@ -20,6 +20,7 @@ if str(ENGINE_ROOT) not in sys.path:
 
 from ce_engine import (
     ALL_CARDS,
+    BOT_PROFILES,
     BROADCASTERS,
     CARDS_BY_ID,
     DraftSubmission,
@@ -57,10 +58,30 @@ class BotGenome:
     rent_normal_mult: float = 0.65
     keep_late_bonus: float = 3.0
     trump_min_turn: int = 5
+    noise: float = 0.6
+    profile_id: str = "equilibrado"
+    profile_name: str = "Estrategista Equilibrado"
+
+    @classmethod
+    def from_profile(cls, prof: dict[str, Any]) -> BotGenome:
+        p = prof.get("params") or {}
+        base = cls()
+        kw: dict[str, Any] = {
+            "profile_id": str(prof.get("id", "custom")),
+            "profile_name": str(prof.get("name", prof.get("id", "Custom"))),
+        }
+        for field_name in asdict(base):
+            if field_name in ("profile_id", "profile_name"):
+                continue
+            if field_name in p:
+                kw[field_name] = int(p[field_name]) if field_name == "trump_min_turn" else float(p[field_name])
+        return cls(**kw)
 
     def mutate(self, rng: random.Random, rate: float = 0.35) -> BotGenome:
         d = asdict(self)
         for k, v in d.items():
+            if k in ("profile_id", "profile_name"):
+                continue
             if rng.random() < rate:
                 if k == "trump_min_turn":
                     d[k] = max(2, min(9, int(v) + rng.choice([-2, -1, 1, 2])))
@@ -324,6 +345,8 @@ def play_single_match(
             {
                 "pid": pid,
                 "bid": results_by_pid[pid]["broadcaster"]["id"],
+                "profile_id": gmap[pid].profile_id,
+                "profile_name": gmap[pid].profile_name,
                 "total": results_by_pid[pid]["total"],
                 "rank": results_by_pid[pid]["rank"],
                 "cash": results_by_pid[pid]["cash"],
@@ -386,7 +409,11 @@ def evolve_strong_genomes(n_gens: int = 4, pop_size: int = 12, games_per_eval: i
 
 def run_benchmark(n_games: int = 2100, workers: int | None = None, evolve: bool = True) -> dict[str, Any]:
     t0 = time.time()
-    genomes = evolve_strong_genomes() if evolve else [BotGenome()]
+    if evolve:
+        genomes = evolve_strong_genomes()
+    else:
+        sim_profs = [bp for bp in BOT_PROFILES if bp.get("use_in_sim", True)] or BOT_PROFILES
+        genomes = [BotGenome.from_profile(bp) for bp in sim_profs] if sim_profs else [BotGenome()]
     genome_dicts = [asdict(g) for g in genomes]
 
     all_bids = list(BROADCASTERS.keys())
@@ -425,6 +452,7 @@ def run_benchmark(n_games: int = 2100, workers: int | None = None, evolve: bool 
     indie_stats: dict[str, dict[str, float]] = {
         iid: {"picks": 0, "wins": 0.0, "exp_wins": 0.0} for iid in INDEPENDENT_SHOWS
     }
+    prof_stats: dict[str, dict[str, Any]] = {}
     curve_sum = [0.0] * 10
     act_totals = collections.Counter()
     interns_total = 0
@@ -444,6 +472,22 @@ def run_benchmark(n_games: int = 2100, workers: int | None = None, evolve: bool 
             bs["exp_wins"] += exp_w
             bs["ibope"] += pl["total"]
             bs["cash"] += pl["cash"]
+
+            pr_id = pl.get("profile_id", "default")
+            if pr_id not in prof_stats:
+                prof_stats[pr_id] = {
+                    "id": pr_id,
+                    "name": pl.get("profile_name", pr_id),
+                    "games": 0,
+                    "wins": 0.0,
+                    "exp_wins": 0.0,
+                    "ibope": 0.0,
+                }
+            ps = prof_stats[pr_id]
+            ps["games"] += 1
+            ps["wins"] += 1.0 if pl["won"] else 0.0
+            ps["exp_wins"] += exp_w
+            ps["ibope"] += pl["total"]
 
             for cid in pl["played_cards"]:
                 if cid in card_stats:
@@ -544,12 +588,31 @@ def run_benchmark(n_games: int = 2100, workers: int | None = None, evolve: bool 
         )
     indie_summary.sort(key=lambda x: x["wr_delta"], reverse=True)
 
+    prof_summary = []
+    for ps in prof_stats.values():
+        g = max(1, ps["games"])
+        wr = 100.0 * ps["wins"] / g
+        exp_wr = 100.0 * ps["exp_wins"] / g
+        prof_summary.append(
+            {
+                "id": ps["id"],
+                "name": ps["name"],
+                "games": int(ps["games"]),
+                "win_rate": round(wr, 2),
+                "wr_delta": round(wr - exp_wr, 2),
+                "parity_idx": round(100.0 * ps["wins"] / max(1e-6, ps["exp_wins"]), 1),
+                "avg_ibope": round(ps["ibope"] / g, 1),
+            }
+        )
+    prof_summary.sort(key=lambda x: x["parity_idx"], reverse=True)
+
     spread_delta = round(b_summary[0]["wr_delta"] - b_summary[-1]["wr_delta"], 2)
     return {
         "n_games": n_games,
         "elapsed_s": round(time.time() - t0, 1),
         "broadcaster_spread_pp": spread_delta,
         "broadcasters": b_summary,
+        "bot_profiles": prof_summary,
         "abilities": ab_summary,
         "top_cards": card_summary[:12],
         "bottom_cards": list(reversed(card_summary[-12:])),

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <rect width="120" height="120" fill="#ffffff"/>
+  <polygon points="10,20 110,20 100,48 10,48" fill="#16a34a"/>
+  <polygon points="10,52 100,52 90,78 10,78" fill="#eab308"/>
+  <polygon points="10,82 90,82 82,104 10,104" fill="#1d4ed8"/>
+  <text x="58" y="40" font-family="Arial Black, sans-serif" font-size="18" font-weight="900" fill="#ffffff" text-anchor="middle">TV</text>
+  <text x="54" y="71" font-family="Arial Black, sans-serif" font-size="17" font-weight="900" fill="#0f172a" text-anchor="middle">BRASIL</text>
+</svg>

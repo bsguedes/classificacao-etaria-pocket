@@ -26,6 +26,9 @@ FRONTEND_DIR = REPO_ROOT / "frontend"
 CARDS_PATH = ENGINE_DIR / "data" / "cards.json"
 SETTINGS_PATH = ENGINE_DIR / "data" / "game_settings.json"
 ABILITIES_PATH = ENGINE_DIR / "data" / "abilities.json"
+BROADCASTERS_PATH = ENGINE_DIR / "data" / "broadcasters.json"
+EVENTS_PATH = ENGINE_DIR / "data" / "events.json"
+BOTS_PATH = ENGINE_DIR / "data" / "bots.json"
 
 if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
@@ -74,6 +77,9 @@ class AdminSaveRequest(BaseModel):
     cards: list[AdminCardPayload]
     settings: dict[str, Any]
     abilities: list[dict[str, Any]] | None = None
+    broadcasters: list[dict[str, Any]] | None = None
+    events: list[dict[str, Any]] | None = None
+    bot_profiles: list[dict[str, Any]] | None = None
 
 
 def _normalize_card_for_ui(raw: dict[str, Any]) -> dict[str, Any]:
@@ -128,14 +134,9 @@ async def get_admin_state() -> dict[str, Any]:
     cards = [_normalize_card_for_ui(c) for c in raw_cards]
     settings = load_game_settings()
     abilities = json.loads(ABILITIES_PATH.read_text(encoding="utf-8")) if ABILITIES_PATH.is_file() else ABILITY_METADATA
-
-    broadcasters_out = []
-    b_overrides = settings.get("broadcasters") or {}
-    for bid, spec in BROADCASTERS.items():
-        d = spec.model_dump()
-        if bid in b_overrides and "starting_cash" in b_overrides[bid]:
-            d["starting_cash"] = int(b_overrides[bid]["starting_cash"])
-        broadcasters_out.append(d)
+    broadcasters_out = json.loads(BROADCASTERS_PATH.read_text(encoding="utf-8")) if BROADCASTERS_PATH.is_file() else [b.model_dump() for b in BROADCASTERS.values()]
+    events_out = json.loads(EVENTS_PATH.read_text(encoding="utf-8")) if EVENTS_PATH.is_file() else []
+    bots_raw = json.loads(BOTS_PATH.read_text(encoding="utf-8")) if BOTS_PATH.is_file() else {"param_defs": [], "profiles": []}
 
     indies_out = []
     i_overrides = settings.get("independent_shows") or {}
@@ -151,7 +152,7 @@ async def get_admin_state() -> dict[str, Any]:
         "cards": cards,
         "settings": {
             "max_turns": int(settings.get("max_turns", 10)),
-            "broadcasters": {b["id"]: {"starting_cash": b["starting_cash"]} for b in broadcasters_out},
+            "first_event_turn": int(settings.get("first_event_turn", 1)),
             "independent_shows": {
                 ind["id"]: {
                     "contract_turns": ind["contract_turns"],
@@ -164,11 +165,17 @@ async def get_admin_state() -> dict[str, Any]:
         "broadcasters": broadcasters_out,
         "independent_shows": indies_out,
         "abilities": abilities,
+        "events": events_out,
+        "bot_param_defs": bots_raw.get("param_defs", []),
+        "bot_profiles": bots_raw.get("profiles", []),
         "genres": {g.value: m for g, m in GENRE_META.items()},
         "paths": {
             "cards_json": str(CARDS_PATH),
             "settings_json": str(SETTINGS_PATH),
             "abilities_json": str(ABILITIES_PATH),
+            "broadcasters_json": str(BROADCASTERS_PATH),
+            "events_json": str(EVENTS_PATH),
+            "bots_json": str(BOTS_PATH),
         },
     }
 
@@ -221,10 +228,7 @@ async def save_admin_state(req: AdminSaveRequest) -> dict[str, Any]:
 
     # Validate & sanitize settings
     max_turns = max(1, min(20, int(req.settings.get("max_turns", 10))))
-    clean_b: dict[str, dict[str, int]] = {}
-    for bid in BROADCASTERS:
-        b_in = (req.settings.get("broadcasters") or {}).get(bid) or {}
-        clean_b[bid] = {"starting_cash": max(0, min(20, int(b_in.get("starting_cash", BROADCASTERS[bid].starting_cash))))}
+    first_event_turn = max(1, min(20, int(req.settings.get("first_event_turn", 1))))
 
     clean_i: dict[str, dict[str, int]] = {}
     for iid in INDEPENDENT_SHOWS:
@@ -238,7 +242,7 @@ async def save_admin_state(req: AdminSaveRequest) -> dict[str, Any]:
 
     clean_settings = {
         "max_turns": max_turns,
-        "broadcasters": clean_b,
+        "first_event_turn": first_event_turn,
         "independent_shows": clean_i,
     }
 
@@ -269,6 +273,136 @@ async def save_admin_state(req: AdminSaveRequest) -> dict[str, Any]:
         _atomic_write_json(ABILITIES_PATH, clean_abilities)
         abilities_saved = len(clean_abilities)
 
+    broadcasters_saved = 0
+    if req.broadcasters is not None and BROADCASTERS_PATH.is_file():
+        existing_b = json.loads(BROADCASTERS_PATH.read_text(encoding="utf-8"))
+        existing_b_map = {b["id"]: b for b in existing_b}
+        inc_b_map = {str(b.get("id", "")): b for b in req.broadcasters if isinstance(b, dict)}
+        clean_broadcasters: list[dict[str, Any]] = []
+        for bid, orig in existing_b_map.items():
+            inc = inc_b_map.get(bid, orig)
+            upd = dict(orig)
+            upd["name"] = str(inc.get("name", orig["name"])).strip() or orig["name"]
+            upd["champion"] = str(inc.get("champion", orig["champion"])).strip() or orig["champion"]
+            upd["starting_cash"] = max(0, min(20, int(inc.get("starting_cash", orig.get("starting_cash", 5)))))
+            upd["passive_title"] = str(inc.get("passive_title", orig["passive_title"])).strip() or orig["passive_title"]
+            upd["passive_desc"] = str(inc.get("passive_desc", orig["passive_desc"])).strip() or orig["passive_desc"]
+            upd["trump_name"] = str(inc.get("trump_name", orig["trump_name"])).strip() or orig["trump_name"]
+            upd["trump_desc"] = str(inc.get("trump_desc", orig["trump_desc"])).strip() or orig["trump_desc"]
+            inc_vals = inc.get("values") or {}
+            clean_vals = {}
+            for vdef in orig.get("value_defs") or []:
+                vk = vdef["key"]
+                vmin = int(vdef.get("min", 0))
+                vmax = int(vdef.get("max", 100))
+                raw_v = inc_vals.get(vk, (orig.get("values") or {}).get(vk, vmin))
+                clean_vals[vk] = max(vmin, min(vmax, int(raw_v)))
+            upd["values"] = clean_vals
+            clean_broadcasters.append(upd)
+        _atomic_write_json(BROADCASTERS_PATH, clean_broadcasters)
+        broadcasters_saved = len(clean_broadcasters)
+
+    events_saved = 0
+    if req.events is not None and EVENTS_PATH.is_file():
+        clean_events: list[dict[str, Any]] = []
+        seen_eids: set[str] = set()
+        valid_genres = {g.value for g in GenreId}
+        valid_slots = {"manha", "tarde", "noite", "horario_nobre", "madrugada"}
+        for ev in req.events:
+            if not isinstance(ev, dict):
+                continue
+            eid = str(ev.get("id", "")).strip()
+            if not eid or eid in seen_eids:
+                continue
+            seen_eids.add(eid)
+            cleaned: dict[str, Any] = {
+                "id": eid,
+                "title": str(ev.get("title", eid)).strip() or eid,
+                "desc": str(ev.get("desc", "")).strip(),
+                "icon": str(ev.get("icon", "event_plantao")),
+                "accent": str(ev.get("accent", "#d4a853")),
+                "badges": ev.get("badges") if isinstance(ev.get("badges"), list) else [],
+                "sfx": str(ev.get("sfx", "plantao")),
+                "min_turn": max(1, min(20, int(ev.get("min_turn", 1)))),
+                "enabled": bool(ev.get("enabled", True)),
+                "stack_deltas": {
+                    g: max(-6, min(6, int(v)))
+                    for g, v in (ev.get("stack_deltas") or {}).items()
+                    if g in valid_genres and int(v) != 0
+                },
+            }
+            for int_key in (
+                "cash_all",
+                "discount_all",
+                "extra_commercial_cash",
+                "extra_indie_cash",
+                "adult_power_bonus",
+                "livre_power_bonus",
+                "livre_bonus_cash",
+                "slot_winner_bonus",
+            ):
+                if ev.get(int_key) not in (None, "", 0, "0"):
+                    cleaned[int_key] = int(ev[int_key])
+            for bool_key in ("ignore_age", "no_fatigue", "double_combos", "prime_jornalismo_double"):
+                if ev.get(bool_key):
+                    cleaned[bool_key] = True
+            if ev.get("discount_genre") in valid_genres:
+                cleaned["discount_genre"] = ev["discount_genre"]
+            if ev.get("discard_rule") in ("over_2", "non_last", "hoarders_4"):
+                cleaned["discard_rule"] = ev["discard_rule"]
+            if ev.get("cap_multiplier") not in (None, "", 1, 1.0, "1", "1.0"):
+                cleaned["cap_multiplier"] = max(0.2, min(2.0, float(ev["cap_multiplier"])))
+            if isinstance(ev.get("slot_caps"), dict):
+                sc = {s: max(5, min(60, int(v))) for s, v in ev["slot_caps"].items() if s in valid_slots and v not in (None, "", 0)}
+                if sc:
+                    cleaned["slot_caps"] = sc
+            if isinstance(ev.get("boost_genre_flat"), dict):
+                bg = {g: int(v) for g, v in ev["boost_genre_flat"].items() if g in valid_genres and int(v) != 0}
+                if bg:
+                    cleaned["boost_genre_flat"] = bg
+            clean_events.append(cleaned)
+        if clean_events:
+            _atomic_write_json(EVENTS_PATH, clean_events)
+            events_saved = len(clean_events)
+
+    bots_saved = 0
+    if req.bot_profiles is not None and BOTS_PATH.is_file():
+        existing_bots = json.loads(BOTS_PATH.read_text(encoding="utf-8"))
+        param_defs = existing_bots.get("param_defs", [])
+        clean_profiles: list[dict[str, Any]] = []
+        seen_bids: set[str] = set()
+        for prof in req.bot_profiles:
+            if not isinstance(prof, dict):
+                continue
+            pid = str(prof.get("id", "")).strip()
+            if not pid or pid in seen_bids:
+                continue
+            seen_bids.add(pid)
+            in_params = prof.get("params") or {}
+            clean_params: dict[str, int | float] = {}
+            for pdef in param_defs:
+                pk = pdef["key"]
+                pmin = float(pdef.get("min", 0.0))
+                pmax = float(pdef.get("max", 20.0))
+                raw_v = in_params.get(pk, pmin)
+                if pdef.get("is_int"):
+                    clean_params[pk] = max(int(pmin), min(int(pmax), int(round(float(raw_v)))))
+                else:
+                    clean_params[pk] = round(max(pmin, min(pmax, float(raw_v))), 3)
+            clean_profiles.append(
+                {
+                    "id": pid,
+                    "name": str(prof.get("name", pid)).strip() or pid,
+                    "desc": str(prof.get("desc", "")).strip(),
+                    "use_in_game": bool(prof.get("use_in_game", True)),
+                    "use_in_sim": bool(prof.get("use_in_sim", True)),
+                    "params": clean_params,
+                }
+            )
+        if clean_profiles:
+            _atomic_write_json(BOTS_PATH, {"param_defs": param_defs, "profiles": clean_profiles})
+            bots_saved = len(clean_profiles)
+
     # Auto-sync Solo Pyodide bundle & MANUAL.md!
     bundle_res = _run_py("engine/scripts/bundle_for_web.py")
     manual_res = _run_py("engine/scripts/generate_manual.py")
@@ -277,10 +411,13 @@ async def save_admin_state(req: AdminSaveRequest) -> dict[str, Any]:
         "ok": bundle_res["ok"] and manual_res["ok"],
         "cards_saved": len(serialized_cards),
         "abilities_saved": abilities_saved,
+        "broadcasters_saved": broadcasters_saved,
+        "events_saved": events_saved,
+        "bots_saved": bots_saved,
         "genre_counts": genre_counts,
         "bundle_sync": bundle_res,
         "manual_sync": manual_res,
-        "note": "Salvo em engine/data/ (cards.json, abilities.json e game_settings.json). Reinicie o servidor backend (porta 8000) se estiver jogando Multiplayer; no Modo Solo basta recarregar a página!",
+        "note": "Salvo em engine/data/ e sincronizado com MANUAL.md e engine-bundle.json!",
     }
 
 

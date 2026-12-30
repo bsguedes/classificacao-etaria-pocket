@@ -335,8 +335,8 @@ function cardFluffText(card) {
   return `Clássico da TV brasileira (${card.label}${card.year ? `, ${card.year}` : ""}).`;
 }
 
-// Visual icon summaries for all 7 Broadcasters (100% pure integers, NO "força", green cash!)
-function broadcasterVisualSummary(bId) {
+// Visual icon summaries for all 10 Broadcasters (100% pure integers, NO "força", green cash!)
+function broadcasterVisualSummary(bId, bSpec = null) {
   const map = {
     globo: {
       passiveHtml: `${sym("slot_nobre", "sym-brass")} ganha ${ibopeValHtml("+7")} toda rodada.`,
@@ -373,8 +373,28 @@ function broadcasterVisualSummary(bId) {
       trumpHtml: `Rouba ${ibopeValHtml("12")} de cada rival no horário da sua maior Classificação Etária e ganha ${cashValHtml("+3")}.`,
       trumpChip: `${svgIcon("trump", "ic-sm")}${svgIcon("steal", "ic-xs")}<span>+12</span>`,
     },
+    manchete: {
+      passiveHtml: `${sym("genre_dramaturgia")}/${sym("genre_infantil")} em ${sym("slot_tarde", "sym-brass")}/${sym("slot_noite", "sym-brass")} ganham ${ibopeValHtml("+4")}; baixar ${sym("genre_dramaturgia")} repõe <strong>+1</strong> carta.`,
+      trumpHtml: `Dá ${ibopeValHtml("+14")} à melhor atração de ${sym("genre_dramaturgia")}/${sym("genre_infantil")} e repõe <strong>+2</strong> em ambas as pilhas.`,
+      trumpChip: `${svgIcon("trump", "ic-sm")}<span>+14</span>${svgIcon("genre_dramaturgia", "ic-xs")}`,
+    },
+    redevida: {
+      passiveHtml: `${sym("shield", "sym-brass")} Blindagem permanente contra roubos/descartes; atrações ${ceBadgeHtml("L", "ce-inline")} ganham ${ibopeValHtml("+4")}.`,
+      trumpHtml: `Todas as atrações ${ceBadgeHtml("L", "ce-inline")} ganham ${ibopeValHtml("+8")} na rodada e você recebe ${cashValHtml("+3")}.`,
+      trumpChip: `${svgIcon("trump", "ic-sm")}${svgIcon("shield", "ic-xs")}<span>L +8</span>`,
+    },
+    tvbrasil: {
+      passiveHtml: `${sym("genre_jornalismo")}/${sym("genre_esportes")} ganham ${ibopeValHtml("+4")}; em rodadas com Evento ativo, ganha ${cashValHtml("+1")}.`,
+      trumpHtml: `Dá ${ibopeValHtml("+6")} em todas as suas atrações no ar e repõe <strong>+2</strong> cartas na menor pilha.`,
+      trumpChip: `${svgIcon("trump", "ic-sm")}<span>+6</span>${svgIcon("tv", "ic-xs")}`,
+    },
   };
-  return map[bId] || map.globo;
+  if (map[bId]) return map[bId];
+  return {
+    passiveHtml: bSpec?.passive_desc || "",
+    trumpHtml: bSpec?.trump_desc || "",
+    trumpChip: `${svgIcon("trump", "ic-sm")}<span>TRUNFO</span>`,
+  };
 }
 
 window.CEIcons = {

@@ -51,7 +51,7 @@ Na interface, a demanda de cada gênero aparece em 5 categorias (**Muito Baixa**
 
 ---
 
-## 4. As 7 Emissoras
+## 4. As 10 Emissoras
 | Emissora | Campeão | Caixa Inicial | Passiva | Trunfo (1x por partida) |
 |---|---|---:|---|---|
 | **Globo** | Faustão | `6` | **Padrão Globo:** Sua atração no Horário Nobre ganha +7 de audiência toda rodada. | **Plantão Urgente:** 1x/jogo: Repõe +3 cartas em uma pilha de gênero e dá +6 de audiência às suas atrações desse gênero nesta rodada. |
@@ -61,6 +61,9 @@ Na interface, a demanda de cada gênero aparece em 5 categorias (**Muito Baixa**
 | **MTV** | João Gordo | `5` | **Quebrou Minha Mesa!:** Atrações C.E. 16 ou 18 ganham +7 de audiência toda rodada (C.E. 14 ganha +3). | **Sabotagem:** 1x/jogo: Retira -4 cartas da pilha de gênero escolhida e dá +8 de audiência para suas atrações 16/18 na rodada. |
 | **TV Cultura** | Castelo Rá-Tim-Bum | `4` | **Acervo Clássico:** Imune à fadiga ao Manter Grade; atrações C.E. Livre ou Jornalismo ganham +3 de audiência na Manhã e Tarde. | **Roda Viva Especial:** 1x/jogo: Repõe +2 cartas em duas pilhas de demanda e dá +12 de audiência à sua melhor atração de Manhã ou Tarde. |
 | **RedeTV!** | João Kléber | `5` | **Para, Para, Para!:** Ao Alugar Horário, ganha +2 dinheiro extra, contrato dura -1 rodada e Produções Independentes geram +12 de audiência! | **Teste de Fidelidade:** 1x/jogo: Rouba 12 de audiência de cada rival no horário da sua maior C.E. e ganha +3 dinheiro. |
+| **TV Manchete** | Cavaleiros do Zodíaco | `5` | **Anos Dourados:** Dramaturgia e Humor na Tarde ou Noite ganham +4 de audiência toda rodada; ao baixar Dramaturgia, repõe +1 carta na pilha. | **Meteoro de Pégaso:** 1x/jogo: Dá +14 de audiência à sua melhor atração de Dramaturgia ou Humor e repõe +2 cartas em Dramaturgia e Humor. |
+| **Rede Vida** | O Canal da Família | `5` | **Canal da Família:** Blindagem permanente contra roubos e descartes; atrações C.E. Livre ganham +4 de audiência toda rodada. | **Missa Especial:** 1x/jogo: Todas as suas atrações C.E. Livre ganham +8 de audiência nesta rodada e você recebe +3 dinheiro. |
+| **TV Brasil** | Sem Censura | `5` | **Rede Pública Nacional:** Atrações de Jornalismo ou Esportes ganham +4 de audiência toda rodada; em rodadas com Evento ativo, ganha +1 dinheiro de fomento. | **Cadeia Nacional:** 1x/jogo: Ganha +6 de audiência em todas as suas atrações no ar nesta rodada e repõe +2 cartas na menor pilha. |
 
 ---
 

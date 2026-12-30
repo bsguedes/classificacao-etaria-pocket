@@ -728,10 +728,11 @@ function renderGame(g) {
   $("#hud-ibope").innerHTML = `${svgIcon("ibope", "ic-sm")}<span>${mePub?.live_ibope ?? 0}</span>`;
   $("#hand-count").textContent = String(me.hand.length);
 
-  // Compact Event Reminder Pill (no duplicate icon!)
+  // Compact Event Reminder Pill (hidden when turn < first_event_turn!)
   const ev = g.current_event;
   const evPill = $("#hud-event-pill");
   if (ev) {
+    evPill.classList.remove("hidden");
     const evMainIcon = ev.icon || "event_plantao";
     const badgesHtml = (ev.badges || [])
       .map((b, idx) => {
@@ -742,6 +743,10 @@ function renderGame(g) {
     evPill.innerHTML = `${svgIcon(evMainIcon, "ic-sm")}${badgesHtml}`;
     evPill.style.borderColor = ev.accent || "#c9332b";
     evPill.onclick = () => openEventModal(ev);
+  } else {
+    evPill.classList.add("hidden");
+    evPill.innerHTML = "";
+    evPill.onclick = null;
   }
 
   // 1. FAR TABLE: Rivals' Physical 3D Player Mats

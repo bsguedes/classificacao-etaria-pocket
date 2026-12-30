@@ -1,0 +1,327 @@
+{
+  "param_defs": [
+    {
+      "key": "draft_demand_w",
+      "group": "Draft",
+      "label": "Peso da Demanda no Draft",
+      "min": 0.0,
+      "max": 4.0,
+      "step": 0.1
+    },
+    {
+      "key": "draft_hate_w",
+      "group": "Draft",
+      "label": "Sabotagem / Hate-Draft",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.1
+    },
+    {
+      "key": "draft_affinity_w",
+      "group": "Draft",
+      "label": "Afinidade c/ Emissora",
+      "min": 0.0,
+      "max": 6.0,
+      "step": 0.1
+    },
+    {
+      "key": "play_base_w",
+      "group": "Programação",
+      "label": "Peso da Audiência Base",
+      "min": 0.2,
+      "max": 3.0,
+      "step": 0.05
+    },
+    {
+      "key": "play_cost_w",
+      "group": "Programação",
+      "label": "Sensibilidade a Custo ($)",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 0.05
+    },
+    {
+      "key": "play_cap_exp",
+      "group": "Programação",
+      "label": "Prioridade Horário Nobre",
+      "min": 0.3,
+      "max": 2.5,
+      "step": 0.1
+    },
+    {
+      "key": "replace_comm_bonus",
+      "group": "Programação",
+      "label": "Urgência de Trocar Comercial",
+      "min": 0.0,
+      "max": 20.0,
+      "step": 0.5
+    },
+    {
+      "key": "replace_gain_min",
+      "group": "Programação",
+      "label": "Ganho Mín. p/ Substituir",
+      "min": 0.5,
+      "max": 12.0,
+      "step": 0.5
+    },
+    {
+      "key": "w_evergreen",
+      "group": "Habilidades",
+      "label": "Valor: Clássico Imortal",
+      "min": 0.0,
+      "max": 12.0,
+      "step": 0.5
+    },
+    {
+      "key": "w_combo",
+      "group": "Habilidades",
+      "label": "Valor: Combos",
+      "min": 0.0,
+      "max": 12.0,
+      "step": 0.5
+    },
+    {
+      "key": "w_steal_share",
+      "group": "Habilidades",
+      "label": "Valor: Guerra de Audiência",
+      "min": 0.0,
+      "max": 12.0,
+      "step": 0.5
+    },
+    {
+      "key": "w_merchan",
+      "group": "Habilidades",
+      "label": "Valor: Merchan & Caixa",
+      "min": 0.0,
+      "max": 12.0,
+      "step": 0.5
+    },
+    {
+      "key": "w_lead_in",
+      "group": "Habilidades",
+      "label": "Valor: Espera / Dobradinha",
+      "min": 0.0,
+      "max": 12.0,
+      "step": 0.5
+    },
+    {
+      "key": "w_discard_roll",
+      "group": "Habilidades",
+      "label": "Valor: Pião / Dado / Descarte",
+      "min": 0.0,
+      "max": 12.0,
+      "step": 0.5
+    },
+    {
+      "key": "rent_broke_mult",
+      "group": "Aluguel & Trunfo",
+      "label": "Desejo Alugar (Caixa Baixo)",
+      "min": 0.0,
+      "max": 5.0,
+      "step": 0.1
+    },
+    {
+      "key": "rent_normal_mult",
+      "group": "Aluguel & Trunfo",
+      "label": "Desejo Alugar (Caixa Normal)",
+      "min": 0.0,
+      "max": 3.0,
+      "step": 0.05
+    },
+    {
+      "key": "keep_late_bonus",
+      "group": "Aluguel & Trunfo",
+      "label": "Tendência a Manter Grade",
+      "min": 0.0,
+      "max": 10.0,
+      "step": 0.5
+    },
+    {
+      "key": "trump_min_turn",
+      "group": "Aluguel & Trunfo",
+      "label": "Rodada Mín. p/ Usar Trunfo",
+      "min": 1,
+      "max": 10,
+      "step": 1,
+      "is_int": true
+    },
+    {
+      "key": "noise",
+      "group": "Aluguel & Trunfo",
+      "label": "Aleatoriedade / Ruído",
+      "min": 0.0,
+      "max": 6.0,
+      "step": 0.1
+    }
+  ],
+  "profiles": [
+    {
+      "id": "equilibrado",
+      "name": "Estrategista Equilibrado",
+      "desc": "Bot padrão balanceado: acompanha a demanda, respeita a identidade da emissora e dosa caixa e IBOPE.",
+      "use_in_game": true,
+      "use_in_sim": true,
+      "params": {
+        "draft_demand_w": 1.25,
+        "draft_hate_w": 1.1,
+        "draft_affinity_w": 2.0,
+        "play_base_w": 1.0,
+        "play_cost_w": 1.15,
+        "play_cap_exp": 1.0,
+        "replace_comm_bonus": 9.0,
+        "replace_gain_min": 4.0,
+        "w_evergreen": 4.5,
+        "w_combo": 5.5,
+        "w_steal_share": 5.0,
+        "w_merchan": 4.0,
+        "w_lead_in": 3.5,
+        "w_discard_roll": 3.0,
+        "rent_broke_mult": 2.2,
+        "rent_normal_mult": 0.65,
+        "keep_late_bonus": 3.0,
+        "trump_min_turn": 5,
+        "noise": 0.6
+      }
+    },
+    {
+      "id": "sabotador",
+      "name": "Sabotador de IBOPE",
+      "desc": "Foca em secar pilhas dos rivais (hate-draft), cartas de Guerra de Audiência, Pião/Dado de descarte e trunfo cedo.",
+      "use_in_game": true,
+      "use_in_sim": true,
+      "params": {
+        "draft_demand_w": 0.9,
+        "draft_hate_w": 3.4,
+        "draft_affinity_w": 1.5,
+        "play_base_w": 0.95,
+        "play_cost_w": 0.9,
+        "play_cap_exp": 1.1,
+        "replace_comm_bonus": 8.5,
+        "replace_gain_min": 3.5,
+        "w_evergreen": 2.5,
+        "w_combo": 3.0,
+        "w_steal_share": 9.5,
+        "w_merchan": 2.5,
+        "w_lead_in": 2.5,
+        "w_discard_roll": 8.0,
+        "rent_broke_mult": 1.8,
+        "rent_normal_mult": 0.4,
+        "keep_late_bonus": 2.0,
+        "trump_min_turn": 3,
+        "noise": 0.7
+      }
+    },
+    {
+      "id": "economista",
+      "name": "Capitalista do Merchan",
+      "desc": "Acumula dinheiro cedo com Merchan, Patrocínio e Horários Alugados para comprar estrelas caras no fim do jogo.",
+      "use_in_game": true,
+      "use_in_sim": true,
+      "params": {
+        "draft_demand_w": 1.3,
+        "draft_hate_w": 0.6,
+        "draft_affinity_w": 2.2,
+        "play_base_w": 1.0,
+        "play_cost_w": 1.75,
+        "play_cap_exp": 1.0,
+        "replace_comm_bonus": 7.0,
+        "replace_gain_min": 4.5,
+        "w_evergreen": 4.0,
+        "w_combo": 4.0,
+        "w_steal_share": 3.0,
+        "w_merchan": 9.0,
+        "w_lead_in": 3.0,
+        "w_discard_roll": 2.0,
+        "rent_broke_mult": 3.2,
+        "rent_normal_mult": 1.35,
+        "keep_late_bonus": 4.5,
+        "trump_min_turn": 6,
+        "noise": 0.5
+      }
+    },
+    {
+      "id": "combo_master",
+      "name": "Caçador de Combos",
+      "desc": "Prioriza duplas clássicas, Clássicos Imortais e encadeamento de grade (Espera de Audiência e Dobradinha).",
+      "use_in_game": true,
+      "use_in_sim": true,
+      "params": {
+        "draft_demand_w": 1.2,
+        "draft_hate_w": 0.8,
+        "draft_affinity_w": 2.8,
+        "play_base_w": 0.95,
+        "play_cost_w": 1.0,
+        "play_cap_exp": 0.9,
+        "replace_comm_bonus": 9.5,
+        "replace_gain_min": 3.0,
+        "w_evergreen": 8.5,
+        "w_combo": 10.0,
+        "w_steal_share": 3.5,
+        "w_merchan": 3.5,
+        "w_lead_in": 8.0,
+        "w_discard_roll": 2.0,
+        "rent_broke_mult": 2.0,
+        "rent_normal_mult": 0.45,
+        "keep_late_bonus": 5.0,
+        "trump_min_turn": 6,
+        "noise": 0.5
+      }
+    },
+    {
+      "id": "horario_nobre",
+      "name": "Tubarão do Horário Nobre",
+      "desc": "Investe agressivamente em atrações de audiência base alta nos horários de maior teto (Nobre, Noite e Tarde).",
+      "use_in_game": true,
+      "use_in_sim": true,
+      "params": {
+        "draft_demand_w": 1.6,
+        "draft_hate_w": 1.0,
+        "draft_affinity_w": 1.8,
+        "play_base_w": 1.45,
+        "play_cost_w": 0.7,
+        "play_cap_exp": 1.7,
+        "replace_comm_bonus": 10.0,
+        "replace_gain_min": 3.5,
+        "w_evergreen": 4.0,
+        "w_combo": 5.0,
+        "w_steal_share": 6.0,
+        "w_merchan": 3.0,
+        "w_lead_in": 4.5,
+        "w_discard_roll": 3.0,
+        "rent_broke_mult": 2.1,
+        "rent_normal_mult": 0.35,
+        "keep_late_bonus": 2.5,
+        "trump_min_turn": 5,
+        "noise": 0.5
+      }
+    },
+    {
+      "id": "caotico",
+      "name": "Diretor Caótico",
+      "desc": "Alta imprevisibilidade para testar o jogo contra decisões fora do meta e jogadas inesperadas.",
+      "use_in_game": false,
+      "use_in_sim": true,
+      "params": {
+        "draft_demand_w": 0.6,
+        "draft_hate_w": 1.5,
+        "draft_affinity_w": 0.8,
+        "play_base_w": 0.8,
+        "play_cost_w": 0.6,
+        "play_cap_exp": 0.8,
+        "replace_comm_bonus": 6.5,
+        "replace_gain_min": 2.0,
+        "w_evergreen": 3.0,
+        "w_combo": 4.0,
+        "w_steal_share": 4.0,
+        "w_merchan": 3.0,
+        "w_lead_in": 3.0,
+        "w_discard_roll": 6.0,
+        "rent_broke_mult": 1.8,
+        "rent_normal_mult": 0.9,
+        "keep_late_bonus": 2.0,
+        "trump_min_turn": 2,
+        "noise": 4.0
+      }
+    }
+  ]
+}

@@ -197,6 +197,7 @@ class PlayerState(BaseModel):
     name: str
     broadcaster_id: str = "globo"
     is_bot: bool = False
+    bot_profile_id: str | None = None
     is_host: bool = False
     connected: bool = True
     cash: int = 3
@@ -231,6 +232,7 @@ class RoomSnapshot(BaseModel):
     phase: Literal["lobby", "draft", "action", "reveal", "finished"] = "lobby"
     turn: int = 1
     max_turns: int = 2  # Temporariamente reduzido para 2 rodadas (padrão: 10)
+    first_event_turn: int = 1
     priority_index: int = 0
     player_order: list[str] = Field(default_factory=list)
     players: dict[str, PlayerState] = Field(default_factory=dict)

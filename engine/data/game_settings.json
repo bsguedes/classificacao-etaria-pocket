@@ -1,28 +1,6 @@
 {
   "max_turns": 2,
-  "broadcasters": {
-    "globo": {
-      "starting_cash": 6
-    },
-    "sbt": {
-      "starting_cash": 5
-    },
-    "record": {
-      "starting_cash": 5
-    },
-    "band": {
-      "starting_cash": 5
-    },
-    "mtv": {
-      "starting_cash": 5
-    },
-    "cultura": {
-      "starting_cash": 4
-    },
-    "redetv": {
-      "starting_cash": 5
-    }
-  },
+  "first_event_turn": 1,
   "independent_shows": {
     "show_da_fe": {
       "contract_turns": 3,

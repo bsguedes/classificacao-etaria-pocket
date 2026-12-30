@@ -94,6 +94,37 @@ def test_v2_core_rules_contracts_interns_and_conservation() -> None:
     print("PASS: test_v2_core_rules_contracts_interns_and_conservation")
 
 
+def test_ten_broadcasters_and_first_event_turn() -> None:
+    assert len(BROADCASTERS) == 10, f"Expected 10 broadcasters, got {len(BROADCASTERS)}"
+    for bid in ("manchete", "redevida", "tvbrasil"):
+        assert bid in BROADCASTERS, f"Missing broadcaster {bid}"
+
+    room = GameRoom("EV01")
+    room.state.first_event_turn = 2
+    p1 = room.add_player("A", broadcaster_id="manchete")
+    p2 = room.add_player("B", broadcaster_id="redevida")
+    p3 = room.add_player("C", broadcaster_id="tvbrasil")
+    room.start_game()
+
+    # Turn 1 < first_event_turn (2) -> NO event drawn!
+    assert room.state.current_event is None, "Expected no event on turn 1 when first_event_turn=2"
+    assert p2.shielded is True, "Rede Vida must have permanent shield"
+
+    # Advance to Turn 2 -> Event MUST be drawn!
+    for pid in (p1.player_id, p2.player_id, p3.player_id):
+        room.submit_draft(pid, DraftSubmission(genre=GenreId.DRAMATURGIA))
+    for pid in (p1.player_id, p2.player_id, p3.player_id):
+        room.submit_action(pid, TurnSubmission(action="keep", use_trump=True))
+    for pid in (p1.player_id, p2.player_id, p3.player_id):
+        room.ack_reveal(pid)
+
+    assert room.state.turn == 2
+    assert room.state.current_event is not None, "Expected event on turn 2 when first_event_turn=2"
+    assert_physical_card_conservation(room)
+    print("PASS: test_ten_broadcasters_and_first_event_turn")
+
+
 if __name__ == "__main__":
     test_demand_categories_and_multipliers()
     test_v2_core_rules_contracts_interns_and_conservation()
+    test_ten_broadcasters_and_first_event_turn()

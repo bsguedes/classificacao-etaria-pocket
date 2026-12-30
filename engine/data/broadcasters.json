@@ -1,0 +1,451 @@
+[
+  {
+    "id": "globo",
+    "name": "Globo",
+    "champion": "Faustão",
+    "logo": "assets/emissoras/logo02globo.png",
+    "champion_img": "assets/emissoras/ch_faustao.jpg",
+    "color": "#0ea5e9",
+    "starting_cash": 6,
+    "passive_title": "Padrão Globo",
+    "passive_desc": "Sua atração no Horário Nobre ganha +7 de audiência toda rodada.",
+    "passive_badge": "Nobre +7",
+    "trump_name": "Plantão Urgente",
+    "trump_desc": "1x/jogo: Repõe +3 cartas em uma pilha de gênero e dá +6 de audiência às suas atrações desse gênero nesta rodada.",
+    "trump_badge": "+3 Dem / Boost",
+    "values": {
+      "prime_bonus": 7,
+      "trump_stack_add": 3,
+      "trump_genre_bonus": 6
+    },
+    "value_defs": [
+      {
+        "key": "prime_bonus",
+        "label": "Passiva: Bônus Horário Nobre",
+        "min": 0,
+        "max": 25
+      },
+      {
+        "key": "trump_stack_add",
+        "label": "Trunfo: Cartas repostas na pilha",
+        "min": 0,
+        "max": 8
+      },
+      {
+        "key": "trump_genre_bonus",
+        "label": "Trunfo: Bônus no gênero escolhido",
+        "min": 0,
+        "max": 25
+      }
+    ]
+  },
+  {
+    "id": "sbt",
+    "name": "SBT",
+    "champion": "Silvio Santos",
+    "logo": "assets/emissoras/logo05sbt.png",
+    "champion_img": "assets/emissoras/ch_silvio.jpg",
+    "color": "#eab308",
+    "starting_cash": 5,
+    "passive_title": "Quem Quer Dinheiro?",
+    "passive_desc": "1º comercial rende +1 dinheiro extra; atrações de Auditório ganham +1 de audiência; sorte ampliada em Pião e Dado.",
+    "passive_badge": "Caixa / Audit.+1 / Pião",
+    "trump_name": "Aviãozinho",
+    "trump_desc": "1x/jogo: Ganhe +6 dinheiro imediatamente e +8 de audiência em Auditório/Humor nesta rodada.",
+    "trump_badge": "+6 Caixa",
+    "values": {
+      "first_comm_cash": 1,
+      "auditorio_bonus": 1,
+      "trump_cash": 6,
+      "trump_genre_bonus": 8
+    },
+    "value_defs": [
+      {
+        "key": "first_comm_cash",
+        "label": "Passiva: Dinheiro extra 1º comercial",
+        "min": 0,
+        "max": 5
+      },
+      {
+        "key": "auditorio_bonus",
+        "label": "Passiva: Bônus em Auditório",
+        "min": 0,
+        "max": 15
+      },
+      {
+        "key": "trump_cash",
+        "label": "Trunfo: Dinheiro imediato",
+        "min": 0,
+        "max": 15
+      },
+      {
+        "key": "trump_genre_bonus",
+        "label": "Trunfo: Bônus Auditório/Humor",
+        "min": 0,
+        "max": 25
+      }
+    ]
+  },
+  {
+    "id": "record",
+    "name": "Record",
+    "champion": "Xuxa",
+    "logo": "assets/emissoras/logo04record.png",
+    "champion_img": "assets/emissoras/ch04xuxa.jpg",
+    "color": "#ef4444",
+    "starting_cash": 5,
+    "passive_title": "Só Para Baixinhos",
+    "passive_desc": "Dramaturgia e Humor custam -1 dinheiro; atrações C.E. Livre ganham +3 de audiência.",
+    "passive_badge": "-1 Custo / L +3",
+    "trump_name": "Nave da Xuxa",
+    "trump_desc": "1x/jogo: Ignora a Classificação Etária nesta rodada, ganha +2 dinheiro e a atração baixada ganha +14 de audiência.",
+    "trump_badge": "C.E. Livre +14",
+    "values": {
+      "genre_discount": 1,
+      "livre_bonus": 3,
+      "trump_cash": 2,
+      "trump_played_bonus": 14
+    },
+    "value_defs": [
+      {
+        "key": "genre_discount",
+        "label": "Passiva: Desconto Drama/Humor",
+        "min": 0,
+        "max": 5
+      },
+      {
+        "key": "livre_bonus",
+        "label": "Passiva: Bônus C.E. Livre",
+        "min": 0,
+        "max": 15
+      },
+      {
+        "key": "trump_cash",
+        "label": "Trunfo: Dinheiro imediato",
+        "min": 0,
+        "max": 10
+      },
+      {
+        "key": "trump_played_bonus",
+        "label": "Trunfo: Bônus na carta baixada",
+        "min": 0,
+        "max": 30
+      }
+    ]
+  },
+  {
+    "id": "band",
+    "name": "Band",
+    "champion": "Ana Paula Padrão",
+    "logo": "assets/emissoras/logo01band.png",
+    "champion_img": "assets/emissoras/ch_ana.jpg",
+    "color": "#22c55e",
+    "starting_cash": 5,
+    "passive_title": "Faltam 10 Segundos!",
+    "passive_desc": "Atração na Madrugada gera +1 dinheiro e +4 de audiência toda rodada (+7 nos turnos 7–10).",
+    "passive_badge": "Madrug. +Caixa/IBOPE",
+    "trump_name": "Cine Band Privê",
+    "trump_desc": "1x/jogo: Dobra a audiência da sua Madrugada nesta rodada e rende +3 dinheiro.",
+    "trump_badge": "2x Madrug. +3",
+    "values": {
+      "late_cash": 1,
+      "late_bonus_early": 4,
+      "late_bonus_final": 7,
+      "trump_cash": 3
+    },
+    "value_defs": [
+      {
+        "key": "late_cash",
+        "label": "Passiva: Caixa/rd na Madrugada",
+        "min": 0,
+        "max": 5
+      },
+      {
+        "key": "late_bonus_early",
+        "label": "Passiva: Audiência Madrug. (R1–6)",
+        "min": 0,
+        "max": 20
+      },
+      {
+        "key": "late_bonus_final",
+        "label": "Passiva: Audiência Madrug. (R7–10)",
+        "min": 0,
+        "max": 25
+      },
+      {
+        "key": "trump_cash",
+        "label": "Trunfo: Dinheiro imediato",
+        "min": 0,
+        "max": 10
+      }
+    ]
+  },
+  {
+    "id": "mtv",
+    "name": "MTV",
+    "champion": "João Gordo",
+    "logo": "assets/emissoras/logo03mtv.png",
+    "champion_img": "assets/emissoras/ch_gordo.jpg",
+    "color": "#a855f7",
+    "starting_cash": 5,
+    "passive_title": "Quebrou Minha Mesa!",
+    "passive_desc": "Atrações C.E. 16 ou 18 ganham +7 de audiência toda rodada (C.E. 14 ganha +3).",
+    "passive_badge": "14/16/18 +3/+7",
+    "trump_name": "Sabotagem",
+    "trump_desc": "1x/jogo: Retira -4 cartas da pilha de gênero escolhida e dá +8 de audiência para suas atrações 16/18 na rodada.",
+    "trump_badge": "-4 Demanda",
+    "values": {
+      "age14_bonus": 3,
+      "adult_bonus": 7,
+      "trump_drain": 4,
+      "trump_adult_bonus": 8
+    },
+    "value_defs": [
+      {
+        "key": "age14_bonus",
+        "label": "Passiva: Bônus C.E. 14",
+        "min": 0,
+        "max": 15
+      },
+      {
+        "key": "adult_bonus",
+        "label": "Passiva: Bônus C.E. 16/18",
+        "min": 0,
+        "max": 25
+      },
+      {
+        "key": "trump_drain",
+        "label": "Trunfo: Cartas removidas da pilha",
+        "min": 0,
+        "max": 8
+      },
+      {
+        "key": "trump_adult_bonus",
+        "label": "Trunfo: Bônus C.E. 16/18",
+        "min": 0,
+        "max": 25
+      }
+    ]
+  },
+  {
+    "id": "cultura",
+    "name": "TV Cultura",
+    "champion": "Castelo Rá-Tim-Bum",
+    "logo": "assets/emissoras/logo06cultura.svg",
+    "champion_img": "assets/emissoras/ch_castelo.jpg",
+    "color": "#0d9488",
+    "starting_cash": 4,
+    "passive_title": "Acervo Clássico",
+    "passive_desc": "Imune à fadiga ao Manter Grade; atrações C.E. Livre ou Jornalismo ganham +3 de audiência na Manhã e Tarde.",
+    "passive_badge": "Sem Fadiga / Manhã-Tarde",
+    "trump_name": "Roda Viva Especial",
+    "trump_desc": "1x/jogo: Repõe +2 cartas em duas pilhas de demanda e dá +12 de audiência à sua melhor atração de Manhã ou Tarde.",
+    "trump_badge": "+2/+2 Dem / +12",
+    "values": {
+      "day_bonus": 3,
+      "trump_stack_add": 2,
+      "trump_day_bonus": 12
+    },
+    "value_defs": [
+      {
+        "key": "day_bonus",
+        "label": "Passiva: Bônus L/Jornal Manhã-Tarde",
+        "min": 0,
+        "max": 15
+      },
+      {
+        "key": "trump_stack_add",
+        "label": "Trunfo: Cartas repostas em 2 pilhas",
+        "min": 0,
+        "max": 6
+      },
+      {
+        "key": "trump_day_bonus",
+        "label": "Trunfo: Bônus melhor Manhã/Tarde",
+        "min": 0,
+        "max": 30
+      }
+    ]
+  },
+  {
+    "id": "redetv",
+    "name": "RedeTV!",
+    "champion": "João Kléber",
+    "logo": "assets/emissoras/logo07redetv.svg",
+    "champion_img": "assets/emissoras/ch_joaokleber.jpg",
+    "color": "#dc2626",
+    "starting_cash": 5,
+    "passive_title": "Para, Para, Para!",
+    "passive_desc": "Ao Alugar Horário, ganha +2 dinheiro extra, contrato dura -1 rodada e Produções Independentes geram +12 de audiência!",
+    "passive_badge": "Aluguel +2/+12 / -1 Rd",
+    "trump_name": "Teste de Fidelidade",
+    "trump_desc": "1x/jogo: Rouba 12 de audiência de cada rival no horário da sua maior C.E. e ganha +3 dinheiro.",
+    "trump_badge": "Rouba 12 +3",
+    "values": {
+      "rent_extra_cash": 2,
+      "indie_power_bonus": 12,
+      "trump_steal": 12,
+      "trump_cash": 3
+    },
+    "value_defs": [
+      {
+        "key": "rent_extra_cash",
+        "label": "Passiva: Caixa extra ao alugar",
+        "min": 0,
+        "max": 10
+      },
+      {
+        "key": "indie_power_bonus",
+        "label": "Passiva: Audiência em Independentes",
+        "min": 0,
+        "max": 30
+      },
+      {
+        "key": "trump_steal",
+        "label": "Trunfo: Audiência roubada/rival",
+        "min": 0,
+        "max": 25
+      },
+      {
+        "key": "trump_cash",
+        "label": "Trunfo: Dinheiro imediato",
+        "min": 0,
+        "max": 10
+      }
+    ]
+  },
+  {
+    "id": "manchete",
+    "name": "TV Manchete",
+    "champion": "Cavaleiros do Zodíaco",
+    "logo": "assets/emissoras/logo08manchete.svg",
+    "champion_img": "assets/emissoras/ch_manchete.svg",
+    "color": "#ca8a04",
+    "starting_cash": 5,
+    "passive_title": "Anos Dourados",
+    "passive_desc": "Dramaturgia e Humor na Tarde ou Noite ganham +4 de audiência toda rodada; ao baixar Dramaturgia, repõe +1 carta na pilha.",
+    "passive_badge": "Tarde/Noite +4",
+    "trump_name": "Meteoro de Pégaso",
+    "trump_desc": "1x/jogo: Dá +14 de audiência à sua melhor atração de Dramaturgia ou Humor e repõe +2 cartas em Dramaturgia e Humor.",
+    "trump_badge": "+14 / +2 Drama-Humor",
+    "values": {
+      "slot_genre_bonus": 4,
+      "drama_play_replenish": 1,
+      "trump_best_bonus": 14,
+      "trump_stack_add": 2
+    },
+    "value_defs": [
+      {
+        "key": "slot_genre_bonus",
+        "label": "Passiva: Bônus Drama/Humor Tarde-Noite",
+        "min": 0,
+        "max": 15
+      },
+      {
+        "key": "drama_play_replenish",
+        "label": "Passiva: Repõe Drama ao baixar",
+        "min": 0,
+        "max": 4
+      },
+      {
+        "key": "trump_best_bonus",
+        "label": "Trunfo: Bônus melhor Drama/Humor",
+        "min": 0,
+        "max": 30
+      },
+      {
+        "key": "trump_stack_add",
+        "label": "Trunfo: Cartas repostas Drama & Humor",
+        "min": 0,
+        "max": 6
+      }
+    ]
+  },
+  {
+    "id": "redevida",
+    "name": "Rede Vida",
+    "champion": "O Canal da Família",
+    "logo": "assets/emissoras/logo09redevida.svg",
+    "champion_img": "assets/emissoras/ch_redevida.svg",
+    "color": "#0284c7",
+    "starting_cash": 5,
+    "passive_title": "Canal da Família",
+    "passive_desc": "Blindagem permanente contra roubos e descartes; atrações C.E. Livre ganham +4 de audiência toda rodada.",
+    "passive_badge": "Blindagem / L +4",
+    "trump_name": "Missa Especial",
+    "trump_desc": "1x/jogo: Todas as suas atrações C.E. Livre ganham +8 de audiência nesta rodada e você recebe +3 dinheiro.",
+    "trump_badge": "L +8 / +3 Caixa",
+    "values": {
+      "livre_bonus": 4,
+      "trump_livre_bonus": 8,
+      "trump_cash": 3
+    },
+    "value_defs": [
+      {
+        "key": "livre_bonus",
+        "label": "Passiva: Bônus C.E. Livre",
+        "min": 0,
+        "max": 15
+      },
+      {
+        "key": "trump_livre_bonus",
+        "label": "Trunfo: Bônus todas C.E. Livre",
+        "min": 0,
+        "max": 25
+      },
+      {
+        "key": "trump_cash",
+        "label": "Trunfo: Dinheiro imediato",
+        "min": 0,
+        "max": 10
+      }
+    ]
+  },
+  {
+    "id": "tvbrasil",
+    "name": "TV Brasil",
+    "champion": "Sem Censura",
+    "logo": "assets/emissoras/logo10tvbrasil.svg",
+    "champion_img": "assets/emissoras/ch_tvbrasil.svg",
+    "color": "#16a34a",
+    "starting_cash": 5,
+    "passive_title": "Rede Pública Nacional",
+    "passive_desc": "Atrações de Jornalismo ou Esportes ganham +4 de audiência toda rodada; em rodadas com Evento ativo, ganha +1 dinheiro de fomento.",
+    "passive_badge": "Jorn./Esp. +4 / +1 Ev.",
+    "trump_name": "Cadeia Nacional",
+    "trump_desc": "1x/jogo: Ganha +6 de audiência em todas as suas atrações no ar nesta rodada e repõe +2 cartas na menor pilha.",
+    "trump_badge": "Todas +6 / +2 Dem.",
+    "values": {
+      "genre_bonus": 4,
+      "event_cash": 1,
+      "trump_all_bonus": 6,
+      "trump_lowest_add": 2
+    },
+    "value_defs": [
+      {
+        "key": "genre_bonus",
+        "label": "Passiva: Bônus Jornalismo/Esportes",
+        "min": 0,
+        "max": 15
+      },
+      {
+        "key": "event_cash",
+        "label": "Passiva: Dinheiro em rodada c/ evento",
+        "min": 0,
+        "max": 5
+      },
+      {
+        "key": "trump_all_bonus",
+        "label": "Trunfo: Bônus em todas atrações",
+        "min": 0,
+        "max": 20
+      },
+      {
+        "key": "trump_lowest_add",
+        "label": "Trunfo: Cartas na menor pilha",
+        "min": 0,
+        "max": 6
+      }
+    ]
+  }
+]

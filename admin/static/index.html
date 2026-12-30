@@ -21,7 +21,9 @@
     <nav class="tabs" role="tablist">
       <button class="tab active" data-tab="cards">CARTAS (<span id="tab-cards-count">100</span>)</button>
       <button class="tab" data-tab="abilities">HABILIDADES (<span id="tab-abilities-count">23</span>)</button>
+      <button class="tab" data-tab="events">EVENTOS (<span id="tab-events-count">23</span>)</button>
       <button class="tab" data-tab="settings">EMISSORAS &amp; REGRAS</button>
+      <button class="tab" data-tab="bots">BOTS (<span id="tab-bots-count">6</span>)</button>
       <button class="tab" data-tab="lab">TESTES &amp; BALANCEAMENTO</button>
     </nav>
 
@@ -35,47 +37,38 @@
   <main class="workspace">
     <!-- TAB 1: CARDS EDITOR -->
     <section id="panel-cards" class="panel active">
-      <div class="toolbar">
-        <input id="filter-search" type="search" placeholder="Buscar carta por nome, ID ou lore..." />
-        <select id="filter-genre">
-          <option value="">Todos os Gêneros</option>
-        </select>
-        <select id="filter-age">
-          <option value="">Todas C.E.</option>
-          <option value="L">C.E. Livre (L)</option>
-          <option value="12">C.E. 12</option>
-          <option value="14">C.E. 14</option>
-          <option value="16">C.E. 16</option>
-          <option value="18">C.E. 18</option>
-        </select>
-        <select id="filter-ability">
-          <option value="">Todas Habilidades</option>
-        </select>
-        <select id="filter-sort">
-          <option value="id">Ordenar: ID</option>
-          <option value="name">Ordenar: Nome</option>
-          <option value="cost_desc">Custo (maior → menor)</option>
-          <option value="cost_asc">Custo (menor → maior)</option>
-          <option value="ibope_desc">Audiência Base (maior → menor)</option>
-          <option value="ibope_asc">Audiência Base (menor → maior)</option>
-          <option value="ability">Habilidade</option>
-        </select>
-      </div>
-
       <div class="summary-strip" id="cards-summary-strip"></div>
 
       <div class="cards-split">
         <div class="table-wrap">
           <table class="cards-table">
             <thead>
-              <tr>
-                <th style="width:44px">ID</th>
-                <th>Atração</th>
-                <th>Gênero</th>
-                <th style="width:52px">C.E.</th>
-                <th style="width:110px">Custo</th>
-                <th style="width:110px">Base</th>
-                <th>Habilidade</th>
+              <tr class="sort-row">
+                <th class="sortable" data-sort-col="id" style="width:58px">ID <span class="sort-ind">▲</span></th>
+                <th class="sortable" data-sort-col="name">Atração <span class="sort-ind"></span></th>
+                <th class="sortable" data-sort-col="genre" style="width:108px">Gênero <span class="sort-ind"></span></th>
+                <th class="sortable" data-sort-col="age" style="width:68px">C.E. <span class="sort-ind"></span></th>
+                <th class="sortable" data-sort-col="cost" style="width:104px">Custo <span class="sort-ind"></span></th>
+                <th class="sortable" data-sort-col="ibope" style="width:104px">Base <span class="sort-ind"></span></th>
+                <th class="sortable" data-sort-col="ability">Habilidade <span class="sort-ind"></span></th>
+              </tr>
+              <tr class="col-filter-row">
+                <th><input id="col-f-id" class="col-filter" type="text" placeholder="#" title="Filtrar por ID" /></th>
+                <th><input id="col-f-name" class="col-filter" type="search" placeholder="Nome / lore..." /></th>
+                <th><select id="col-f-genre" class="col-filter"><option value="">Todos</option></select></th>
+                <th>
+                  <select id="col-f-age" class="col-filter">
+                    <option value="">Todas</option>
+                    <option value="L">L</option>
+                    <option value="12">12</option>
+                    <option value="14">14</option>
+                    <option value="16">16</option>
+                    <option value="18">18</option>
+                  </select>
+                </th>
+                <th><input id="col-f-cost" class="col-filter" type="text" placeholder="ex: 5, >=6" title="Use 5, >=6, <=3 ou 4-6" /></th>
+                <th><input id="col-f-ibope" class="col-filter" type="text" placeholder="ex: 5, 4-6" title="Use 5, >=6, <=3 ou 4-6" /></th>
+                <th><select id="col-f-ability" class="col-filter"><option value="">Todas</option></select></th>
               </tr>
             </thead>
             <tbody id="cards-tbody"></tbody>
@@ -97,12 +90,44 @@
       <div id="abilities-grid" class="abilities-grid"></div>
     </section>
 
-    <!-- TAB 3: BROADCASTERS & SETTINGS -->
+    <!-- TAB 3: EVENTS EDITOR -->
+    <section id="panel-events" class="panel">
+      <div class="toolbar" style="grid-template-columns: 2fr 0.9fr auto">
+        <input id="filter-ev-search" type="search" placeholder="Buscar evento por título, código ou descrição..." />
+        <select id="filter-ev-enabled">
+          <option value="">Todos os Eventos</option>
+          <option value="on">Somente Ativos</option>
+          <option value="off">Somente Desativados</option>
+        </select>
+        <button id="btn-add-event" class="btn btn-brass" type="button">+ NOVO EVENTO</button>
+      </div>
+      <div class="cards-split">
+        <div class="table-wrap">
+          <table class="cards-table">
+            <thead>
+              <tr>
+                <th style="width:54px">Ativo</th>
+                <th>Evento</th>
+                <th style="width:68px">Rd Mín.</th>
+                <th>Pilhas</th>
+                <th>Efeitos</th>
+              </tr>
+            </thead>
+            <tbody id="events-tbody"></tbody>
+          </table>
+        </div>
+        <aside id="event-inspector" class="inspector">
+          <div class="inspector-empty">Selecione um evento na tabela para editar seus efeitos, pilhas, tetos e rodada mínima.</div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 4: BROADCASTERS & SETTINGS -->
     <section id="panel-settings" class="panel">
       <div class="settings-grid">
         <div class="box">
           <div class="box-kicker">REGRAS GERAIS DA PARTIDA</div>
-          <div class="setting-row">
+          <div class="setting-row" style="margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line-soft)">
             <div>
               <label for="cfg-max-turns">NÚMERO DE RODADAS POR PARTIDA (max_turns)</label>
               <div class="muted">Padrão oficial: 10 rodadas. Use 2 para testes rápidos de fluxo.</div>
@@ -113,10 +138,23 @@
               <input id="cfg-max-turns" type="number" min="1" max="20" value="10" style="width:76px;text-align:center" />
             </div>
           </div>
+
+          <div class="setting-row">
+            <div>
+              <label for="cfg-first-event-turn">PRIMEIRO ROUND COM EVENTO (first_event_turn)</label>
+              <div class="muted">Rodadas anteriores a esta acontecem sem revelar evento (padrão: 1).</div>
+            </div>
+            <div class="stepper-group">
+              <button class="btn btn-xs btn-outline" id="btn-ev-turn-1" type="button">R1 (PADRÃO)</button>
+              <button class="btn btn-xs btn-outline" id="btn-ev-turn-2" type="button">R2</button>
+              <button class="btn btn-xs btn-outline" id="btn-ev-turn-3" type="button">R3</button>
+              <input id="cfg-first-event-turn" type="number" min="1" max="20" value="1" style="width:76px;text-align:center" />
+            </div>
+          </div>
         </div>
 
         <div class="box">
-          <div class="box-kicker">AS 7 EMISSORAS — CAIXA INICIAL</div>
+          <div class="box-kicker">AS <span id="broadcasters-count-label">10</span> EMISSORAS — CAIXA INICIAL &amp; HABILIDADES</div>
           <div id="broadcasters-list" class="broadcasters-grid"></div>
         </div>
 
@@ -140,8 +178,53 @@
       </div>
     </section>
 
-    <!-- TAB 3: TESTS & SIMULATION -->
+    <!-- TAB 5: BOTS & STRATEGIES -->
+    <section id="panel-bots" class="panel">
+      <div class="toolbar" style="grid-template-columns: 2fr 1fr auto">
+        <input id="filter-bot-search" type="search" placeholder="Buscar bot por nome, código ou estratégia..." />
+        <div class="stat-chip" style="justify-content:center">Usados em partidas reais (Solo/Online) e simulações locais</div>
+        <button id="btn-add-bot-profile" class="btn btn-brass" type="button">+ NOVO BOT</button>
+      </div>
+      <div class="cards-split">
+        <div class="table-wrap">
+          <table class="cards-table">
+            <thead>
+              <tr>
+                <th>Estratégia / Bot</th>
+                <th style="width:68px">Jogo</th>
+                <th style="width:82px">Simulação</th>
+                <th>Perfil de Pesos</th>
+              </tr>
+            </thead>
+            <tbody id="bots-tbody"></tbody>
+          </table>
+        </div>
+        <aside id="bot-inspector" class="inspector">
+          <div class="inspector-empty">Selecione um bot na tabela para parametrizar pesos de Draft, Programação, Habilidades, Aluguel e Trunfo.</div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 6: TESTS & SIMULATION -->
     <section id="panel-lab" class="panel">
+      <div class="hist-grid">
+        <div class="box">
+          <div class="box-head-row">
+            <div class="box-kicker" style="margin:0;white-space:nowrap">CARTAS POR CUSTO</div>
+            <span id="hist-cost-stats" class="muted" style="font-family:var(--font-mono)"></span>
+          </div>
+          <div id="hist-cost" class="hist-chart"></div>
+        </div>
+
+        <div class="box">
+          <div class="box-head-row">
+            <div class="box-kicker" style="margin:0;white-space:nowrap">CARTAS POR AUDIÊNCIA BASE</div>
+            <span id="hist-ibope-stats" class="muted" style="font-family:var(--font-mono)"></span>
+          </div>
+          <div id="hist-ibope" class="hist-chart"></div>
+        </div>
+      </div>
+
       <div class="lab-grid">
         <div class="box">
           <div class="box-kicker">TESTES UNITÁRIOS DA ENGINE</div>

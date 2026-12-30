@@ -1,0 +1,540 @@
+[
+  {
+    "id": "plantao_globo",
+    "title": "PLANTÃO DA GLOBO",
+    "desc": "Notícia urgente interrompe a programação! +3 cartas na pilha de Jornalismo.",
+    "icon": "event_plantao",
+    "accent": "#ef4444",
+    "badges": [
+      {
+        "icon": "genre_jornalismo",
+        "text": "+3"
+      }
+    ],
+    "sfx": "plantao",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "jornalismo": 3
+    }
+  },
+  {
+    "id": "final_copa",
+    "title": "FINAL DA COPA DO MUNDO",
+    "desc": "O Brasil parou! +3 cartas em Esportes e atrações de Esportes custam -1 dinheiro.",
+    "icon": "genre_esportes",
+    "accent": "#10b981",
+    "badges": [
+      {
+        "icon": "genre_esportes",
+        "text": "+3"
+      },
+      {
+        "icon": "cash",
+        "text": "-1"
+      }
+    ],
+    "sfx": "copa",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "esportes": 3
+    },
+    "discount_genre": "esportes"
+  },
+  {
+    "id": "capitulo_final",
+    "title": "CAPÍTULO FINAL DA NOVELA",
+    "desc": "Quem matou Odete Roitman? +3 cartas em Dramaturgia e +6 de audiência para cada atração de Dramaturgia.",
+    "icon": "genre_dramaturgia",
+    "accent": "#8b5cf6",
+    "badges": [
+      {
+        "icon": "genre_dramaturgia",
+        "text": "+3"
+      }
+    ],
+    "sfx": "fanfare",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "dramaturgia": 3
+    },
+    "boost_genre_flat": {
+      "dramaturgia": 6
+    }
+  },
+  {
+    "id": "domingo_parque",
+    "title": "DOMINGO NO PARQUE",
+    "desc": "Auditório lotado! +3 cartas em Auditório e todas as emissoras ganham +1 dinheiro.",
+    "icon": "piao",
+    "accent": "#ec4899",
+    "badges": [
+      {
+        "icon": "genre_auditorio",
+        "text": "+3"
+      },
+      {
+        "icon": "cash",
+        "text": "+1"
+      }
+    ],
+    "sfx": "piao",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "auditorio": 3
+    },
+    "cash_all": 1
+  },
+  {
+    "id": "ferias_escolares",
+    "title": "FÉRIAS ESCOLARES",
+    "desc": "Criançada em casa! +3 cartas em Humor & Infantil e teto da Manhã sobe para 22.",
+    "icon": "genre_infantil",
+    "accent": "#f59e0b",
+    "badges": [
+      {
+        "icon": "genre_infantil",
+        "text": "+3"
+      },
+      {
+        "icon": "slot_manha",
+        "text": "22"
+      }
+    ],
+    "sfx": "fanfare",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "infantil": 3
+    },
+    "slot_caps": {
+      "manha": 22
+    }
+  },
+  {
+    "id": "classificacao_livre",
+    "title": "VIRADA CULTURAL NA TV",
+    "desc": "Restrições de Classificação Etária suspensas nesta rodada!",
+    "icon": "unlock",
+    "accent": "#06b6d4",
+    "badges": [
+      {
+        "icon": "unlock",
+        "text": "C.E. Livre"
+      }
+    ],
+    "sfx": "fanfare",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {},
+    "ignore_age": true
+  },
+  {
+    "id": "apagao_nacional",
+    "title": "APAGÃO NACIONAL",
+    "desc": "Queda de energia derruba o teto de todos os horários em 20%, mas Comerciais pagam +1 extra.",
+    "icon": "trump",
+    "accent": "#eab308",
+    "badges": [
+      {
+        "icon": "commercials",
+        "text": "+1"
+      },
+      {
+        "icon": "ibope",
+        "text": "-20%"
+      }
+    ],
+    "sfx": "plantao",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {},
+    "extra_commercial_cash": 1,
+    "cap_multiplier": 0.8
+  },
+  {
+    "id": "treta_ao_vivo",
+    "title": "TRETA AO VIVO NO ESTÚDIO",
+    "desc": "Barraco ao vivo! Atrações C.E. 16 e 18 ganham +6 de audiência e +1 carta em Auditório e Jornalismo.",
+    "icon": "polemico",
+    "accent": "#f97316",
+    "badges": [
+      {
+        "icon": "polemico",
+        "text": "16/18 +6"
+      }
+    ],
+    "sfx": "plantao",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "auditorio": 1,
+      "jornalismo": 1
+    },
+    "adult_power_bonus": 6
+  },
+  {
+    "id": "black_friday",
+    "title": "SHOW DE PATROCÍNIO",
+    "desc": "Anunciantes em peso! Todas as atrações custam -1 dinheiro (mín. 0) nesta rodada.",
+    "icon": "cash",
+    "accent": "#22c55e",
+    "badges": [
+      {
+        "icon": "cash",
+        "text": "-1 Todos"
+      }
+    ],
+    "sfx": "piao",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {},
+    "discount_all": 1
+  },
+  {
+    "id": "festival_reprise",
+    "title": "VALE A PENA VER DE NOVO",
+    "desc": "Nostalgia total: +1 carta em todas as 5 pilhas de demanda e sem fadiga ao Manter Grade!",
+    "icon": "tv",
+    "accent": "#6366f1",
+    "badges": [
+      {
+        "icon": "trend_up",
+        "text": "+1 Todos"
+      }
+    ],
+    "sfx": "fanfare",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "jornalismo": 1,
+      "esportes": 1,
+      "dramaturgia": 1,
+      "auditorio": 1,
+      "infantil": 1
+    },
+    "no_fatigue": true
+  },
+  {
+    "id": "trofeu_imprensa",
+    "title": "TROFÉU IMPRENSA",
+    "desc": "Noite de gala! Quem liderar cada horário nesta rodada ganha +2 IBOPE bônus de prestígio!",
+    "icon": "crown",
+    "accent": "#d4a853",
+    "badges": [
+      {
+        "icon": "crown",
+        "text": "Líder +2"
+      }
+    ],
+    "sfx": "fanfare",
+    "min_turn": 4,
+    "enabled": true,
+    "stack_deltas": {
+      "auditorio": 1,
+      "dramaturgia": 1
+    },
+    "slot_winner_bonus": 2
+  },
+  {
+    "id": "teleton",
+    "title": "TELETON AO VIVO",
+    "desc": "Maratona solidária! +2 em Auditório e Humor; quem tiver atração C.E. Livre ganha +2 dinheiro e +4 de audiência nela.",
+    "icon": "users",
+    "accent": "#0ea5e9",
+    "badges": [
+      {
+        "icon": "genre_auditorio",
+        "text": "+2"
+      },
+      {
+        "icon": "genre_infantil",
+        "text": "+2"
+      }
+    ],
+    "sfx": "piao",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "auditorio": 2,
+      "infantil": 2
+    },
+    "livre_power_bonus": 4,
+    "livre_bonus_cash": 2
+  },
+  {
+    "id": "crianca_esperanca",
+    "title": "CRIANÇA ESPERANÇA",
+    "desc": "Show de estrelas! Teto do Horário Nobre sobe para 40 nesta rodada e todos ganham +1 dinheiro.",
+    "icon": "slot_nobre",
+    "accent": "#f43f5e",
+    "badges": [
+      {
+        "icon": "slot_nobre",
+        "text": "40"
+      },
+      {
+        "icon": "cash",
+        "text": "+1"
+      }
+    ],
+    "sfx": "fanfare",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "auditorio": 1,
+      "infantil": 1
+    },
+    "cash_all": 1,
+    "slot_caps": {
+      "horario_nobre": 40
+    }
+  },
+  {
+    "id": "horario_eleitoral",
+    "title": "HORÁRIO ELEITORAL GRATUITO",
+    "desc": "Metade do Brasil desliga a TV: tetos de Noite (10) e Horário Nobre (16) caem, mas comerciais rendem +1 extra.",
+    "icon": "genre_jornalismo",
+    "accent": "#64748b",
+    "badges": [
+      {
+        "icon": "slot_nobre",
+        "text": "16"
+      },
+      {
+        "icon": "commercials",
+        "text": "+1"
+      }
+    ],
+    "sfx": "plantao",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "jornalismo": 2
+    },
+    "extra_commercial_cash": 1,
+    "slot_caps": {
+      "noite": 10,
+      "horario_nobre": 16
+    }
+  },
+  {
+    "id": "debate_presidencial",
+    "title": "DEBATE PRESIDENCIAL",
+    "desc": "Clima quente no estúdio! +3 cartas em Jornalismo e Jornalismo dobra a audiência no Horário Nobre!",
+    "icon": "event_plantao",
+    "accent": "#2563eb",
+    "badges": [
+      {
+        "icon": "genre_jornalismo",
+        "text": "+3 / 2x"
+      }
+    ],
+    "sfx": "plantao",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "jornalismo": 3
+    },
+    "prime_jornalismo_double": true
+  },
+  {
+    "id": "final_libertadores",
+    "title": "FINAL DA LIBERTADORES",
+    "desc": "Decisão sul-americana! +3 em Esportes e o teto da Noite sobe para 28.",
+    "icon": "genre_esportes",
+    "accent": "#16a34a",
+    "badges": [
+      {
+        "icon": "genre_esportes",
+        "text": "+3"
+      },
+      {
+        "icon": "slot_noite",
+        "text": "28"
+      }
+    ],
+    "sfx": "copa",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "esportes": 3
+    },
+    "slot_caps": {
+      "noite": 28
+    }
+  },
+  {
+    "id": "apuracao_carnaval",
+    "title": "APURAÇÃO DAS ESCOLAS DE SAMBA",
+    "desc": "Dez! Nota dez! O Brasil inteiro gruda na Tarde: teto da Tarde dispara para 32 nesta rodada!",
+    "icon": "slot_tarde",
+    "accent": "#ec4899",
+    "badges": [
+      {
+        "icon": "slot_tarde",
+        "text": "32"
+      }
+    ],
+    "sfx": "fanfare",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "auditorio": 2
+    },
+    "slot_caps": {
+      "tarde": 32
+    }
+  },
+  {
+    "id": "final_bbb",
+    "title": "GRANDE FINAL DO BBB",
+    "desc": "Votação recorde! +2 em Dramaturgia e Auditório; teto da Madrugada sobe para 24.",
+    "icon": "slot_madrugada",
+    "accent": "#a855f7",
+    "badges": [
+      {
+        "icon": "slot_madrugada",
+        "text": "24"
+      },
+      {
+        "icon": "genre_auditorio",
+        "text": "+2"
+      }
+    ],
+    "sfx": "piao",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "dramaturgia": 2,
+      "auditorio": 2
+    },
+    "slot_caps": {
+      "madrugada": 24
+    }
+  },
+  {
+    "id": "greve_roteiristas",
+    "title": "GREVE DOS ROTEIRISTAS",
+    "desc": "Crise nos estúdios! Dramaturgia perde -2 cartas da pilha, mas Horários Alugados pagam +2 dinheiro extra!",
+    "icon": "trend_down",
+    "accent": "#b91c1c",
+    "badges": [
+      {
+        "icon": "genre_dramaturgia",
+        "text": "-2"
+      },
+      {
+        "icon": "commercials",
+        "text": "+2"
+      }
+    ],
+    "sfx": "plantao",
+    "min_turn": 1,
+    "enabled": true,
+    "stack_deltas": {
+      "dramaturgia": -2
+    },
+    "extra_indie_cash": 2
+  },
+  {
+    "id": "especial_fim_ano",
+    "title": "ESPECIAL DE FIM DE ANO",
+    "desc": "Roberto Carlos na tela! +1 carta em todas as pilhas e todos os Combos valem o dobro nesta rodada!",
+    "icon": "combo",
+    "accent": "#d4a853",
+    "badges": [
+      {
+        "icon": "combo",
+        "text": "2x"
+      },
+      {
+        "icon": "trend_up",
+        "text": "+1"
+      }
+    ],
+    "sfx": "fanfare",
+    "min_turn": 5,
+    "enabled": true,
+    "stack_deltas": {
+      "jornalismo": 1,
+      "esportes": 1,
+      "dramaturgia": 1,
+      "auditorio": 1,
+      "infantil": 1
+    },
+    "double_combos": true
+  },
+  {
+    "id": "demissao_massa",
+    "title": "CORTE DE ORÇAMENTO NA TV",
+    "desc": "Passaralho nas redações! Emissoras com mais de 2 cartas na mão descartam 1 carta aleatória (volta à pilha) e todos ganham +2 dinheiro.",
+    "icon": "trend_down",
+    "accent": "#ef4444",
+    "badges": [
+      {
+        "icon": "draw",
+        "text": "-1 Mão"
+      },
+      {
+        "icon": "cash",
+        "text": "+2"
+      }
+    ],
+    "sfx": "plantao",
+    "min_turn": 2,
+    "enabled": true,
+    "stack_deltas": {},
+    "cash_all": 2,
+    "discard_rule": "over_2"
+  },
+  {
+    "id": "caca_talentos",
+    "title": "ASSÉDIO DA CONCORRÊNCIA",
+    "desc": "Briga pelos passes! Todas as emissoras (exceto a última colocada) descartam 1 carta aleatória da mão; a última colocada ganha +2 dinheiro.",
+    "icon": "steal",
+    "accent": "#f97316",
+    "badges": [
+      {
+        "icon": "steal",
+        "text": "-1 Líderes"
+      },
+      {
+        "icon": "cash",
+        "text": "+2 Último"
+      }
+    ],
+    "sfx": "plantao",
+    "min_turn": 3,
+    "enabled": true,
+    "stack_deltas": {},
+    "discard_rule": "non_last"
+  },
+  {
+    "id": "escandalo_bastidores",
+    "title": "VAZOU NOS BASTIDORES!",
+    "desc": "Escândalo na imprensa! Emissoras sem blindagem com 4 ou mais cartas na mão descartam 1 carta aleatória (volta à pilha); +2 em Jornalismo.",
+    "icon": "polemico",
+    "accent": "#dc2626",
+    "badges": [
+      {
+        "icon": "polemico",
+        "text": "4+ Mão -1"
+      },
+      {
+        "icon": "genre_jornalismo",
+        "text": "+2"
+      }
+    ],
+    "sfx": "plantao",
+    "min_turn": 3,
+    "enabled": true,
+    "stack_deltas": {
+      "jornalismo": 2
+    },
+    "discard_rule": "hoarders_4"
+  }
+]

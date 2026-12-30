@@ -58,6 +58,7 @@ LEGACY_GENRE_MAP: dict[str, GenreId] = {
     "infantil": GenreId.INFANTIL,
 }
 
+
 def load_abilities() -> list[dict[str, Any]]:
     """Load tunable card ability definitions & numeric parameters from `engine/data/abilities.json`."""
     path = DATA_DIR / "abilities.json"
@@ -80,114 +81,45 @@ def ab_val(ab_id: str, key: str, default: int) -> int:
         return default
     return int(vals[key])
 
-# ---------------- 7 Brazilian TV Broadcasters ----------------
-BROADCASTERS: dict[str, BroadcasterSpec] = {
-    "globo": BroadcasterSpec(
-        id="globo",
-        name="Globo",
-        champion="Faustão",
-        logo="assets/emissoras/logo02globo.png",
-        champion_img="assets/emissoras/ch_faustao.jpg",
-        color="#0ea5e9",
-        starting_cash=6,
-        passive_title="Padrão Globo",
-        passive_desc="Sua atração no Horário Nobre ganha +7 de audiência toda rodada.",
-        passive_badge="Nobre +7",
-        trump_name="Plantão Urgente",
-        trump_desc="1x/jogo: Repõe +3 cartas em uma pilha de gênero e dá +6 de audiência às suas atrações desse gênero nesta rodada.",
-        trump_badge="+3 Dem / Boost",
-    ),
-    "sbt": BroadcasterSpec(
-        id="sbt",
-        name="SBT",
-        champion="Silvio Santos",
-        logo="assets/emissoras/logo05sbt.png",
-        champion_img="assets/emissoras/ch_silvio.jpg",
-        color="#eab308",
-        starting_cash=5,
-        passive_title="Quem Quer Dinheiro?",
-        passive_desc="1º comercial rende +1 dinheiro extra; atrações de Auditório ganham +1 de audiência; sorte ampliada em Pião e Dado.",
-        passive_badge="Caixa / Audit.+1 / Pião",
-        trump_name="Aviãozinho",
-        trump_desc="1x/jogo: Ganhe +6 dinheiro imediatamente e +8 de audiência em Auditório/Humor nesta rodada.",
-        trump_badge="+6 Caixa",
-    ),
-    "record": BroadcasterSpec(
-        id="record",
-        name="Record",
-        champion="Xuxa",
-        logo="assets/emissoras/logo04record.png",
-        champion_img="assets/emissoras/ch04xuxa.jpg",
-        color="#ef4444",
-        starting_cash=5,
-        passive_title="Só Para Baixinhos",
-        passive_desc="Dramaturgia e Humor custam -1 dinheiro; atrações C.E. Livre ganham +3 de audiência.",
-        passive_badge="-1 Custo / L +3",
-        trump_name="Nave da Xuxa",
-        trump_desc="1x/jogo: Ignora a Classificação Etária nesta rodada, ganha +2 dinheiro e a atração baixada ganha +14 de audiência.",
-        trump_badge="C.E. Livre +14",
-    ),
-    "band": BroadcasterSpec(
-        id="band",
-        name="Band",
-        champion="Ana Paula Padrão",
-        logo="assets/emissoras/logo01band.png",
-        champion_img="assets/emissoras/ch_ana.jpg",
-        color="#22c55e",
-        starting_cash=5,
-        passive_title="Faltam 10 Segundos!",
-        passive_desc="Atração na Madrugada gera +1 dinheiro e +4 de audiência toda rodada (+7 nos turnos 7–10).",
-        passive_badge="Madrug. +Caixa/IBOPE",
-        trump_name="Cine Band Privê",
-        trump_desc="1x/jogo: Dobra a audiência da sua Madrugada nesta rodada e rende +3 dinheiro.",
-        trump_badge="2x Madrug. +3",
-    ),
-    "mtv": BroadcasterSpec(
-        id="mtv",
-        name="MTV",
-        champion="João Gordo",
-        logo="assets/emissoras/logo03mtv.png",
-        champion_img="assets/emissoras/ch_gordo.jpg",
-        color="#a855f7",
-        starting_cash=5,
-        passive_title="Quebrou Minha Mesa!",
-        passive_desc="Atrações C.E. 16 ou 18 ganham +7 de audiência toda rodada (C.E. 14 ganha +3).",
-        passive_badge="14/16/18 +3/+7",
-        trump_name="Sabotagem",
-        trump_desc="1x/jogo: Retira -4 cartas da pilha de gênero escolhida e dá +8 de audiência para suas atrações 16/18 na rodada.",
-        trump_badge="-4 Demanda",
-    ),
-    "cultura": BroadcasterSpec(
-        id="cultura",
-        name="TV Cultura",
-        champion="Castelo Rá-Tim-Bum",
-        logo="assets/emissoras/logo06cultura.svg",
-        champion_img="assets/emissoras/ch_castelo.jpg",
-        color="#0d9488",
-        starting_cash=4,
-        passive_title="Acervo Clássico",
-        passive_desc="Imune à fadiga ao Manter Grade; atrações C.E. Livre ou Jornalismo ganham +3 de audiência na Manhã e Tarde.",
-        passive_badge="Sem Fadiga / Manhã-Tarde",
-        trump_name="Roda Viva Especial",
-        trump_desc="1x/jogo: Repõe +2 cartas em duas pilhas de demanda e dá +12 de audiência à sua melhor atração de Manhã ou Tarde.",
-        trump_badge="+2/+2 Dem / 2x",
-    ),
-    "redetv": BroadcasterSpec(
-        id="redetv",
-        name="RedeTV!",
-        champion="João Kléber",
-        logo="assets/emissoras/logo07redetv.svg",
-        champion_img="assets/emissoras/ch_joaokleber.jpg",
-        color="#dc2626",
-        starting_cash=5,
-        passive_title="Para, Para, Para!",
-        passive_desc="Ao Alugar Horário, ganha +2 dinheiro extra, contrato dura -1 rodada e Produções Independentes geram +12 de audiência!",
-        passive_badge="Aluguel +2/+12 / -1 Rd",
-        trump_name="Teste de Fidelidade",
-        trump_desc="1x/jogo: Rouba 12 de audiência de cada rival no horário da sua maior C.E. e ganha +3 dinheiro.",
-        trump_badge="Rouba 12 +3",
-    ),
-}
+
+def load_broadcasters() -> tuple[list[dict[str, Any]], dict[str, BroadcasterSpec]]:
+    """Load all Brazilian TV Broadcasters from `engine/data/broadcasters.json`."""
+    path = DATA_DIR / "broadcasters.json"
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    specs: dict[str, BroadcasterSpec] = {}
+    for item in raw:
+        specs[item["id"]] = BroadcasterSpec(
+            id=item["id"],
+            name=item["name"],
+            champion=item["champion"],
+            logo=item["logo"],
+            champion_img=item["champion_img"],
+            color=item["color"],
+            starting_cash=int(item.get("starting_cash", 5)),
+            passive_title=item["passive_title"],
+            passive_desc=item["passive_desc"],
+            passive_badge=item["passive_badge"],
+            trump_name=item["trump_name"],
+            trump_desc=item["trump_desc"],
+            trump_badge=item["trump_badge"],
+        )
+    return raw, specs
+
+
+BROADCASTER_METADATA, BROADCASTERS = load_broadcasters()
+BROADCASTER_CONFIG: dict[str, dict[str, Any]] = {b["id"]: b for b in BROADCASTER_METADATA}
+
+
+def b_val(bid: str, key: str, default: int) -> int:
+    """Read a configured integer parameter for a broadcaster from `broadcasters.json`."""
+    cfg = BROADCASTER_CONFIG.get(bid)
+    if not cfg:
+        return default
+    vals = cfg.get("values") or {}
+    if key not in vals:
+        return default
+    return int(vals[key])
+
 
 # ---------------- 8 Independent Shows (Alugar Horário / Produção Independente) ----------------
 INDEPENDENT_SHOWS: dict[str, IndependentShow] = {
@@ -289,7 +221,7 @@ INDEPENDENT_SHOWS: dict[str, IndependentShow] = {
     ),
 }
 
-# ---------------- 5 Fallback Estagiário / Influencer Cards (when demand stack cannot supply) ----------------
+# ---------------- 5 Estagiário / Influencer Fallback Cards (Empty Stack) ----------------
 INTERN_CARDS: dict[GenreId, Card] = {
     GenreId.JORNALISMO: Card(
         id=901,
@@ -378,284 +310,27 @@ INTERN_CARDS: dict[GenreId, Card] = {
     ),
 }
 
-# ---------------- 20 Brazilian TV Events (10 drawn per match!) ----------------
-TV_EVENTS: list[dict[str, Any]] = [
-    {
-        "id": "plantao_globo",
-        "title": "PLANTÃO DA GLOBO",
-        "desc": "Notícia urgente interrompe a programação! +3 cartas na pilha de Jornalismo.",
-        "icon": "event_plantao",
-        "accent": "#ef4444",
-        "badges": [{"icon": "genre_jornalismo", "text": "+3"}],
-        "sfx": "plantao",
-        "stack_deltas": {"jornalismo": 3},
-    },
-    {
-        "id": "final_copa",
-        "title": "FINAL DA COPA DO MUNDO",
-        "desc": "O Brasil parou! +3 cartas em Esportes e atrações de Esportes custam -1 dinheiro.",
-        "icon": "genre_esportes",
-        "accent": "#10b981",
-        "badges": [{"icon": "genre_esportes", "text": "+3"}, {"icon": "cash", "text": "-1"}],
-        "sfx": "copa",
-        "stack_deltas": {"esportes": 3},
-        "discount_genre": "esportes",
-    },
-    {
-        "id": "capitulo_final",
-        "title": "CAPÍTULO FINAL DA NOVELA",
-        "desc": "Quem matou Odete Roitman? +3 cartas em Dramaturgia e +6 de audiência para cada atração de Dramaturgia.",
-        "icon": "genre_dramaturgia",
-        "accent": "#8b5cf6",
-        "badges": [{"icon": "genre_dramaturgia", "text": "+3"}],
-        "sfx": "fanfare",
-        "stack_deltas": {"dramaturgia": 3},
-        "boost_genre_flat": {"dramaturgia": 6},
-    },
-    {
-        "id": "domingo_parque",
-        "title": "DOMINGO NO PARQUE",
-        "desc": "Auditório lotado! +3 cartas em Auditório e todas as emissoras ganham +1 dinheiro.",
-        "icon": "piao",
-        "accent": "#ec4899",
-        "badges": [{"icon": "genre_auditorio", "text": "+3"}, {"icon": "cash", "text": "+1"}],
-        "sfx": "piao",
-        "stack_deltas": {"auditorio": 3},
-        "cash_all": 1,
-    },
-    {
-        "id": "ferias_escolares",
-        "title": "FÉRIAS ESCOLARES",
-        "desc": "Criançada em casa! +3 cartas em Humor & Infantil e teto da Manhã sobe para 22.",
-        "icon": "genre_infantil",
-        "accent": "#f59e0b",
-        "badges": [{"icon": "genre_infantil", "text": "+3"}, {"icon": "slot_manha", "text": "22"}],
-        "sfx": "fanfare",
-        "stack_deltas": {"infantil": 3},
-        "slot_caps": {"manha": 22},
-    },
-    {
-        "id": "classificacao_livre",
-        "title": "VIRADA CULTURAL NA TV",
-        "desc": "Restrições de Classificação Etária suspensas nesta rodada!",
-        "icon": "unlock",
-        "accent": "#06b6d4",
-        "badges": [{"icon": "unlock", "text": "C.E. Livre"}],
-        "sfx": "fanfare",
-        "stack_deltas": {},
-        "ignore_age": True,
-    },
-    {
-        "id": "apagao_nacional",
-        "title": "APAGÃO NACIONAL",
-        "desc": "Queda de energia derruba o teto de todos os horários em 20%, mas Comerciais pagam +1 extra.",
-        "icon": "trump",
-        "accent": "#eab308",
-        "badges": [{"icon": "commercials", "text": "+1"}, {"icon": "ibope", "text": "-20%"}],
-        "sfx": "plantao",
-        "stack_deltas": {},
-        "cap_multiplier": 0.8,
-        "extra_commercial_cash": 1,
-    },
-    {
-        "id": "treta_ao_vivo",
-        "title": "TRETA AO VIVO NO ESTÚDIO",
-        "desc": "Barraco ao vivo! Atrações C.E. 16 e 18 ganham +6 de audiência e +1 carta em Auditório e Jornalismo.",
-        "icon": "polemico",
-        "accent": "#f97316",
-        "badges": [{"icon": "polemico", "text": "16/18 +6"}],
-        "sfx": "plantao",
-        "stack_deltas": {"auditorio": 1, "jornalismo": 1},
-        "adult_power_bonus": 6,
-    },
-    {
-        "id": "black_friday",
-        "title": "SHOW DE PATROCÍNIO",
-        "desc": "Anunciantes em peso! Todas as atrações custam -1 dinheiro (mín. 0) nesta rodada.",
-        "icon": "cash",
-        "accent": "#22c55e",
-        "badges": [{"icon": "cash", "text": "-1 Todos"}],
-        "sfx": "piao",
-        "stack_deltas": {},
-        "discount_all": 1,
-    },
-    {
-        "id": "festival_reprise",
-        "title": "VALE A PENA VER DE NOVO",
-        "desc": "Nostalgia total: +1 carta em todas as 5 pilhas de demanda e sem fadiga ao Manter Grade!",
-        "icon": "tv",
-        "accent": "#6366f1",
-        "badges": [{"icon": "trend_up", "text": "+1 Todos"}],
-        "sfx": "fanfare",
-        "stack_deltas": {
-            "jornalismo": 1,
-            "esportes": 1,
-            "dramaturgia": 1,
-            "auditorio": 1,
-            "infantil": 1,
-        },
-        "no_fatigue": True,
-    },
-    # --- 10 NEW CLASSIC BRAZILIAN TV EVENTS ---
-    {
-        "id": "trofeu_imprensa",
-        "title": "TROFÉU IMPRENSA",
-        "desc": "Noite de gala! Quem liderar cada horário nesta rodada ganha +2 IBOPE bônus de prestígio!",
-        "icon": "crown",
-        "accent": "#d4a853",
-        "badges": [{"icon": "crown", "text": "Líder +2"}],
-        "sfx": "fanfare",
-        "stack_deltas": {"auditorio": 1, "dramaturgia": 1},
-        "slot_winner_bonus": 2,
-        "min_turn": 4,
-    },
-    {
-        "id": "teleton",
-        "title": "TELETON AO VIVO",
-        "desc": "Maratona solidária! +2 em Auditório e Humor; quem tiver atração C.E. Livre ganha +2 dinheiro e +4 de audiência nela.",
-        "icon": "users",
-        "accent": "#0ea5e9",
-        "badges": [{"icon": "genre_auditorio", "text": "+2"}, {"icon": "genre_infantil", "text": "+2"}],
-        "sfx": "piao",
-        "stack_deltas": {"auditorio": 2, "infantil": 2},
-        "livre_bonus_cash": 2,
-        "livre_power_bonus": 4,
-    },
-    {
-        "id": "crianca_esperanca",
-        "title": "CRIANÇA ESPERANÇA",
-        "desc": "Show de estrelas! Teto do Horário Nobre sobe para 40 nesta rodada e todos ganham +1 dinheiro.",
-        "icon": "slot_nobre",
-        "accent": "#f43f5e",
-        "badges": [{"icon": "slot_nobre", "text": "40"}, {"icon": "cash", "text": "+1"}],
-        "sfx": "fanfare",
-        "stack_deltas": {"auditorio": 1, "infantil": 1},
-        "slot_caps": {"horario_nobre": 40},
-        "cash_all": 1,
-    },
-    {
-        "id": "horario_eleitoral",
-        "title": "HORÁRIO ELEITORAL GRATUITO",
-        "desc": "Metade do Brasil desliga a TV: tetos de Noite (10) e Horário Nobre (16) caem, mas comerciais rendem +1 extra.",
-        "icon": "genre_jornalismo",
-        "accent": "#64748b",
-        "badges": [{"icon": "slot_nobre", "text": "16"}, {"icon": "commercials", "text": "+1"}],
-        "sfx": "plantao",
-        "stack_deltas": {"jornalismo": 2},
-        "slot_caps": {"noite": 10, "horario_nobre": 16},
-        "extra_commercial_cash": 1,
-    },
-    {
-        "id": "debate_presidencial",
-        "title": "DEBATE PRESIDENCIAL",
-        "desc": "Clima quente no estúdio! +3 cartas em Jornalismo e Jornalismo dobra a audiência no Horário Nobre!",
-        "icon": "event_plantao",
-        "accent": "#2563eb",
-        "badges": [{"icon": "genre_jornalismo", "text": "+3 / 2x"}],
-        "sfx": "plantao",
-        "stack_deltas": {"jornalismo": 3},
-        "prime_jornalismo_double": True,
-    },
-    {
-        "id": "final_libertadores",
-        "title": "FINAL DA LIBERTADORES",
-        "desc": "Decisão sul-americana! +3 em Esportes e o teto da Noite sobe para 28.",
-        "icon": "genre_esportes",
-        "accent": "#16a34a",
-        "badges": [{"icon": "genre_esportes", "text": "+3"}, {"icon": "slot_noite", "text": "28"}],
-        "sfx": "copa",
-        "stack_deltas": {"esportes": 3},
-        "slot_caps": {"noite": 28},
-    },
-    {
-        "id": "apuracao_carnaval",
-        "title": "APURAÇÃO DAS ESCOLAS DE SAMBA",
-        "desc": "Dez! Nota dez! O Brasil inteiro gruda na Tarde: teto da Tarde dispara para 32 nesta rodada!",
-        "icon": "slot_tarde",
-        "accent": "#ec4899",
-        "badges": [{"icon": "slot_tarde", "text": "32"}],
-        "sfx": "fanfare",
-        "stack_deltas": {"auditorio": 2},
-        "slot_caps": {"tarde": 32},
-    },
-    {
-        "id": "final_bbb",
-        "title": "GRANDE FINAL DO BBB",
-        "desc": "Votação recorde! +2 em Dramaturgia e Auditório; teto da Madrugada sobe para 24.",
-        "icon": "slot_madrugada",
-        "accent": "#a855f7",
-        "badges": [{"icon": "slot_madrugada", "text": "24"}, {"icon": "genre_auditorio", "text": "+2"}],
-        "sfx": "piao",
-        "stack_deltas": {"dramaturgia": 2, "auditorio": 2},
-        "slot_caps": {"madrugada": 24},
-    },
-    {
-        "id": "greve_roteiristas",
-        "title": "GREVE DOS ROTEIRISTAS",
-        "desc": "Crise nos estúdios! Dramaturgia perde -2 cartas da pilha, mas Horários Alugados pagam +2 dinheiro extra!",
-        "icon": "trend_down",
-        "accent": "#b91c1c",
-        "badges": [{"icon": "genre_dramaturgia", "text": "-2"}, {"icon": "commercials", "text": "+2"}],
-        "sfx": "plantao",
-        "stack_deltas": {"dramaturgia": -2},
-        "extra_indie_cash": 2,
-    },
-    {
-        "id": "especial_fim_ano",
-        "title": "ESPECIAL DE FIM DE ANO",
-        "desc": "Roberto Carlos na tela! +1 carta em todas as pilhas e todos os Combos valem o dobro nesta rodada!",
-        "icon": "combo",
-        "accent": "#d4a853",
-        "badges": [{"icon": "combo", "text": "2x"}, {"icon": "trend_up", "text": "+1"}],
-        "sfx": "fanfare",
-        "stack_deltas": {
-            "jornalismo": 1,
-            "esportes": 1,
-            "dramaturgia": 1,
-            "auditorio": 1,
-            "infantil": 1,
-        },
-        "double_combos": True,
-        "min_turn": 5,
-    },
-    {
-        "id": "demissao_massa",
-        "title": "CORTE DE ORÇAMENTO NA TV",
-        "desc": "Passaralho nas redações! Emissoras com mais de 2 cartas na mão descartam 1 carta aleatória (volta à pilha) e todos ganham +2 dinheiro.",
-        "icon": "trend_down",
-        "accent": "#ef4444",
-        "badges": [{"icon": "draw", "text": "-1 Mão"}, {"icon": "cash", "text": "+2"}],
-        "sfx": "plantao",
-        "stack_deltas": {},
-        "cash_all": 2,
-        "discard_rule": "over_2",
-        "min_turn": 2,
-    },
-    {
-        "id": "caca_talentos",
-        "title": "ASSÉDIO DA CONCORRÊNCIA",
-        "desc": "Briga pelos passes! Todas as emissoras (exceto a última colocada) descartam 1 carta aleatória da mão; a última colocada ganha +2 dinheiro.",
-        "icon": "steal",
-        "accent": "#f97316",
-        "badges": [{"icon": "steal", "text": "-1 Líderes"}, {"icon": "cash", "text": "+2 Último"}],
-        "sfx": "plantao",
-        "stack_deltas": {},
-        "discard_rule": "non_last",
-        "min_turn": 3,
-    },
-    {
-        "id": "escandalo_bastidores",
-        "title": "VAZOU NOS BASTIDORES!",
-        "desc": "Escândalo na imprensa! Emissoras sem blindagem com 4 ou mais cartas na mão descartam 1 carta aleatória (volta à pilha); +2 em Jornalismo.",
-        "icon": "polemico",
-        "accent": "#dc2626",
-        "badges": [{"icon": "polemico", "text": "4+ Mão -1"}, {"icon": "genre_jornalismo", "text": "+2"}],
-        "sfx": "plantao",
-        "stack_deltas": {"jornalismo": 2},
-        "discard_rule": "hoarders_4",
-        "min_turn": 3,
-    },
-]
+
+def load_events() -> list[dict[str, Any]]:
+    """Load all Brazilian TV Events from `engine/data/events.json`."""
+    path = DATA_DIR / "events.json"
+    if not path.is_file():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def load_bot_configs() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Load bot strategy parameter definitions & profiles from `engine/data/bots.json`."""
+    path = DATA_DIR / "bots.json"
+    if not path.is_file():
+        return [], []
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    return raw.get("param_defs", []), raw.get("profiles", [])
+
+
+TV_EVENTS: list[dict[str, Any]] = load_events()
+BOT_PARAM_DEFS, BOT_PROFILES = load_bot_configs()
+BOT_PROFILES_BY_ID: dict[str, dict[str, Any]] = {p["id"]: p for p in BOT_PROFILES}
 
 LOADING_TIPS: list[str] = [
     "Checando se alguém morreu...",
@@ -725,13 +400,12 @@ def load_game_settings() -> dict[str, Any]:
     return json.loads(cfg_path.read_text(encoding="utf-8"))
 
 
-def apply_game_settings(settings: dict[str, Any] | None = None) -> int:
-    """Apply saved game_settings.json overrides to BROADCASTERS, INDEPENDENT_SHOWS and max_turns."""
+def apply_game_settings(settings: dict[str, Any] | None = None) -> tuple[int, int]:
+    """Apply saved game_settings.json overrides to INDEPENDENT_SHOWS, max_turns & first_event_turn."""
     cfg = settings if settings is not None else load_game_settings()
     for bid, b_ov in (cfg.get("broadcasters") or {}).items():
-        if bid in BROADCASTERS and isinstance(b_ov, dict):
-            if "starting_cash" in b_ov:
-                BROADCASTERS[bid].starting_cash = max(0, int(b_ov["starting_cash"]))
+        if bid in BROADCASTERS and isinstance(b_ov, dict) and "starting_cash" in b_ov:
+            BROADCASTERS[bid].starting_cash = max(0, int(b_ov["starting_cash"]))
     for iid, i_ov in (cfg.get("independent_shows") or {}).items():
         if iid in INDEPENDENT_SHOWS and isinstance(i_ov, dict):
             if "contract_turns" in i_ov:
@@ -740,10 +414,12 @@ def apply_game_settings(settings: dict[str, Any] | None = None) -> int:
                 INDEPENDENT_SHOWS[iid].upfront_cash = max(0, int(i_ov["upfront_cash"]))
             if "per_turn_cash" in i_ov:
                 INDEPENDENT_SHOWS[iid].per_turn_cash = max(0, int(i_ov["per_turn_cash"]))
-    return max(1, min(20, int(cfg.get("max_turns", 10))))
+    max_turns = max(1, min(20, int(cfg.get("max_turns", 10))))
+    first_event_turn = max(1, min(20, int(cfg.get("first_event_turn", 1))))
+    return max_turns, first_event_turn
 
 
-DEFAULT_MAX_TURNS: int = apply_game_settings()
+DEFAULT_MAX_TURNS, DEFAULT_FIRST_EVENT_TURN = apply_game_settings()
 ALL_CARDS: list[Card] = load_catalog()
 CARDS_BY_ID: dict[int, Card] = {c.id: c for c in ALL_CARDS}
 for _icard in INTERN_CARDS.values():

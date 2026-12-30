@@ -19,7 +19,7 @@ def build_web_bundle() -> dict[str, str]:
         rel = f"ce_engine/{py_file.name}"
         files[rel] = py_file.read_text(encoding="utf-8")
 
-    for data_name in ("cards.json", "game_settings.json", "abilities.json"):
+    for data_name in ("cards.json", "game_settings.json", "abilities.json", "broadcasters.json", "events.json", "bots.json"):
         dpath = ENGINE_ROOT / "data" / data_name
         if dpath.is_file():
             files[f"data/{data_name}"] = dpath.read_text(encoding="utf-8")

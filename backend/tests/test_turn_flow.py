@@ -119,7 +119,7 @@ async def test_full_10_turn_websocket_flow() -> None:
                         "https://bsguedes.github.io",
                     ), "CORS header missing!"
                     meta = json.loads(resp.read().decode())
-                    assert len(meta["broadcasters"]) == 7, "Expected 7 broadcasters!"
+                    assert len(meta["broadcasters"]) == 10, f"Expected 10 broadcasters, got {len(meta['broadcasters'])}!"
                     assert len(meta["independent_shows"]) == 8, "Expected 8 independent shows!"
                     for b in meta["broadcasters"].values():
                         assert not b["logo"].startswith("/static/"), f"Hardcoded /static/ in {b['logo']}"
