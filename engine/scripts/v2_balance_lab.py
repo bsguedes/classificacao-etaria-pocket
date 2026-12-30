@@ -272,6 +272,7 @@ def play_single_match(
     random.seed(seed)
 
     room = GameRoom("SIM")
+    room.state.max_turns = 10
     pids: list[str] = []
     # Use human players (is_bot=False) so we drive them via our evolved BotGenomes cleanly!
     for i, bid in enumerate(broadcasters_in_match):

@@ -1,6 +1,7 @@
 .git/
 .github/
 .venv/
+admin/
 frontend/
 **/__pycache__/
 **/*.pyc

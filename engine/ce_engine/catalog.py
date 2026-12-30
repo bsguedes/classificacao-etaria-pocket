@@ -49,10 +49,36 @@ GENRE_META: dict[GenreId, dict[str, str]] = {
 LEGACY_GENRE_MAP: dict[str, GenreId] = {
     "jornalismo": GenreId.JORNALISMO,
     "esporte": GenreId.ESPORTES,
+    "esportes": GenreId.ESPORTES,
     "novela_show": GenreId.DRAMATURGIA,
+    "dramaturgia": GenreId.DRAMATURGIA,
     "entretenimento": GenreId.AUDITORIO,
+    "auditorio": GenreId.AUDITORIO,
     "humor": GenreId.INFANTIL,
+    "infantil": GenreId.INFANTIL,
 }
+
+def load_abilities() -> list[dict[str, Any]]:
+    """Load tunable card ability definitions & numeric parameters from `engine/data/abilities.json`."""
+    path = DATA_DIR / "abilities.json"
+    if not path.is_file():
+        return []
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+ABILITY_METADATA: list[dict[str, Any]] = load_abilities()
+ABILITY_CONFIG: dict[str, dict[str, Any]] = {a["id"]: a for a in ABILITY_METADATA}
+
+
+def ab_val(ab_id: str, key: str, default: int) -> int:
+    """Read a configured integer parameter for an ability from `abilities.json`."""
+    cfg = ABILITY_CONFIG.get(ab_id)
+    if not cfg:
+        return default
+    vals = cfg.get("values") or {}
+    if key not in vals:
+        return default
+    return int(vals[key])
 
 # ---------------- 7 Brazilian TV Broadcasters ----------------
 BROADCASTERS: dict[str, BroadcasterSpec] = {
@@ -662,7 +688,7 @@ def load_catalog() -> list[Card]:
             age_str = "L"
         ibope = int(item.get("ibope", 4))
         base_success = max(2, min(8, ibope))
-        base_cash = 1 if item.get("ability_type") == "cash" else 0
+        base_cash = ab_val("cash", "per_turn_cash", 1) if item.get("ability_type") == "cash" else 0
         param = dict(item.get("ability_param", {}))
         if "genre" in param and param["genre"] in LEGACY_GENRE_MAP:
             param["genre"] = LEGACY_GENRE_MAP[param["genre"]].value
@@ -691,6 +717,33 @@ def load_catalog() -> list[Card]:
     return cards
 
 
+def load_game_settings() -> dict[str, Any]:
+    """Load tunable settings from `engine/data/game_settings.json` (if present)."""
+    cfg_path = DATA_DIR / "game_settings.json"
+    if not cfg_path.is_file():
+        return {}
+    return json.loads(cfg_path.read_text(encoding="utf-8"))
+
+
+def apply_game_settings(settings: dict[str, Any] | None = None) -> int:
+    """Apply saved game_settings.json overrides to BROADCASTERS, INDEPENDENT_SHOWS and max_turns."""
+    cfg = settings if settings is not None else load_game_settings()
+    for bid, b_ov in (cfg.get("broadcasters") or {}).items():
+        if bid in BROADCASTERS and isinstance(b_ov, dict):
+            if "starting_cash" in b_ov:
+                BROADCASTERS[bid].starting_cash = max(0, int(b_ov["starting_cash"]))
+    for iid, i_ov in (cfg.get("independent_shows") or {}).items():
+        if iid in INDEPENDENT_SHOWS and isinstance(i_ov, dict):
+            if "contract_turns" in i_ov:
+                INDEPENDENT_SHOWS[iid].contract_turns = max(1, int(i_ov["contract_turns"]))
+            if "upfront_cash" in i_ov:
+                INDEPENDENT_SHOWS[iid].upfront_cash = max(0, int(i_ov["upfront_cash"]))
+            if "per_turn_cash" in i_ov:
+                INDEPENDENT_SHOWS[iid].per_turn_cash = max(0, int(i_ov["per_turn_cash"]))
+    return max(1, min(20, int(cfg.get("max_turns", 10))))
+
+
+DEFAULT_MAX_TURNS: int = apply_game_settings()
 ALL_CARDS: list[Card] = load_catalog()
 CARDS_BY_ID: dict[int, Card] = {c.id: c for c in ALL_CARDS}
 for _icard in INTERN_CARDS.values():

@@ -1,15 +1,22 @@
 """Classificação Etária Pocket — Pure Game Rules Engine (framework-agnostic)."""
 from .bots import choose_bot_action, choose_bot_draft
 from .catalog import (
+    ABILITY_CONFIG,
+    ABILITY_METADATA,
     ALL_CARDS,
     BOT_NAMES,
     BROADCASTERS,
     CARDS_BY_ID,
+    DEFAULT_MAX_TURNS,
     GENRE_META,
     INDEPENDENT_SHOWS,
     INTERN_CARDS,
     LOADING_TIPS,
     TV_EVENTS,
+    ab_val,
+    load_abilities,
+    load_catalog,
+    load_game_settings,
 )
 from .engine import GameRoom, demand_category, demand_multiplier, gen_room_code
 from .models import (

@@ -1,0 +1,68 @@
+{
+  "max_turns": 2,
+  "broadcasters": {
+    "globo": {
+      "starting_cash": 6
+    },
+    "sbt": {
+      "starting_cash": 5
+    },
+    "record": {
+      "starting_cash": 5
+    },
+    "band": {
+      "starting_cash": 5
+    },
+    "mtv": {
+      "starting_cash": 5
+    },
+    "cultura": {
+      "starting_cash": 4
+    },
+    "redetv": {
+      "starting_cash": 5
+    }
+  },
+  "independent_shows": {
+    "show_da_fe": {
+      "contract_turns": 3,
+      "upfront_cash": 1,
+      "per_turn_cash": 2
+    },
+    "tapete_persa": {
+      "contract_turns": 2,
+      "upfront_cash": 4,
+      "per_turn_cash": 1
+    },
+    "quiz_0900": {
+      "contract_turns": 2,
+      "upfront_cash": 2,
+      "per_turn_cash": 1
+    },
+    "polishop": {
+      "contract_turns": 2,
+      "upfront_cash": 3,
+      "per_turn_cash": 1
+    },
+    "tekpix": {
+      "contract_turns": 2,
+      "upfront_cash": 3,
+      "per_turn_cash": 1
+    },
+    "top_therm": {
+      "contract_turns": 3,
+      "upfront_cash": 2,
+      "per_turn_cash": 2
+    },
+    "tele_sena": {
+      "contract_turns": 2,
+      "upfront_cash": 2,
+      "per_turn_cash": 1
+    },
+    "taro_0900": {
+      "contract_turns": 2,
+      "upfront_cash": 2,
+      "per_turn_cash": 1
+    }
+  }
+}

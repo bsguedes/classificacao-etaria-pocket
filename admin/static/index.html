@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CE Pocket — Admin Studio (Local)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="toast-wrap"></div>
+
+  <header class="topbar">
+    <div class="topbar-brand">
+      <span class="tag-local">LOCAL ONLY • 127.0.0.1</span>
+      <h1>CLASSIFICAÇÃO ETÁRIA POCKET <span class="brand-sub">ADMIN STUDIO</span></h1>
+    </div>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="cards">CARTAS (<span id="tab-cards-count">100</span>)</button>
+      <button class="tab" data-tab="abilities">HABILIDADES (<span id="tab-abilities-count">23</span>)</button>
+      <button class="tab" data-tab="settings">EMISSORAS &amp; REGRAS</button>
+      <button class="tab" data-tab="lab">TESTES &amp; BALANCEAMENTO</button>
+    </nav>
+
+    <div class="topbar-actions">
+      <span id="dirty-pill" class="dirty-pill hidden"><strong id="dirty-count">0</strong> não salvas</span>
+      <button id="btn-revert" class="btn btn-outline" disabled>DESCARTAR</button>
+      <button id="btn-save" class="btn btn-brass" disabled>SALVAR NA ENGINE</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- TAB 1: CARDS EDITOR -->
+    <section id="panel-cards" class="panel active">
+      <div class="toolbar">
+        <input id="filter-search" type="search" placeholder="Buscar carta por nome, ID ou lore..." />
+        <select id="filter-genre">
+          <option value="">Todos os Gêneros</option>
+        </select>
+        <select id="filter-age">
+          <option value="">Todas C.E.</option>
+          <option value="L">C.E. Livre (L)</option>
+          <option value="12">C.E. 12</option>
+          <option value="14">C.E. 14</option>
+          <option value="16">C.E. 16</option>
+          <option value="18">C.E. 18</option>
+        </select>
+        <select id="filter-ability">
+          <option value="">Todas Habilidades</option>
+        </select>
+        <select id="filter-sort">
+          <option value="id">Ordenar: ID</option>
+          <option value="name">Ordenar: Nome</option>
+          <option value="cost_desc">Custo (maior → menor)</option>
+          <option value="cost_asc">Custo (menor → maior)</option>
+          <option value="ibope_desc">Audiência Base (maior → menor)</option>
+          <option value="ibope_asc">Audiência Base (menor → maior)</option>
+          <option value="ability">Habilidade</option>
+        </select>
+      </div>
+
+      <div class="summary-strip" id="cards-summary-strip"></div>
+
+      <div class="cards-split">
+        <div class="table-wrap">
+          <table class="cards-table">
+            <thead>
+              <tr>
+                <th style="width:44px">ID</th>
+                <th>Atração</th>
+                <th>Gênero</th>
+                <th style="width:52px">C.E.</th>
+                <th style="width:110px">Custo</th>
+                <th style="width:110px">Base</th>
+                <th>Habilidade</th>
+              </tr>
+            </thead>
+            <tbody id="cards-tbody"></tbody>
+          </table>
+        </div>
+
+        <aside id="card-inspector" class="inspector">
+          <div class="inspector-empty">Selecione uma carta na tabela para editar seus atributos, habilidade e parâmetros.</div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: ABILITIES EDITOR -->
+    <section id="panel-abilities" class="panel">
+      <div class="toolbar" style="grid-template-columns: 2fr 1fr">
+        <input id="filter-ab-search" type="search" placeholder="Buscar habilidade por nome, código ou efeito..." />
+        <div class="stat-chip" style="justify-content:center">Edite os parâmetros numéricos reais usados em <code>engine/data/abilities.json</code></div>
+      </div>
+      <div id="abilities-grid" class="abilities-grid"></div>
+    </section>
+
+    <!-- TAB 3: BROADCASTERS & SETTINGS -->
+    <section id="panel-settings" class="panel">
+      <div class="settings-grid">
+        <div class="box">
+          <div class="box-kicker">REGRAS GERAIS DA PARTIDA</div>
+          <div class="setting-row">
+            <div>
+              <label for="cfg-max-turns">NÚMERO DE RODADAS POR PARTIDA (max_turns)</label>
+              <div class="muted">Padrão oficial: 10 rodadas. Use 2 para testes rápidos de fluxo.</div>
+            </div>
+            <div class="stepper-group">
+              <button class="btn btn-xs btn-outline" id="btn-turns-2" type="button">2 RD (TESTE)</button>
+              <button class="btn btn-xs btn-outline" id="btn-turns-10" type="button">10 RD (PADRÃO)</button>
+              <input id="cfg-max-turns" type="number" min="1" max="20" value="10" style="width:76px;text-align:center" />
+            </div>
+          </div>
+        </div>
+
+        <div class="box">
+          <div class="box-kicker">AS 7 EMISSORAS — CAIXA INICIAL</div>
+          <div id="broadcasters-list" class="broadcasters-grid"></div>
+        </div>
+
+        <div class="box">
+          <div class="box-kicker">8 PRODUÇÕES INDEPENDENTES (ALUGAR HORÁRIO)</div>
+          <div class="table-wrap" style="max-height:none">
+            <table class="cards-table">
+              <thead>
+                <tr>
+                  <th>Programa</th>
+                  <th style="width:110px">Contrato (rd)</th>
+                  <th style="width:110px">Assinatura ($)</th>
+                  <th style="width:110px">Por Turno ($)</th>
+                  <th>Efeito</th>
+                </tr>
+              </thead>
+              <tbody id="indies-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: TESTS & SIMULATION -->
+    <section id="panel-lab" class="panel">
+      <div class="lab-grid">
+        <div class="box">
+          <div class="box-kicker">TESTES UNITÁRIOS DA ENGINE</div>
+          <p class="muted">Valida conservação física das 100 cartas, contratos, estagiários e categorias de demanda usando o estado salvo em <code>engine/data/</code>.</p>
+          <button id="btn-run-tests" class="btn btn-brass" type="button">RODAR engine/tests/test_engine.py</button>
+          <pre id="tests-output" class="console-out">Clique acima para executar os testes da engine.</pre>
+        </div>
+
+        <div class="box">
+          <div class="box-kicker">SIMULAÇÃO RÁPIDA DE BALANCEAMENTO</div>
+          <p class="muted">Roda partidas reais entre bots contra o catálogo salvo atualmente para medir o impacto das suas alterações nas 7 emissoras.</p>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px">
+            <select id="sim-matches" style="width:180px">
+              <option value="200">200 partidas (~3s)</option>
+              <option value="400" selected>400 partidas (~6s)</option>
+              <option value="1000">1.000 partidas (~15s)</option>
+            </select>
+            <button id="btn-run-sim" class="btn btn-brass" type="button">EXECUTAR SIMULAÇÃO</button>
+          </div>
+          <div id="sim-output" class="muted">Nenhuma simulação executada nesta sessão.</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="./app.js"></script>
+</body>
+</html>

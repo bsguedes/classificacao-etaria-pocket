@@ -78,7 +78,7 @@
     "ibope": 6,
     "ability_type": "bonus_genre_count",
     "ability_param": {
-      "genre": "humor",
+      "genre": "infantil",
       "per": 2
     },
     "ability_text": "+2 IBOPE para cada outro show de Humor na sua grade.",
@@ -553,7 +553,7 @@
     "ibope": 5,
     "ability_type": "boost_genre",
     "ability_param": {
-      "genre": "esporte",
+      "genre": "esportes",
       "delta": 1
     },
     "ability_text": "Sabe de quem? Aumenta demanda de Esporte em +1!",
@@ -588,7 +588,7 @@
     "ibope": 4,
     "ability_type": "bonus_genre_count",
     "ability_param": {
-      "genre": "esporte",
+      "genre": "esportes",
       "per": 2
     },
     "ability_text": "+2 IBOPE para cada outro show de Esporte na sua grade.",
@@ -625,7 +625,7 @@
     "ibope": 5,
     "ability_type": "bonus_genre_count",
     "ability_param": {
-      "genre": "esporte",
+      "genre": "esportes",
       "per": 2
     },
     "ability_text": "Rockgol! +2 IBOPE por cada show de Esporte na sua grade.",
@@ -755,7 +755,7 @@
     "ibope": 5,
     "ability_type": "boost_genre",
     "ability_param": {
-      "genre": "entretenimento",
+      "genre": "auditorio",
       "delta": 1
     },
     "ability_text": "Gracinha! Aumenta demanda de Entretenimento em +1.",
@@ -1041,7 +1041,7 @@
     "ibope": 5,
     "ability_type": "bonus_genre_count",
     "ability_param": {
-      "genre": "novela_show",
+      "genre": "dramaturgia",
       "per": 2
     },
     "ability_text": "Tururu! +2 IBOPE por cada outro show de Novela & Show.",
@@ -1217,7 +1217,7 @@
     "ibope": 5,
     "ability_type": "boost_genre",
     "ability_param": {
-      "genre": "esporte",
+      "genre": "esportes",
       "delta": 1
     },
     "ability_text": "Cavalinhos do Fantástico! Sobe demanda de Esportes.",
@@ -1359,7 +1359,7 @@
     "ibope": 7,
     "ability_type": "bonus_genre_count",
     "ability_param": {
-      "genre": "novela_show",
+      "genre": "dramaturgia",
       "per": 2
     },
     "ability_text": "Sem paciência pra quem tá começando! Sinergia de Dramaturgia.",
@@ -1378,7 +1378,7 @@
     "ibope": 6,
     "ability_type": "boost_genre",
     "ability_param": {
-      "genre": "novela_show",
+      "genre": "dramaturgia",
       "delta": 1
     },
     "ability_text": "Sinhozinho Malta! Impulsiona Dramaturgia.",
@@ -1553,7 +1553,7 @@
     "ibope": 5,
     "ability_type": "bonus_genre_count",
     "ability_param": {
-      "genre": "entretenimento",
+      "genre": "auditorio",
       "per": 2
     },
     "ability_text": "Pra quem você tira o chapéu? Sinergia de Auditório.",
@@ -1733,7 +1733,7 @@
     "ibope": 5,
     "ability_type": "bonus_genre_count",
     "ability_param": {
-      "genre": "humor",
+      "genre": "infantil",
       "per": 2
     },
     "ability_text": "Puta mundo injusto, meu! Sinergia de Humor.",

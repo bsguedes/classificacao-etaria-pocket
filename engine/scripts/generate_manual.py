@@ -9,6 +9,7 @@ if str(ENGINE_ROOT) not in sys.path:
     sys.path.insert(0, str(ENGINE_ROOT))
 
 from ce_engine import (
+    ABILITY_METADATA,
     ALL_CARDS,
     BROADCASTERS,
     GENRE_META,
@@ -22,31 +23,8 @@ from ce_engine import (
     TV_EVENTS,
 )
 
-
 ABILITY_DESC_GUIDE: list[tuple[str, str, str]] = [
-    ("evergreen", "Clássico Imortal", "Ganha +2 de audiência a cada rodada consecutiva no ar (até +8) e é imune à fadiga ao Manter Grade."),
-    ("steal_share", "Guerra de Audiência", "Ganha +2 e rouba 2 de audiência de cada rival desprotegido competindo no mesmo horário."),
-    ("lead_in", "Espera de Audiência", "Ganha +5 de audiência se o horário anterior tiver uma atração (ou +8 se o horário anterior render 20+ de audiência)."),
-    ("break_contract", "Quebra de Contrato", "Ganha +6 toda rodada; pode entrar por cima de um Horário Alugado ainda sob contrato, encerrando o contrato e ganhando +12 de audiência na rodada."),
-    ("merchan", "Merchan ao Vivo", "Gera +1 dinheiro por rodada ao rodar a grade (+2 dinheiro se a pilha de demanda do seu gênero tiver 8+ cartas)."),
-    ("sabotage_rival_genre", "Derrubar Concorrente", "Ao rodar a grade, ganha +6 de audiência e remove 1 carta da pilha do gênero mais usado pelos rivais neste mesmo horário."),
-    ("piao_discard", "Pião do Baú (Descarte)", "Toda rodada ao rodar a grade, gira o Pião (1–6): 5 ou 6 (4–6 no SBT) gera +12 de audiência e faz cada rival desprotegido descartar 1 carta aleatória da mão (1–4 gera +2)."),
-    ("dado_discard", "Dado pra Você (Descarte)", "Toda rodada ao rodar a grade, rola o Dado (1–6): 5 ou 6 (4–6 no SBT) gera +14 de audiência e faz o rival desprotegido com mais cartas descartar 1 carta aleatória da mão (1–4 gera +3)."),
-    ("combo", "Combo Clássico", "Gera +3 sozinho — e se o parceiro listado estiver no ar em qualquer emissora da mesa, gera +14 de audiência toda rodada (+24 no Especial de Fim de Ano)."),
-    ("piao", "Pião do Baú", "Toda rodada ao rodar a grade, gira o Pião (1–6): >3 (bônus +1 no SBT) gera +11 de audiência (+13 no Horário Nobre); caso contrário gera +3."),
-    ("dado", "Dado pra Você", "Toda rodada ao rodar a grade, rola o Dado: ao acertar (66%, ou 75% no SBT), gera +8 de audiência (+10 no Horário Nobre)."),
-    ("cash", "Patrocínio", "Gera +1 dinheiro e +3 de audiência por rodada (cartas de audiência base ≤ 3 também geram +2 dinheiro ao entrar no ar)."),
-    ("steal_cash", "Roubo de Patrocínio", "Ao entrar no ar, rouba até 2 dinheiro do rival desprotegido com mais caixa; gera +6 de audiência toda rodada."),
-    ("shield", "Blindagem", "Enquanto estiver no ar, protege seu dinheiro, sua mão e sua audiência contra roubos e descartes, e gera +4 de audiência/rodada."),
-    ("boost_genre", "Impulsionar Gênero", "Ao entrar no ar, repõe +2/+3 cartas da reserva na pilha do gênero; ao rodar, repõe +1 se pilha < 8 e gera +5 de audiência se pilha ≥ 7."),
-    ("drain_top", "Secar Maior Pilha", "Ao entrar no ar, devolve 3 cartas da maior pilha de demanda para a reserva."),
-    ("polemico", "Polêmico", "Ao entrar no ar, devolve 2 cartas da maior pilha para a reserva; gera +6 de audiência por rodada."),
-    ("draw", "Contratação Extra", "Ao entrar no ar, compra cartas extras para sua mão; gera +4 de audiência toda rodada."),
-    ("all_draw", "Convidar a Mesa", "Ao entrar no ar, todos os jogadores compram 1 carta e você ganha +3 dinheiro; gera +4 de audiência toda rodada."),
-    ("bonus_genre_count", "Grade Temática", "Ao rodar a grade, ganha +7 de audiência por cada outra atração do mesmo gênero no seu tabuleiro."),
-    ("copy_prev", "Dobradinha", "Ao rodar a grade, ganha +9 de audiência se o horário imediatamente anterior tiver uma atração."),
-    ("night_bonus", "Rei da Noite", "Em Noite, Horário Nobre ou Madrugada, ganha +8 de audiência toda rodada."),
-    ("morning_bonus", "Rei do Dia", "Em Manhã ou Tarde, ganha +8 de audiência toda rodada."),
+    (a["id"], a["name"], a["desc"]) for a in ABILITY_METADATA
 ]
 
 

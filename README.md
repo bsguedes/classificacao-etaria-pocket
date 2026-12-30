@@ -75,7 +75,7 @@ docker run -p 8000:8000 -e ALLOWED_ORIGINS="https://bsguedes.github.io" ce-pocke
 
 ---
 
-## Testes Automatizados & Scripts da Engine
+## Testes Automatizados, Manual & Admin Studio Local
 ```powershell
 # Testes unitários puros da engine (sem FastAPI)
 .\.venv\Scripts\python.exe engine\tests\test_engine.py
@@ -83,6 +83,10 @@ docker run -p 8000:8000 -e ALLOWED_ORIGINS="https://bsguedes.github.io" ce-pocke
 # Testes de integração do backend (REST + WebSockets + CORS + stats)
 .\.venv\Scripts\python.exe backend\tests\test_turn_flow.py
 
-# Regerar MANUAL.md a partir do catálogo da engine
+# Regerar MANUAL.md e bundle web (Pyodide) a partir da engine
 .\.venv\Scripts\python.exe engine\scripts\generate_manual.py
+.\.venv\Scripts\python.exe engine\scripts\bundle_for_web.py
+
+# Abrir o Admin Studio local (somente 127.0.0.1 — edita cartas, habilidades, emissoras e roda simulações)
+.\.venv\Scripts\uvicorn.exe server:app --app-dir admin --host 127.0.0.1 --port 8081
 ```
