@@ -239,6 +239,27 @@ def test_tied_remainder_rounds_down_fairly():
     print("PASS: test_tied_remainder_rounds_down_fairly")
 
 
+def test_pure_parameterized_abilities():
+    from ce_engine import ABILITY_METADATA, ALL_CARDS, TIMESLOT_GROUPS, card_param, slot_matches_timeslot
+
+    assert len(ABILITY_METADATA) == 18
+    valid_ids = {a["id"] for a in ABILITY_METADATA}
+    for c in ALL_CARDS:
+        assert c.ability_type in valid_ids, f"Unknown ability {c.ability_type} on {c.name}"
+
+    ts_cards = [c for c in ALL_CARDS if c.ability_type == "timeslot_bonus"]
+    assert len(ts_cards) >= 5
+    bonuses = {int(card_param(c, "audience_bonus", 8)) for c in ts_cards}
+    slots = {str(card_param(c, "timeslot", "")) for c in ts_cards}
+    assert len(bonuses) >= 2, f"Expected varied per-card audience_bonus, got {bonuses}"
+    assert len(slots) >= 2, f"Expected varied per-card timeslot, got {slots}"
+    assert slot_matches_timeslot("madrugada", "madrugada")
+    assert not slot_matches_timeslot("manha", "madrugada")
+    assert slot_matches_timeslot("manha", "manha_tarde")
+    assert "horario_nobre" in TIMESLOT_GROUPS
+    print(f"PASS: test_pure_parameterized_abilities (18 abilities, {len(ts_cards)} timeslot_bonus cards)")
+
+
 if __name__ == "__main__":
     test_demand_categories_and_multipliers()
     test_v2_core_rules_contracts_interns_and_conservation()
@@ -246,3 +267,4 @@ if __name__ == "__main__":
     test_voluntary_discard_to_stack_and_intern_rule()
     test_slot_popularity_and_dev_ibope_breakdown()
     test_tied_remainder_rounds_down_fairly()
+    test_pure_parameterized_abilities()

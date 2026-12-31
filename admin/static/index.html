@@ -85,8 +85,9 @@
     <section id="panel-abilities" class="panel">
       <div class="toolbar" style="grid-template-columns: 2fr 1fr">
         <input id="filter-ab-search" type="search" placeholder="Buscar habilidade por nome, código ou efeito..." />
-        <div class="stat-chip" style="justify-content:center">Edite os parâmetros numéricos reais usados em <code>engine/data/abilities.json</code></div>
+        <div class="stat-chip" style="justify-content:center">Edite categoria e parâmetros reais em <code>engine/data/abilities.json</code></div>
       </div>
+      <div id="ab-category-strip" class="summary-strip" style="margin-bottom:10px"></div>
       <div id="abilities-grid" class="abilities-grid"></div>
     </section>
 
@@ -164,6 +165,18 @@
               </div>
             </div>
             <div id="cfg-initial-demand-grid" class="ev-delta-grid" style="width:100%"></div>
+          </div>
+
+          <div class="setting-row" style="align-items:flex-start;flex-direction:column;gap:10px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line-soft)">
+            <div style="display:flex;align-items:center;justify-content:space-between;width:100%;flex-wrap:wrap;gap:8px">
+              <div>
+                <label>CURVA DE AUDIÊNCIA (SCALE) &amp; ECONOMIA DA GRADE</label>
+                <div class="muted">Controla quantas TVs ligam por rodada (<code>scale = (base / max(base, jog × fator)) × (ramp_base + ramp_step × rodada)</code>), além do caixa/audiência dos Comerciais e fadiga ao Manter Grade.</div>
+              </div>
+              <button class="btn btn-xs btn-outline" id="btn-scale-defaults" type="button">RESTAURAR PADRÃO</button>
+            </div>
+            <div id="cfg-ibope-scale-grid" class="ab-values-grid" style="width:100%"></div>
+            <div id="cfg-scale-preview" class="muted" style="width:100%;font-family:var(--font-mono);font-size:0.72rem;background:rgba(0,0,0,0.28);border:1px solid var(--line-soft);padding:8px 10px"></div>
           </div>
         </div>
 
@@ -264,6 +277,7 @@
     </section>
   </main>
 
+  <script src="/media/icons.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

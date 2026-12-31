@@ -34,11 +34,13 @@ if str(ENGINE_DIR) not in sys.path:
     sys.path.insert(0, str(ENGINE_DIR))
 
 from ce_engine import (
+    ABILITY_CATEGORIES,
     ABILITY_METADATA,
     BROADCASTERS,
     GENRE_META,
     GenreId,
     INDEPENDENT_SHOWS,
+    TIMESLOT_GROUPS,
     load_game_settings,
 )
 from ce_engine.catalog import LEGACY_GENRE_MAP
@@ -154,12 +156,24 @@ async def get_admin_state() -> dict[str, Any]:
         for g in GenreId
     }
 
+    raw_sc = settings.get("ibope_scale") or {}
+    ibope_scale = {
+        "turn_ramp_base": round(max(0.05, min(2.0, float(raw_sc.get("turn_ramp_base", 0.25)))), 4),
+        "turn_ramp_step": round(max(0.0, min(0.5, float(raw_sc.get("turn_ramp_step", 0.025)))), 4),
+        "player_norm_base": round(max(1.0, min(10.0, float(raw_sc.get("player_norm_base", 3.0)))), 2),
+        "player_norm_factor": round(max(0.2, min(2.0, float(raw_sc.get("player_norm_factor", 0.80)))), 3),
+        "commercial_cash": max(0, min(5, int(raw_sc.get("commercial_cash", 1)))),
+        "commercial_power": max(0, min(10, int(raw_sc.get("commercial_power", 2)))),
+        "fatigue_penalty": max(0, min(15, int(raw_sc.get("fatigue_penalty", 4)))),
+    }
+
     return {
         "cards": cards,
         "settings": {
             "max_turns": int(settings.get("max_turns", 10)),
             "first_event_turn": int(settings.get("first_event_turn", 1)),
             "initial_demand": initial_demand,
+            "ibope_scale": ibope_scale,
             "independent_shows": {
                 ind["id"]: {
                     "contract_turns": ind["contract_turns"],
@@ -172,6 +186,8 @@ async def get_admin_state() -> dict[str, Any]:
         "broadcasters": broadcasters_out,
         "independent_shows": indies_out,
         "abilities": abilities,
+        "ability_categories": ABILITY_CATEGORIES,
+        "timeslot_groups": TIMESLOT_GROUPS,
         "events": events_out,
         "bot_param_defs": bots_raw.get("param_defs", []),
         "bot_profiles": bots_raw.get("profiles", []),
@@ -241,6 +257,16 @@ async def save_admin_state(req: AdminSaveRequest) -> dict[str, Any]:
         g.value: max(0, min(12, int(raw_dem.get(g.value, 10))))
         for g in GenreId
     }
+    raw_sc = req.settings.get("ibope_scale") or {}
+    clean_ibope_scale = {
+        "turn_ramp_base": round(max(0.05, min(2.0, float(raw_sc.get("turn_ramp_base", 0.25)))), 4),
+        "turn_ramp_step": round(max(0.0, min(0.5, float(raw_sc.get("turn_ramp_step", 0.025)))), 4),
+        "player_norm_base": round(max(1.0, min(10.0, float(raw_sc.get("player_norm_base", 3.0)))), 2),
+        "player_norm_factor": round(max(0.2, min(2.0, float(raw_sc.get("player_norm_factor", 0.80)))), 3),
+        "commercial_cash": max(0, min(5, int(raw_sc.get("commercial_cash", 1)))),
+        "commercial_power": max(0, min(10, int(raw_sc.get("commercial_power", 2)))),
+        "fatigue_penalty": max(0, min(15, int(raw_sc.get("fatigue_penalty", 4)))),
+    }
 
     clean_i: dict[str, dict[str, int]] = {}
     for iid in INDEPENDENT_SHOWS:
@@ -256,6 +282,7 @@ async def save_admin_state(req: AdminSaveRequest) -> dict[str, Any]:
         "max_turns": max_turns,
         "first_event_turn": first_event_turn,
         "initial_demand": clean_initial_demand,
+        "ibope_scale": clean_ibope_scale,
         "independent_shows": clean_i,
     }
 
@@ -272,6 +299,8 @@ async def save_admin_state(req: AdminSaveRequest) -> dict[str, Any]:
             inc = incoming_by_id.get(ab_id, orig)
             updated = dict(orig)
             updated["name"] = str(inc.get("name", orig["name"])).strip() or orig["name"]
+            inc_cat = str(inc.get("category", orig.get("category", "on_run"))).strip()
+            updated["category"] = inc_cat if inc_cat in ABILITY_CATEGORIES else orig.get("category", "on_run")
             updated["desc"] = str(inc.get("desc", orig["desc"])).strip() or orig["desc"]
             inc_vals = inc.get("values") or {}
             clean_vals: dict[str, int] = {}
@@ -459,6 +488,15 @@ print(json.dumps(res, ensure_ascii=False))
     except Exception as err:
         raise HTTPException(status_code=500, detail=f"Erro ao ler resultado da simulação: {err}")
     return {"ok": True, "matches": n, "result": data}
+
+
+@app.get("/media/icons.js")
+async def admin_game_icons() -> FileResponse:
+    return FileResponse(
+        FRONTEND_DIR / "icons.js",
+        media_type="application/javascript",
+        headers={"Cache-Control": "no-store, must-revalidate"},
+    )
 
 
 app.mount("/media/cards", StaticFiles(directory=str(FRONTEND_DIR / "cards")), name="media_cards")

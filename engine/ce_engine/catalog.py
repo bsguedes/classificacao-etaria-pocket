@@ -59,6 +59,99 @@ LEGACY_GENRE_MAP: dict[str, GenreId] = {
 }
 
 
+TIMESLOT_GROUPS: dict[str, dict[str, Any]] = {
+    "manha": {"id": "manha", "label": "Manhã", "short": "Manhã", "slots": ["manha"]},
+    "tarde": {"id": "tarde", "label": "Tarde", "short": "Tarde", "slots": ["tarde"]},
+    "noite": {"id": "noite", "label": "Noite", "short": "Noite", "slots": ["noite"]},
+    "horario_nobre": {"id": "horario_nobre", "label": "Horário Nobre", "short": "Nobre", "slots": ["horario_nobre"]},
+    "madrugada": {"id": "madrugada", "label": "Madrugada", "short": "Madrug.", "slots": ["madrugada"]},
+    "manha_tarde": {"id": "manha_tarde", "label": "Manhã ou Tarde", "short": "Dia", "slots": ["manha", "tarde"]},
+    "noite_nobre_madrugada": {
+        "id": "noite_nobre_madrugada",
+        "label": "Noite, Nobre ou Madrugada",
+        "short": "Noite+",
+        "slots": ["noite", "horario_nobre", "madrugada"],
+    },
+    "nobre_madrugada": {
+        "id": "nobre_madrugada",
+        "label": "Horário Nobre ou Madrugada",
+        "short": "Nobre+",
+        "slots": ["horario_nobre", "madrugada"],
+    },
+}
+
+
+def slot_matches_timeslot(slot_val: str, timeslot_key: str) -> bool:
+    grp = TIMESLOT_GROUPS.get(timeslot_key)
+    if grp:
+        return slot_val in grp["slots"]
+    return slot_val == timeslot_key
+
+
+def card_param(card: Card, key: str, default: Any) -> Any:
+    """Read a per-card ability_param override, falling back to abilities.json global default."""
+    p = card.ability_param or {}
+    if key in p and p[key] is not None and p[key] != "":
+        val = p[key]
+        if isinstance(default, bool):
+            if isinstance(val, str):
+                return val.strip().lower() in ("1", "true", "yes", "sim")
+            return bool(val)
+        if isinstance(default, int):
+            try:
+                return int(val)
+            except (TypeError, ValueError):
+                return default
+        return val
+    if isinstance(default, int) and not isinstance(default, bool):
+        return ab_val(card.ability_type, key, default)
+    return default
+
+
+ABILITY_CATEGORIES: dict[str, dict[str, str]] = {
+    "on_run": {
+        "id": "on_run",
+        "name": "Ao Rodar a Grade",
+        "short": "Rodar",
+        "desc": "Dispara toda rodada enquanto a atração está no ar.",
+        "icon": "cat_on_run",
+        "color": "#d97706",
+        "bg": "#2b1c0b",
+        "text": "#fde68a",
+    },
+    "debut": {
+        "id": "debut",
+        "name": "Estreia",
+        "short": "Estreia",
+        "desc": "Dispara quando a atração entra na grade pela primeira vez.",
+        "icon": "cat_debut",
+        "color": "#06b6d4",
+        "bg": "#0b242c",
+        "text": "#a5f3fc",
+    },
+    "slot_passive": {
+        "id": "slot_passive",
+        "name": "Passiva de Horário",
+        "short": "Horário",
+        "desc": "Ativa conforme o horário ou posição onde a atração está escalada.",
+        "icon": "cat_slot_passive",
+        "color": "#6366f1",
+        "bg": "#161836",
+        "text": "#c7d2fe",
+    },
+    "partner_passive": {
+        "id": "partner_passive",
+        "name": "Passiva de Parceiro",
+        "short": "Parceiro",
+        "desc": "Ativa conforme a presença de parceiro(s) ou elenco no ar.",
+        "icon": "cat_partner_passive",
+        "color": "#c026d3",
+        "bg": "#2c1033",
+        "text": "#f5d0fe",
+    },
+}
+
+
 def load_abilities() -> list[dict[str, Any]]:
     """Load tunable card ability definitions & numeric parameters from `engine/data/abilities.json`."""
     path = DATA_DIR / "abilities.json"
@@ -363,8 +456,12 @@ def load_catalog() -> list[Card]:
             age_str = "L"
         ibope = int(item.get("ibope", 4))
         base_success = max(2, min(8, ibope))
-        base_cash = ab_val("cash", "per_turn_cash", 1) if item.get("ability_type") == "cash" else 0
         param = dict(item.get("ability_param", {}))
+        base_cash = (
+            int(param.get("cash_gain", ab_val("cash", "cash_gain", 1)))
+            if item.get("ability_type") == "cash"
+            else 0
+        )
         if "genre" in param and param["genre"] in LEGACY_GENRE_MAP:
             param["genre"] = LEGACY_GENRE_MAP[param["genre"]].value
         if "drain_genre" in param and param["drain_genre"] in LEGACY_GENRE_MAP:
@@ -400,8 +497,21 @@ def load_game_settings() -> dict[str, Any]:
     return json.loads(cfg_path.read_text(encoding="utf-8"))
 
 
-def apply_game_settings(settings: dict[str, Any] | None = None) -> tuple[int, int, dict[GenreId, int]]:
-    """Apply saved game_settings.json overrides to INDEPENDENT_SHOWS, max_turns, first_event_turn & initial_demand."""
+DEFAULT_IBOPE_SCALE_VALUES: dict[str, Any] = {
+    "turn_ramp_base": 0.25,
+    "turn_ramp_step": 0.025,
+    "player_norm_base": 3.0,
+    "player_norm_factor": 0.80,
+    "commercial_cash": 1,
+    "commercial_power": 2,
+    "fatigue_penalty": 4,
+}
+
+
+def apply_game_settings(
+    settings: dict[str, Any] | None = None,
+) -> tuple[int, int, dict[GenreId, int], dict[str, Any]]:
+    """Apply saved game_settings.json overrides to INDEPENDENT_SHOWS, max_turns, first_event_turn, initial_demand & ibope_scale."""
     cfg = settings if settings is not None else load_game_settings()
     for bid, b_ov in (cfg.get("broadcasters") or {}).items():
         if bid in BROADCASTERS and isinstance(b_ov, dict) and "starting_cash" in b_ov:
@@ -421,10 +531,20 @@ def apply_game_settings(settings: dict[str, Any] | None = None) -> tuple[int, in
         g: max(0, min(MAX_STACK_CARDS, int(raw_dem.get(g.value, INITIAL_STACK_CARDS))))
         for g in GenreId
     }
-    return max_turns, first_event_turn, initial_demand
+    raw_sc = cfg.get("ibope_scale") or {}
+    ibope_scale: dict[str, Any] = {
+        "turn_ramp_base": max(0.05, min(2.0, float(raw_sc.get("turn_ramp_base", 0.25)))),
+        "turn_ramp_step": max(0.0, min(0.5, float(raw_sc.get("turn_ramp_step", 0.025)))),
+        "player_norm_base": max(1.0, min(10.0, float(raw_sc.get("player_norm_base", 3.0)))),
+        "player_norm_factor": max(0.2, min(2.0, float(raw_sc.get("player_norm_factor", 0.80)))),
+        "commercial_cash": max(0, min(5, int(raw_sc.get("commercial_cash", 1)))),
+        "commercial_power": max(0, min(10, int(raw_sc.get("commercial_power", 2)))),
+        "fatigue_penalty": max(0, min(15, int(raw_sc.get("fatigue_penalty", 4)))),
+    }
+    return max_turns, first_event_turn, initial_demand, ibope_scale
 
 
-DEFAULT_MAX_TURNS, DEFAULT_FIRST_EVENT_TURN, DEFAULT_INITIAL_DEMAND = apply_game_settings()
+DEFAULT_MAX_TURNS, DEFAULT_FIRST_EVENT_TURN, DEFAULT_INITIAL_DEMAND, DEFAULT_IBOPE_SCALE = apply_game_settings()
 ALL_CARDS: list[Card] = load_catalog()
 CARDS_BY_ID: dict[int, Card] = {c.id: c for c in ALL_CARDS}
 for _icard in INTERN_CARDS.values():

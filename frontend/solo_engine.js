@@ -127,8 +127,8 @@ def ce_solo_dispatch(msg_json: str) -> str:
 
         onProgress?.("Carregando pydantic e pacote ce_engine...");
         const bundleUrl = window.CEConfig
-          ? `${window.CEConfig.assetUrl("engine-bundle.json")}?v=29`
-          : "./engine-bundle.json?v=29";
+          ? `${window.CEConfig.assetUrl("engine-bundle.json")}?v=35`
+          : "./engine-bundle.json?v=35";
 
         const [, bundleRes] = await Promise.all([
           py.loadPackage("pydantic"),

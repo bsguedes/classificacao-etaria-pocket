@@ -32,7 +32,9 @@ from ce_engine import (
     SLOT_ORDER,
     SlotId,
     TurnSubmission,
+    card_param,
     demand_multiplier,
+    slot_matches_timeslot,
 )
 
 
@@ -170,16 +172,16 @@ def genome_choose_action(room: GameRoom, bot: PlayerState, g: BotGenome, rng: ra
                 ab_bonus += g.w_steal_share
             elif ab in ("merchan", "cash"):
                 ab_bonus += g.w_merchan * (0.8 if turn <= 6 else 0.2)
-            elif ab == "lead_in":
+            elif ab == "prev_slot_bonus":
                 s_idx = SLOT_ORDER.index(slot)
                 if s_idx > 0 and bot.schedule[SLOT_ORDER[s_idx - 1]].kind == "attraction":
                     ab_bonus += g.w_lead_in * 1.6
-            elif ab in ("piao_discard", "dado_discard"):
+            elif ab in ("piao", "dado"):
                 ab_bonus += g.w_discard_roll * (1.3 if bot.broadcaster_id == "sbt" else 1.0)
-            elif ab == "night_bonus" and slot in (SlotId.NOITE, SlotId.HORARIO_NOBRE, SlotId.MADRUGADA):
-                ab_bonus += 6.0
-            elif ab == "morning_bonus" and slot in (SlotId.MANHA, SlotId.TARDE):
-                ab_bonus += 6.0
+            elif ab == "timeslot_bonus":
+                ts_key = str(card_param(card, "timeslot", "noite_nobre_madrugada"))
+                if slot_matches_timeslot(slot.value, ts_key):
+                    ab_bonus += int(card_param(card, "audience_bonus", 8)) * 0.75
             elif ab == "bonus_genre_count":
                 ab_bonus += 3.0 * owned_genres.count(card.genre)
             elif ab == "break_contract" and se.contract_left > 0:

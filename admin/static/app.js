@@ -16,7 +16,10 @@ const admin = {
   botProfiles: [],
   independentShows: [],
   abilities: [],
+  abilityCategories: {},
+  timeslotGroups: {},
   abilityMap: {},
+  filterAbCategory: "",
   genres: {},
   selectedCardId: null,
   selectedEventId: null,
@@ -116,13 +119,37 @@ function updateDirtyUi() {
 
 function formatParamSummary(card) {
   const p = card.ability_param || {};
-  if (card.ability_type === "combo" && p.partner) return `Parceiro: ${p.partner}`;
-  if (card.ability_type === "draw" && p.count) return `+${p.count} carta(s)`;
-  if (card.ability_type === "boost_genre") {
-    const g = admin.genres[p.genre]?.short || p.genre || "";
-    return `${g} +${(Number(p.delta) || 1) + 1}`;
+  const ab = card.ability_type;
+  if (ab === "timeslot_bonus") {
+    const ts = admin.timeslotGroups[p.timeslot]?.short || p.timeslot || "Horário";
+    return `${ts} · +${p.audience_bonus ?? 8}`;
   }
-  if (card.ability_type === "piao" && p.threshold) return `Limiar > ${p.threshold}`;
+  if (ab === "prev_slot_bonus") {
+    const hb = Number(p.high_bonus ?? 0);
+    return hb > 0 ? `+${p.audience_bonus ?? 5}/+${hb}` : `+${p.audience_bonus ?? 8}`;
+  }
+  if (ab === "combo") return `${p.partner || "?"} · +${p.combo_bonus ?? 14}`;
+  if (ab === "bonus_genre_count") {
+    const g = admin.genres[p.genre]?.short || admin.genres[card.genre]?.short || "";
+    return `${g} +${p.bonus_per_other ?? 7}/par`;
+  }
+  if (ab === "draw") return `+${p.count ?? 2} carta(s)`;
+  if (ab === "all_draw") return `Todos +${p.draw_all ?? 1} · +${p.entry_cash ?? 3}$`;
+  if (ab === "boost_genre") {
+    const g = admin.genres[p.genre]?.short || admin.genres[card.genre]?.short || "";
+    return `${g} +${p.add_cards ?? 3}`;
+  }
+  if (ab === "drain_top") return `-${p.drain_amount ?? 3} maior`;
+  if (ab === "steal_cash") return `Rouba ${p.steal_amount ?? 3}$`;
+  if (ab === "break_contract") return `Quebra +${p.break_bonus ?? 14}`;
+  if (ab === "cash") return `+${p.cash_gain ?? 1}$/rd`;
+  if (ab === "merchan") return `+${p.base_cash ?? 1}/+${p.high_cash ?? 2}$ (≥${p.demand_threshold ?? 8})`;
+  if (ab === "evergreen") return `+${p.per_turn ?? 2}/rd (máx ${p.max_streak ?? 4})`;
+  if (ab === "shield") return `Blindagem +${p.audience_bonus ?? 4}`;
+  if (ab === "steal_share") return `Rouba ${p.steal_per_rival ?? 2}/rival`;
+  if (ab === "sabotage_rival_genre") return `+${p.audience_bonus ?? 6} / -${p.drain_amount ?? 1}`;
+  if (ab === "piao") return `>${p.threshold ?? 3}: +${p.win_bonus ?? 11}${p.discard_rivals ? " (-mão)" : ""}`;
+  if (ab === "dado") return `≥${p.win_threshold ?? 3}: +${p.win_bonus ?? 9}${p.discard_rival ? " (-mão)" : ""}`;
   return "";
 }
 
@@ -145,6 +172,8 @@ async function loadAdminState() {
   admin.botProfiles = deepClone(data.bot_profiles || []);
   admin.independentShows = data.independent_shows;
   admin.abilities = deepClone(data.abilities);
+  admin.abilityCategories = data.ability_categories || window.CEIcons?.ABILITY_CATEGORIES || {};
+  admin.timeslotGroups = data.timeslot_groups || {};
   admin.abilityMap = Object.fromEntries(admin.abilities.map((a) => [a.id, a]));
   admin.genres = data.genres;
 
@@ -174,6 +203,10 @@ function populateFilters() {
 
 function renderAll() {
   admin.abilityMap = Object.fromEntries(admin.abilities.map((a) => [a.id, a]));
+  if (window.CEIcons?.setAbilityCategoryMap) {
+    const catMap = Object.fromEntries(admin.abilities.map((a) => [a.id, a.category || "on_run"]));
+    window.CEIcons.setAbilityCategoryMap(catMap);
+  }
   $("#tab-cards-count").textContent = String(admin.cards.length);
   $("#tab-abilities-count").textContent = String(admin.abilities.length);
   $("#tab-events-count").textContent = String(admin.events.length);
@@ -762,22 +795,165 @@ function renderLabHistograms() {
   });
 }
 
+const ABILITY_ICON_MAP = {
+  cash: { icon: "cash", color: "#4ade80" },
+  merchan: { icon: "cash", color: "#4ade80" },
+  combo: { icon: "combo", color: "#e9d5ff" },
+  evergreen: { icon: "evergreen", color: "#d4a853" },
+  prev_slot_bonus: { icon: "lead_in", color: "#93c5fd" },
+  timeslot_bonus: { icon: "cat_slot_passive", color: "#c7d2fe" },
+  steal_share: { icon: "steal", color: "#fca5a5" },
+  break_contract: { icon: "unlock", color: "#fde68a" },
+  boost_genre: { icon: "trend_up", color: "#6ee7b7" },
+  sabotage_rival_genre: { icon: "trend_down", color: "#fca5a5" },
+  steal_cash: { icon: "steal", color: "#4ade80" },
+  shield: { icon: "shield", color: "#93c5fd" },
+  drain_top: { icon: "trend_down", color: "#fca5a5" },
+  draw: { icon: "draw", color: "#60a5fa" },
+  all_draw: { icon: "users", color: "#60a5fa" },
+  bonus_genre_count: { icon: "ibope", color: "#fda4af" },
+  piao: { icon: "piao", color: "#f9a8d4" },
+  dado: { icon: "dado", color: "#93c5fd" },
+};
+
+function abilityIconHtml(abId, cls = "ic-sm") {
+  const m = ABILITY_ICON_MAP[abId] || { icon: "ibope", color: "#d4a853" };
+  const svg = window.CEIcons?.svgIcon ? window.CEIcons.svgIcon(m.icon, cls) : "";
+  return `<span style="color:${m.color};display:inline-flex;align-items:center">${svg}</span>`;
+}
+
+function cardToPreviewModel(card) {
+  return {
+    ...card,
+    base_success: Number(card.ibope ?? 4),
+    base_cash: card.ability_type === "cash" ? Number(card.ability_param?.cash_gain ?? 1) : 0,
+    effective_cost: Number(card.cost ?? 0),
+  };
+}
+
+function renderLiveCardPreviewHtml(card) {
+  const gen = admin.genres[card.genre] || { color: "#d4a853", icon: "tv", name: card.genre };
+  const svgFn = window.CEIcons?.svgIcon || (() => "");
+  const ribbonHtml = window.CEIcons?.cardAbilityBadgesHtml
+    ? window.CEIcons.cardAbilityBadgesHtml(cardToPreviewModel(card))
+    : "";
+  return `
+    <div class="admin-tv-card" style="--card-genre-color:${gen.color}">
+      <div class="admin-tv-img-wrap">
+        <img class="card-art" src="/media/cards/${encodeURIComponent(card.img)}" alt="${card.name}" onerror="this.style.visibility='hidden'" />
+        <span class="admin-cost-tag"><span>${card.cost}</span>${svgFn("cash", "ic-sm")}</span>
+        <span class="admin-ibope-tag"><span>${card.ibope}</span>${svgFn("ibope", "ic-sm")}</span>
+        <span class="admin-genre-corner" title="${gen.name}">${svgFn(gen.icon, "ic-xs")}</span>
+        <img class="admin-ce-corner" src="/media/assets/icons/${card.age}.png" alt="${card.age}" />
+      </div>
+      <div class="admin-tv-body">
+        <div class="admin-tv-name">${card.name}</div>
+        ${ribbonHtml}
+      </div>
+    </div>
+  `;
+}
+
+function renderAbilityRibbonPreviewHtml(ab, sampleCard) {
+  const synthetic = sampleCard
+    ? cardToPreviewModel(sampleCard)
+    : {
+        id: 0,
+        name: ab.name,
+        genre: "auditorio",
+        base_success: 4,
+        base_cash: ab.id === "cash" ? Number(ab.values?.cash_gain ?? 1) : 0,
+        ability_type: ab.id,
+        ability_param: { ...(ab.values || {}), partner: "Parceiro", timeslot: "horario_nobre", genre: "auditorio" },
+      };
+  const ribbonHtml = window.CEIcons?.cardAbilityBadgesHtml
+    ? window.CEIcons.cardAbilityBadgesHtml(synthetic)
+    : "";
+  return `
+    <div class="ab-preview-strip" data-ab-preview="${ab.id}">
+      <span class="ab-preview-label">Na carta${sampleCard ? ` (${sampleCard.name})` : ""}:</span>
+      <div style="flex:1;max-width:190px">${ribbonHtml}</div>
+    </div>
+  `;
+}
+
+function getAbilityCatMeta(abOrId) {
+  const ab = typeof abOrId === "string" ? admin.abilityMap[abOrId] : abOrId;
+  const catId = ab?.category || "on_run";
+  return (
+    admin.abilityCategories[catId] ||
+    window.CEIcons?.ABILITY_CATEGORIES?.[catId] || {
+      id: catId,
+      name: catId,
+      short: catId,
+      icon: "cat_on_run",
+      color: "#d97706",
+      bg: "#2b1c0b",
+      text: "#fde68a",
+    }
+  );
+}
+
+function catChipHtml(abOrId, compact = false) {
+  const c = getAbilityCatMeta(abOrId);
+  const svg = window.CEIcons?.svgIcon ? window.CEIcons.svgIcon(c.icon, "ic-xs") : "";
+  return `<span class="ab-cat-chip" style="--cat-color:${c.color};--cat-bg:${c.bg};--cat-text:${c.text}" title="${c.name}: ${c.desc || ""}">${svg}<span>${compact ? c.short : c.name}</span></span>`;
+}
+
 function renderAbilitiesTab() {
+  const strip = $("#ab-category-strip");
   const wrap = $("#abilities-grid");
   if (!wrap) return;
+
+  const catsOrder = ["on_run", "debut", "slot_passive", "partner_passive"];
+  const catCounts = {};
+  admin.abilities.forEach((a) => {
+    const cid = a.category || "on_run";
+    catCounts[cid] = (catCounts[cid] || 0) + 1;
+  });
+
+  if (strip) {
+    const allBtn = `<button type="button" class="ab-cat-filter-btn ${!admin.filterAbCategory ? "active" : ""}" data-cat-filter="" style="--cat-color:#d4a853;--cat-bg:rgba(212,168,83,0.16);--cat-text:#f3ece0"><span>TODAS (${admin.abilities.length})</span></button>`;
+    const catBtns = catsOrder
+      .map((cid) => {
+        const c = admin.abilityCategories[cid] || window.CEIcons?.ABILITY_CATEGORIES?.[cid];
+        if (!c) return "";
+        const svg = window.CEIcons?.svgIcon ? window.CEIcons.svgIcon(c.icon, "ic-sm") : "";
+        return `<button type="button" class="ab-cat-filter-btn ${admin.filterAbCategory === cid ? "active" : ""}" data-cat-filter="${cid}" style="--cat-color:${c.color};--cat-bg:${c.bg};--cat-text:${c.text}">${svg}<span>${c.name} (${catCounts[cid] || 0})</span></button>`;
+      })
+      .join("");
+    strip.innerHTML = allBtn + catBtns;
+    strip.querySelectorAll("[data-cat-filter]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        admin.filterAbCategory = btn.dataset.catFilter || "";
+        renderAbilitiesTab();
+      });
+    });
+  }
+
   const q = ($("#filter-ab-search")?.value || "").trim().toLowerCase();
   wrap.innerHTML = "";
 
   const list = admin.abilities.filter((ab) => {
+    if (admin.filterAbCategory && (ab.category || "on_run") !== admin.filterAbCategory) return false;
     if (!q) return true;
-    return `${ab.id} ${ab.name} ${ab.desc}`.toLowerCase().includes(q);
+    return `${ab.id} ${ab.name} ${ab.desc} ${getAbilityCatMeta(ab).name}`.toLowerCase().includes(q);
   });
 
   list.forEach((ab) => {
     const usedCards = admin.cards.filter((c) => c.ability_type === ab.id);
     const dirty = isAbilityDirty(ab);
+    const catMeta = getAbilityCatMeta(ab);
     const card = document.createElement("div");
     card.className = `ab-card ${dirty ? "dirty" : ""}`;
+    card.style.borderLeft = `4px solid ${catMeta.color}`;
+
+    const catOptions = catsOrder
+      .map((cid) => {
+        const c = admin.abilityCategories[cid] || window.CEIcons?.ABILITY_CATEGORIES?.[cid];
+        return `<option value="${cid}" ${(ab.category || "on_run") === cid ? "selected" : ""}>${c ? c.name : cid}</option>`;
+      })
+      .join("");
 
     const valFields = (ab.value_defs || [])
       .map((vd) => {
@@ -789,32 +965,178 @@ function renderAbilitiesTab() {
       })
       .join("");
 
-    const cardLinks = usedCards
-      .map((c) => `<button type="button" class="ab-card-link" data-jump-card="${c.id}">${c.name}</button>`)
+    const paramShortLabel = (p) => {
+      const m = {
+        per_turn: "+/Rd",
+        max_streak: "Máx Rd",
+        cash_gain: "$/Rd",
+        base_cash: "$ Base",
+        high_cash: "$ Alta",
+        demand_threshold: "Bar. ≥",
+        audience_bonus: "Bônus",
+        steal_per_rival: "Rouba",
+        drain_amount: "Drena",
+        threshold: "> d6",
+        win_threshold: "≥ d6",
+        win_bonus: "Acerto",
+        miss_bonus: "Erro",
+        discard_rivals: "Desc.",
+        discard_rival: "Desc.",
+        genre: "Gênero",
+        add_cards: "+Cartas",
+        count: "+Cartas",
+        draw_all: "Todos+",
+        entry_cash: "$ Entr.",
+        steal_amount: "Rouba $",
+        break_bonus: "Quebra",
+        timeslot: "Faixa",
+        high_bonus: "Forte",
+        prev_threshold: "Ant. ≥",
+        partner: "Parceiro",
+        combo_bonus: "Combo",
+        solo_bonus: "Solo",
+        bonus_per_other: "+/Par",
+      };
+      return m[p.key] || p.key;
+    };
+
+    const abParams = ab.params || [];
+    const miniHeaders = abParams.map((p) => `<th>${paramShortLabel(p)}</th>`).join("");
+    const miniRows = usedCards
+      .map((c) => {
+        const g = admin.genres[c.genre] || { color: "#d4a853", short: c.genre };
+        const pCells = abParams
+          .map((p) => {
+            const cur = c.ability_param?.[p.key] ?? p.default ?? "";
+            if (p.type === "timeslot") {
+              const opts = Object.values(admin.timeslotGroups)
+                .map((tg) => `<option value="${tg.id}" ${cur === tg.id ? "selected" : ""}>${tg.short || tg.label}</option>`)
+                .join("");
+              return `<td><select class="ab-mini-select" data-mc-id="${c.id}" data-mc-pkey="${p.key}" data-mc-ptype="str">${opts}</select></td>`;
+            }
+            if (p.type === "genre") {
+              const opts = Object.values(admin.genres)
+                .map((gn) => `<option value="${gn.id}" ${(cur || c.genre) === gn.id ? "selected" : ""}>${gn.short}</option>`)
+                .join("");
+              return `<td><select class="ab-mini-select" data-mc-id="${c.id}" data-mc-pkey="${p.key}" data-mc-ptype="str">${opts}</select></td>`;
+            }
+            if (p.type === "bool") {
+              return `<td style="text-align:center"><input type="checkbox" data-mc-id="${c.id}" data-mc-pkey="${p.key}" data-mc-ptype="bool" ${cur ? "checked" : ""} /></td>`;
+            }
+            if (p.type === "card_name") {
+              return `<td style="white-space:nowrap;color:var(--brass)">${cur || "—"}</td>`;
+            }
+            return `<td><input class="ab-mini-input" type="number" min="${p.min ?? 0}" max="${p.max ?? 40}" value="${cur}" data-mc-id="${c.id}" data-mc-pkey="${p.key}" data-mc-ptype="int" /></td>`;
+          })
+          .join("");
+
+        return `
+          <tr class="${isCardDirty(c) ? "is-dirty" : ""}">
+            <td>
+              <button type="button" class="ab-card-link" data-jump-card="${c.id}" title="Abrir ${c.name} na aba Cartas">
+                <span class="ab-genre-dot" style="background:${g.color}"></span>
+                <span>${c.name}</span>
+              </button>
+            </td>
+            <td><input class="ab-mini-input" style="color:var(--cash);width:42px" type="number" min="0" max="20" value="${c.cost}" data-mc-id="${c.id}" data-mc-attr="cost" /></td>
+            <td><input class="ab-mini-input" style="color:var(--ibope);width:42px" type="number" min="2" max="8" value="${c.ibope}" data-mc-id="${c.id}" data-mc-attr="ibope" /></td>
+            ${pCells}
+          </tr>
+        `;
+      })
       .join("");
+
+    const cardsTableHtml = usedCards.length
+      ? `<div class="ab-cards-mini-wrap">
+           <table class="ab-cards-mini-table">
+             <thead>
+               <tr>
+                 <th>Atração (${usedCards.length})</th>
+                 <th>$</th>
+                 <th>Base</th>
+                 ${miniHeaders}
+               </tr>
+             </thead>
+             <tbody>${miniRows}</tbody>
+           </table>
+         </div>`
+      : `<span class="muted" style="font-size:0.68rem">Nenhuma carta usando esta habilidade.</span>`;
 
     card.innerHTML = `
       <div class="ab-card-head">
-        <div style="display:flex;align-items:center;gap:8px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <span class="ab-ic-badge" style="border-color:${catMeta.color}">${abilityIconHtml(ab.id, "ic")}</span>
           <span class="ab-code">${ab.id}</span>
+          ${catChipHtml(ab, true)}
           <span class="muted">${usedCards.length} carta(s)</span>
         </div>
         <button type="button" class="btn btn-xs btn-outline" data-reset-ab="${ab.id}" ${dirty ? "" : "disabled"}>RESTAURAR</button>
       </div>
-      <div class="field" style="margin-bottom:0">
-        <label>Nome da Habilidade</label>
-        <input type="text" data-ab-field="name" value="${ab.name.replace(/"/g, "&quot;")}" />
+      <div class="insp-grid" style="margin-bottom:0">
+        <div class="field" style="margin-bottom:0">
+          <label>Nome da Habilidade</label>
+          <input type="text" data-ab-field="name" value="${ab.name.replace(/"/g, "&quot;")}" />
+        </div>
+        <div class="field" style="margin-bottom:0">
+          <label>Categoria (Subtipo)</label>
+          <select data-ab-field="category">${catOptions}</select>
+        </div>
       </div>
       <div class="field" style="margin-bottom:0">
         <label>Descrição (Manual &amp; Inspetor)</label>
         <textarea rows="2" data-ab-field="desc">${ab.desc || ""}</textarea>
       </div>
       <div class="ab-values-grid">${valFields}</div>
-      <div class="ab-used-by">
-        <span class="muted" style="font-size:0.68rem">Cartas:</span>
-        ${cardLinks || `<span class="muted" style="font-size:0.68rem">Nenhuma carta usando</span>`}
-      </div>
+      ${renderAbilityRibbonPreviewHtml(ab, usedCards[0] || null)}
+      <div class="ab-used-by">${cardsTableHtml}</div>
     `;
+
+    card.querySelectorAll("[data-mc-id]").forEach((el) => {
+      const handler = () => {
+        const cid = Number(el.dataset.mcId);
+        const targetCard = admin.cards.find((x) => x.id === cid);
+        if (!targetCard) return;
+        if (el.dataset.mcAttr === "cost") {
+          targetCard.cost = Math.max(0, Math.min(20, parseInt(el.value, 10) || 0));
+        } else if (el.dataset.mcAttr === "ibope") {
+          targetCard.ibope = Math.max(2, Math.min(8, parseInt(el.value, 10) || 2));
+        } else if (el.dataset.mcPkey) {
+          const pk = el.dataset.mcPkey;
+          const pt = el.dataset.mcPtype || "str";
+          targetCard.ability_param = targetCard.ability_param || {};
+          if (pt === "bool") {
+            targetCard.ability_param[pk] = Boolean(el.checked);
+          } else if (pt === "int") {
+            const v = parseInt(el.value, 10);
+            if (!Number.isNaN(v)) targetCard.ability_param[pk] = v;
+          } else {
+            targetCard.ability_param[pk] = el.value;
+          }
+        }
+        el.closest("tr")?.classList.toggle("is-dirty", isCardDirty(targetCard));
+        const prevSlot = card.querySelector(`[data-ab-preview="${ab.id}"]`);
+        if (prevSlot) {
+          prevSlot.outerHTML = renderAbilityRibbonPreviewHtml(ab, targetCard);
+        }
+        renderCardsTable();
+        if (admin.selectedCardId === cid) renderInspector();
+        renderLabHistograms();
+        updateDirtyUi();
+      };
+      el.addEventListener("input", handler);
+      el.addEventListener("change", handler);
+    });
+
+    card.querySelector('[data-ab-field="category"]').addEventListener("change", (ev) => {
+      ab.category = ev.target.value;
+      if (window.CEIcons?.setAbilityCategoryMap) {
+        window.CEIcons.setAbilityCategoryMap({ [ab.id]: ab.category });
+      }
+      renderAbilitiesTab();
+      renderCardsTable();
+      renderInspector();
+      updateDirtyUi();
+    });
 
     card.querySelector('[data-ab-field="name"]').addEventListener("input", (ev) => {
       ab.name = ev.target.value;
@@ -1045,7 +1367,7 @@ function renderCardsTable() {
         </div>
       </td>
       <td>
-        <span class="ab-pill">${ab.name}</span>
+        <span class="ab-pill" style="border-left:3px solid ${getAbilityCatMeta(c.ability_type).color}" title="${getAbilityCatMeta(c.ability_type).name}">${abilityIconHtml(c.ability_type, "ic-xs")}<span>${ab.name}</span></span>
         ${pNote ? `<span class="ab-param-note">${pNote}</span>` : ""}
       </td>
     `;
@@ -1114,9 +1436,25 @@ function renderInspector() {
             <select data-param-key="${p.key}"><option value="">Mesmo gênero da carta</option>${opts}</select>
           </div>`;
         }
+        if (p.type === "timeslot") {
+          const opts = Object.values(admin.timeslotGroups)
+            .map((tg) => `<option value="${tg.id}" ${curVal === tg.id ? "selected" : ""}>${tg.label}</option>`)
+            .join("");
+          return `<div class="field" style="margin-bottom:6px">
+            <label>${p.label}</label>
+            <select data-param-key="${p.key}" data-param-type="str">${opts}</select>
+          </div>`;
+        }
+        if (p.type === "bool") {
+          const checked = Boolean(curVal);
+          return `<label class="ev-flag-label" style="margin-bottom:6px">
+            <input type="checkbox" data-param-key="${p.key}" data-param-type="bool" ${checked ? "checked" : ""} />
+            <span>${p.label}</span>
+          </label>`;
+        }
         return `<div class="field" style="margin-bottom:6px">
           <label>${p.label}</label>
-          <input type="number" data-param-key="${p.key}" data-param-type="int" min="${p.min ?? 0}" max="${p.max ?? 20}" value="${curVal}" />
+          <input type="number" data-param-key="${p.key}" data-param-type="int" min="${p.min ?? 0}" max="${p.max ?? 40}" value="${curVal}" />
         </div>`;
       })
       .join("");
@@ -1124,12 +1462,13 @@ function renderInspector() {
   }
 
   box.innerHTML = `
-    <div class="insp-head">
-      <img class="insp-photo" src="/media/cards/${encodeURIComponent(card.img)}" alt="${card.name}" onerror="this.style.visibility='hidden'" />
-      <div style="flex:1">
-        <div class="muted" style="font-family:var(--font-mono)">CARTA #${card.id} • ${card.img}</div>
-        <h2 style="font-family:var(--font-display);margin:2px 0 4px;font-size:1.55rem">${card.name}</h2>
-        ${isCardDirty(card) ? `<span class="dirty-pill">MODIFICADA</span>` : `<span class="muted">Sincronizada com a engine</span>`}
+    <div class="insp-card-preview-wrap">
+      <div id="insp-live-card-preview">${renderLiveCardPreviewHtml(card)}</div>
+      <div style="flex:1;min-width:0">
+        <div class="muted" style="font-family:var(--font-mono)">CARTA #${card.id}</div>
+        <h2 id="insp-live-title" style="font-family:var(--font-display);margin:2px 0 6px;font-size:1.5rem;line-height:1.05">${card.name}</h2>
+        <div id="insp-dirty-slot">${isCardDirty(card) ? `<span class="dirty-pill">MODIFICADA</span>` : `<span class="muted">Sincronizada com a engine</span>`}</div>
+        <div class="muted" style="font-size:0.68rem;margin-top:8px;word-break:break-all">${card.img}</div>
       </div>
     </div>
 
@@ -1162,7 +1501,8 @@ function renderInspector() {
       <select id="insp-ability">${abOpts}</select>
     </div>
 
-    <div class="ability-desc-box">${abMeta.desc}</div>
+    <div style="margin-bottom:6px">${catChipHtml(card.ability_type, false)}</div>
+    <div class="ability-desc-box" style="display:flex;align-items:flex-start;gap:8px;border-left:3px solid ${getAbilityCatMeta(card.ability_type).color}"><span class="ab-ic-badge" style="border-color:${getAbilityCatMeta(card.ability_type).color}">${abilityIconHtml(card.ability_type, "ic")}</span><span>${abMeta.desc}</span></div>
 
     ${paramsHtml}
 
@@ -1198,13 +1538,28 @@ function renderInspector() {
     card.lore = $("#insp-lore").value;
     box.querySelectorAll("[data-param-key]").forEach((el) => {
       const k = el.dataset.paramKey;
-      const v = el.dataset.paramType === "int" ? parseInt(el.value, 10) : el.value;
+      const ptype = el.dataset.paramType || "str";
+      if (ptype === "bool") {
+        card.ability_param[k] = Boolean(el.checked);
+        return;
+      }
+      const v = ptype === "int" ? parseInt(el.value, 10) : el.value;
       if (v === "" || Number.isNaN(v)) {
         delete card.ability_param[k];
       } else {
         card.ability_param[k] = v;
       }
     });
+    const livePrev = $("#insp-live-card-preview");
+    if (livePrev) livePrev.innerHTML = renderLiveCardPreviewHtml(card);
+    const liveTitle = $("#insp-live-title");
+    if (liveTitle) liveTitle.textContent = card.name;
+    const dirtySlot = $("#insp-dirty-slot");
+    if (dirtySlot) {
+      dirtySlot.innerHTML = isCardDirty(card)
+        ? `<span class="dirty-pill">MODIFICADA</span>`
+        : `<span class="muted">Sincronizada com a engine</span>`;
+    }
     renderSummaryStrip();
     renderCardsTable();
     renderLabHistograms();
@@ -1214,7 +1569,10 @@ function renderInspector() {
   ["#insp-name", "#insp-genre", "#insp-age", "#insp-cost", "#insp-ibope", "#insp-year", "#insp-label", "#insp-lore"].forEach(
     (sel) => $(sel).addEventListener("input", syncCard)
   );
-  box.querySelectorAll("[data-param-key]").forEach((el) => el.addEventListener("input", syncCard));
+  box.querySelectorAll("[data-param-key]").forEach((el) => {
+    el.addEventListener("input", syncCard);
+    el.addEventListener("change", syncCard);
+  });
 
   $("#insp-ability").addEventListener("change", (ev) => {
     const nextAb = ev.target.value;
@@ -1284,6 +1642,82 @@ function renderSettingsTab() {
       });
       demWrap.appendChild(cell);
     });
+  }
+
+  const scWrap = $("#cfg-ibope-scale-grid");
+  const scPreview = $("#cfg-scale-preview");
+  if (scWrap) {
+    admin.settings.ibope_scale = Object.assign(
+      {
+        turn_ramp_base: 0.25,
+        turn_ramp_step: 0.025,
+        player_norm_base: 3.0,
+        player_norm_factor: 0.8,
+        commercial_cash: 1,
+        commercial_power: 2,
+        fatigue_penalty: 4,
+      },
+      admin.settings.ibope_scale || {}
+    );
+    const scDefs = [
+      { key: "turn_ramp_base", label: "Ramp Base (R0)", step: "0.01", min: 0.05, max: 2.0, isFloat: true },
+      { key: "turn_ramp_step", label: "Ramp Passo / Rodada", step: "0.005", min: 0.0, max: 0.5, isFloat: true },
+      { key: "player_norm_base", label: "Norm. Base Jogadores", step: "0.5", min: 1.0, max: 10.0, isFloat: true },
+      { key: "player_norm_factor", label: "Norm. Fator / Jogador", step: "0.05", min: 0.2, max: 2.0, isFloat: true },
+      { key: "commercial_cash", label: "Caixa / Comercial ($)", step: "1", min: 0, max: 5, isFloat: false },
+      { key: "commercial_power", label: "Bruto / Comercial", step: "1", min: 0, max: 10, isFloat: false },
+      { key: "fatigue_penalty", label: "Fadiga Manter Grade (-)", step: "1", min: 0, max: 15, isFloat: false },
+    ];
+    const renderScalePreview = () => {
+      if (!scPreview) return;
+      const sc = admin.settings.ibope_scale;
+      const calc = (players, turn) => {
+        const ramp = sc.turn_ramp_base + sc.turn_ramp_step * turn;
+        const norm = sc.player_norm_base / Math.max(sc.player_norm_base, players * sc.player_norm_factor);
+        return (norm * ramp).toFixed(3);
+      };
+      scPreview.innerHTML =
+        `<strong style="color:var(--brass)">PRÉVIA DO SCALE:</strong> ` +
+        `2–3 jog: <strong>R1=${calc(3, 1)}</strong> · R5=${calc(3, 5)} · <strong>R10=${calc(3, 10)}</strong> &nbsp;|&nbsp; ` +
+        `4 jog: R1=${calc(4, 1)} · R10=${calc(4, 10)} &nbsp;|&nbsp; ` +
+        `6 jog: R1=${calc(6, 1)} · R10=${calc(6, 10)}`;
+    };
+
+    scWrap.innerHTML = "";
+    scDefs.forEach((def) => {
+      const item = document.createElement("div");
+      item.className = "ab-val-item";
+      item.innerHTML = `
+        <label>${def.label}</label>
+        <input type="number" step="${def.step}" min="${def.min}" max="${def.max}" value="${admin.settings.ibope_scale[def.key]}" data-scale-key="${def.key}" />
+      `;
+      item.querySelector("input").addEventListener("input", (ev) => {
+        const parsed = def.isFloat ? parseFloat(ev.target.value) : parseInt(ev.target.value, 10);
+        if (Number.isNaN(parsed)) return;
+        admin.settings.ibope_scale[def.key] = Math.max(def.min, Math.min(def.max, parsed));
+        renderScalePreview();
+        updateDirtyUi();
+      });
+      scWrap.appendChild(item);
+    });
+    renderScalePreview();
+
+    const resetBtn = $("#btn-scale-defaults");
+    if (resetBtn) {
+      resetBtn.onclick = () => {
+        admin.settings.ibope_scale = {
+          turn_ramp_base: 0.25,
+          turn_ramp_step: 0.025,
+          player_norm_base: 3.0,
+          player_norm_factor: 0.8,
+          commercial_cash: 1,
+          commercial_power: 2,
+          fatigue_penalty: 4,
+        };
+        renderSettingsTab();
+        updateDirtyUi();
+      };
+    }
   }
 
   const bWrap = $("#broadcasters-list");

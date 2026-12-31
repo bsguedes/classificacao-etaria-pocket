@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2315120f'/%3E%3Crect x='3' y='6' width='26' height='20' fill='none' stroke='%23d4a853' stroke-width='2.5'/%3E%3Crect x='7' y='10' width='18' height='12' fill='%23c9332b'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./style.css?v=28" />
+  <link rel="stylesheet" href="./style.css?v=36" />
 </head>
 <body>
   <div id="app">
@@ -228,16 +228,30 @@
       </div>
     </section>
 
-    <!-- SIMULTANEOUS REVEAL & ROUND IBOPE SUMMARY MODAL -->
+    <!-- SIMULTANEOUS REVEAL & ANIMATED "NO AR!" BROADCAST PLAYBACK MODAL -->
     <div id="reveal-overlay" class="modal-overlay hidden">
-      <div class="modal-sheet reveal-sheet">
-        <div class="reveal-header">
-          <span class="live-badge">AUDIÊNCIA APURADA</span>
-          <h2 id="reveal-title">IBOPE DA RODADA</h2>
+      <div class="modal-sheet reveal-sheet reveal-stage-sheet">
+        <div class="reveal-header-bar">
+          <div class="reveal-header-left">
+            <span id="reveal-live-badge" class="live-badge">NO AR</span>
+            <h2 id="reveal-title">RODADA 1</h2>
+          </div>
+          <div class="playback-controls">
+            <button id="btn-pb-replay" class="btn btn-xs btn-outline" type="button" title="Repetir transmissão">REPETIR</button>
+            <button id="btn-pb-pause" class="btn btn-xs btn-outline" type="button" title="Pausar / Continuar">PAUSAR</button>
+            <button id="btn-pb-speed" class="btn btn-xs btn-outline" type="button" title="Velocidade">1x</button>
+            <button id="btn-pb-skip" class="btn btn-xs btn-brass" type="button" title="Ir direto para o Placar">PULAR</button>
+          </div>
         </div>
-        <div id="reveal-ibope-panel" class="ibope-summary-panel"></div>
-        <div id="reveal-demand-shifts" class="demand-shifts"></div>
-        <div id="reveal-feed" class="reveal-feed"></div>
+
+        <div id="reveal-live-scores" class="live-scores-strip"></div>
+        <div id="reveal-slot-timeline" class="slot-timeline-bar"></div>
+        <div id="reveal-stage" class="reveal-stage-body"></div>
+
+        <div id="reveal-ibope-panel" class="ibope-summary-panel hidden"></div>
+        <div id="reveal-demand-shifts" class="demand-shifts hidden"></div>
+        <div id="reveal-feed" class="reveal-feed hidden"></div>
+
         <div class="reveal-footer">
           <button id="btn-ack-reveal" class="btn btn-brass btn-lg">PRÓXIMA RODADA</button>
           <p id="reveal-wait-msg" class="muted center hidden">Aguardando os outros jogadores...</p>
@@ -275,8 +289,7 @@
           <button id="btn-close-card-modal" class="modal-close-inline" aria-label="Fechar"></button>
         </div>
         <div id="card-modal-body"></div>
-        <div class="slot-picker-title">SELECIONE O HORÁRIO NO SEU TABULEIRO</div>
-        <div id="slot-picker" class="slot-picker-grid"></div>
+        <div id="slot-picker" class="slot-picker-grid" style="margin-top:10px"></div>
         <div class="modal-actions" style="margin-top:12px">
           <button id="btn-confirm-play" class="btn btn-brass btn-lg" disabled>SELECIONE UM HORÁRIO</button>
           <button id="btn-discard-card" class="btn btn-outline btn-sm btn-discard-stack hidden" type="button"></button>
@@ -313,15 +326,21 @@
       <div class="finish-layout">
         <div class="board-panel">
           <div class="finish-header">
-            <span class="live-badge">ENCERRAMENTO DA TEMPORADA</span>
-            <h1 id="finish-headline">LÍDER ISOLADO NO IBOPE</h1>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+              <span id="finish-kicker-badge" class="live-badge">APURAÇÃO FINAL DA TEMPORADA</span>
+              <div class="playback-controls">
+                <button id="btn-finish-replay" class="btn btn-xs btn-outline" type="button">REPETIR</button>
+                <button id="btn-finish-skip" class="btn btn-xs btn-brass" type="button">REVELAR TUDO</button>
+              </div>
+            </div>
+            <h1 id="finish-headline">APURANDO O RESULTADO FINAL...</h1>
           </div>
           <div id="standings-list" class="standings-list"></div>
           <div class="section-kicker" style="margin-top:18px">SUA PROGRAMAÇÃO FINAL</div>
           <div id="final-visual-schedule" class="final-schedule-strip"></div>
         </div>
 
-        <div class="board-panel">
+        <div id="finish-story-panel" class="board-panel">
           <div class="section-kicker">STORY COMPARTILHÁVEL (9:16)</div>
           <div class="story-preview-wrap">
             <canvas id="story-canvas" width="540" height="960"></canvas>
@@ -340,8 +359,8 @@
   </div>
 
   <script src="./config.js?v=28"></script>
-  <script src="./solo_engine.js?v=29"></script>
-  <script src="./icons.js?v=28"></script>
-  <script src="./app.js?v=28"></script>
+  <script src="./solo_engine.js?v=35"></script>
+  <script src="./icons.js?v=36"></script>
+  <script src="./app.js?v=36"></script>
 </body>
 </html>

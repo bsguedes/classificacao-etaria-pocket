@@ -3,7 +3,15 @@ from __future__ import annotations
 import random
 from typing import TYPE_CHECKING, Any
 
-from .catalog import BOT_PROFILES, BOT_PROFILES_BY_ID, CARDS_BY_ID, INDEPENDENT_SHOWS, b_val
+from .catalog import (
+    BOT_PROFILES,
+    BOT_PROFILES_BY_ID,
+    CARDS_BY_ID,
+    INDEPENDENT_SHOWS,
+    b_val,
+    card_param,
+    slot_matches_timeslot,
+)
 from .models import (
     DraftSubmission,
     GenreId,
@@ -142,11 +150,11 @@ def choose_bot_action(room: GameRoom, bot: PlayerState) -> TurnSubmission:
                 val += cfg["w_steal_share"]
             elif ab in ("merchan", "cash") and turn <= 6:
                 val += cfg["w_merchan"]
-            elif ab in ("lead_in", "copy_prev") and SLOT_ORDER.index(slot) > 0:
+            elif ab == "prev_slot_bonus" and SLOT_ORDER.index(slot) > 0:
                 prev_s = SLOT_ORDER[SLOT_ORDER.index(slot) - 1]
                 if bot.schedule[prev_s].kind == "attraction":
-                    val += cfg["w_lead_in"]
-            elif ab in ("piao_discard", "dado_discard", "piao", "dado"):
+                    val += cfg["w_lead_in"] * (int(card_param(card, "audience_bonus", 7)) / 7.0)
+            elif ab in ("piao", "dado"):
                 val += cfg["w_discard_roll"]
 
             if entry.kind == "commercial":
@@ -173,10 +181,10 @@ def choose_bot_action(room: GameRoom, bot: PlayerState) -> TurnSubmission:
                 val += 2.5
             if bot.broadcaster_id == "tvbrasil" and card.genre in (GenreId.JORNALISMO, GenreId.ESPORTES):
                 val += 2.5
-            if ab == "night_bonus" and slot in (SlotId.NOITE, SlotId.HORARIO_NOBRE, SlotId.MADRUGADA):
-                val += 3.0
-            if ab == "morning_bonus" and slot in (SlotId.MANHA, SlotId.TARDE):
-                val += 3.0
+            if ab == "timeslot_bonus":
+                ts_key = str(card_param(card, "timeslot", "noite_nobre_madrugada"))
+                if slot_matches_timeslot(slot.value, ts_key):
+                    val += int(card_param(card, "audience_bonus", 8)) * 0.45
 
             sub = TurnSubmission(
                 action="play",

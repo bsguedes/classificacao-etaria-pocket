@@ -8,6 +8,15 @@
     "auditorio": 5,
     "infantil": 5
   },
+  "ibope_scale": {
+    "turn_ramp_base": 0.25,
+    "turn_ramp_step": 0.025,
+    "player_norm_base": 3.0,
+    "player_norm_factor": 0.8,
+    "commercial_cash": 1,
+    "commercial_power": 2,
+    "fatigue_penalty": 4
+  },
   "independent_shows": {
     "show_da_fe": {
       "contract_turns": 3,

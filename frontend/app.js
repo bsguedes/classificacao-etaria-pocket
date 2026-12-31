@@ -17,9 +17,13 @@ const {
   broadcasterLogoHtml,
   demandBarsHtml,
   cardAbilityBadgesHtml,
+  slotAbilityBannerHtml,
   cardMechanicLines,
   cardFluffText,
   broadcasterVisualSummary,
+  setAbilityCategoryMap,
+  getAbilityCategory,
+  abilityCategoryBadgeHtml,
 } = window.CEIcons;
 
 const SLOT_TIMECODES = {
@@ -110,6 +114,15 @@ const state = {
   devMode: false,
   logTab: "history",
   _devTapTimes: [],
+  pbTurnKey: null,
+  pbStep: 0, // 0..4 = Manhã..Madrugada, 5 = Placar Final
+  pbPaused: false,
+  pbSpeed: 1,
+  pbTimer: null,
+  finishRevealKey: null,
+  finishRevealedFromRank: 999,
+  finishLastRevealedRank: null,
+  finishTimer: null,
   roomCode: null,
   playerId: null,
   ws: null,
@@ -176,6 +189,29 @@ const SFX = {
   },
   lock() {
     playTone(620, 0, 0.08, "sine", 0.1);
+  },
+  slotTick() {
+    playTone(460, 0, 0.06, "triangle", 0.07);
+    playTone(690, 0.05, 0.08, "sine", 0.07);
+  },
+  cashPop() {
+    playTone(880, 0, 0.06, "sine", 0.06);
+    playTone(1174, 0.05, 0.08, "sine", 0.06);
+  },
+  suspenseBeat(stepFromBottom = 0) {
+    const base = 260 + Math.min(6, stepFromBottom) * 55;
+    playTone(base, 0, 0.14, "triangle", 0.11);
+    playTone(base * 1.25, 0.08, 0.18, "sine", 0.1);
+  },
+  drumroll() {
+    for (let i = 0; i < 10; i++) {
+      playTone(150 + i * 18, i * 0.14, 0.07, "triangle", 0.07);
+    }
+  },
+  championFanfare() {
+    [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((n, i) =>
+      playTone(n, i * 0.09, i === 4 ? 0.45 : 0.18, "triangle", 0.15)
+    );
   },
 };
 
@@ -432,6 +468,9 @@ $("#btn-join-room").addEventListener("click", async () => {
 
 function applyIncomingState(nextState) {
   if (!nextState) return;
+  if (nextState.ability_category_map && setAbilityCategoryMap) {
+    setAbilityCategoryMap(nextState.ability_category_map);
+  }
   const prevPhase = state.game?.phase;
   state.game = nextState;
   if (state.game.phase === "action" && prevPhase !== "action") {
@@ -639,11 +678,14 @@ function render() {
   if (!g) return;
 
   if (g.phase === "lobby") {
+    stopRevealPlayback();
+    stopFinishSuspense();
     showScreen("screen-lobby");
     $("#reveal-overlay").classList.add("hidden");
     $("#rent-modal").classList.add("hidden");
     renderLobby(g);
   } else if (g.phase === "draft" || g.phase === "action" || g.phase === "reveal") {
+    stopFinishSuspense();
     showScreen("screen-game");
     renderGame(g);
 
@@ -668,26 +710,14 @@ function render() {
       });
     }
 
-    const phaseKey = `${g.turn}:${g.phase}`;
-    if (g.phase === "reveal" && phaseKey !== state.lastPhaseKey) {
-      state.lastPhaseKey = phaseKey;
-      showPhaseSplash({
-        kicker: `RODADA ${g.turn}`,
-        icon: "ibope",
-        title: "AUDIÊNCIA APURADA",
-        badges: [],
-        sub: "Veja o placar de IBOPE e o share dos 5 horários.",
-        accent: "#c9332b",
-        duration: 1200,
-      });
-    }
-
     if (g.phase === "reveal") {
       renderReveal(g);
     } else {
+      stopRevealPlayback();
       $("#reveal-overlay").classList.add("hidden");
     }
   } else if (g.phase === "finished") {
+    stopRevealPlayback();
     $("#reveal-overlay").classList.add("hidden");
     $("#rent-modal").classList.add("hidden");
     showScreen("screen-finished");
@@ -922,6 +952,7 @@ function renderGame(g) {
         ? "filled is-indie"
         : "is-commercial";
     div.className = `slot-card ${clsExtra}`;
+    div.dataset.slotId = sl.id;
     div.title = state.devMode
       ? `${sl.name} (${tc}) — C.E. máx. ${sl.max_age_label} • ${pop.phrase} (Teto ${pop.effCap})`
       : `${sl.name} (${tc}) — C.E. máx. ${sl.max_age_label} • ${pop.phrase}`;
@@ -930,10 +961,12 @@ function renderGame(g) {
     if (se.kind === "attraction" && se.card) {
       const card = se.card;
       const streak = card.ability_type === "evergreen" && se.turns_on_air > 1 ? ` • ${se.turns_on_air}x` : "";
+      const abHtml = slotAbilityBannerHtml(card);
       bodyHtml = `
         ${cardImgHtml(card, "slot-thumb")}
         <div class="slot-show-name">${card.name}</div>
         <div class="slot-show-stat">${svgIcon("ibope", "ic-xs")}${card.base_success}${streak}</div>
+        ${abHtml}
       `;
       div.onclick = () => openCardReadonlyModal(card, sl, se.turns_on_air);
     } else if (se.kind === "indie" && se.indie) {
@@ -965,6 +998,22 @@ function renderGame(g) {
       </div>
       ${bodyHtml}
     `;
+
+    // HTML5 Drop Target for Hand Cards
+    div.addEventListener("dragover", (ev) => {
+      if (!state.draggingCard) return;
+      ev.preventDefault();
+      div.classList.add("slot-drop-over");
+    });
+    div.addEventListener("dragleave", () => div.classList.remove("slot-drop-over"));
+    div.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      div.classList.remove("slot-drop-over");
+      const dragged = state.draggingCard;
+      clearSlotDropHighlights();
+      if (dragged) attemptDropCardOnSlot(dragged, sl.id);
+    });
+
     sched.appendChild(div);
   });
 
@@ -1045,14 +1094,14 @@ function renderGame(g) {
       const gen = g.genres[card.genre];
       const el = document.createElement("div");
       el.className = `tv-card ${canAfford ? "" : "unaffordable"}`;
+      el.draggable = true;
       el.style.setProperty("--card-genre-color", gen.color);
       el.innerHTML = `
-        <div class="tv-card-topstrip"></div>
         <div class="tv-card-img-wrap">
           ${cardImgHtml(card)}
-          <span class="card-cost-tag">${svgIcon("cash", "ic-xs")}${card.effective_cost}</span>
-          <span class="card-ibope-tag">${svgIcon("ibope", "ic-xs")}${card.base_success}</span>
-          <span class="card-genre-corner" style="color:${gen.color}">${svgIcon(gen.icon, "ic-xs")}</span>
+          <span class="card-cost-tag"><span>${card.effective_cost}</span>${svgIcon("cash", "ic-sm")}</span>
+          <span class="card-ibope-tag"><span>${card.base_success}</span>${svgIcon("ibope", "ic-sm")}</span>
+          <span class="card-genre-corner" title="${gen.name}">${svgIcon(gen.icon, "ic-xs")}</span>
           ${ceBadgeHtml(card.age, "card-ce-corner")}
         </div>
         <div class="tv-card-body">
@@ -1060,10 +1109,155 @@ function renderGame(g) {
           ${cardAbilityBadgesHtml(card)}
         </div>
       `;
-      el.onclick = () => openCardPlayModal(card, isActionPhase && canAfford, cardIdx);
+
+      // Desktop HTML5 Drag-and-Drop to Schedule Slot
+      el.addEventListener("dragstart", (ev) => {
+        state.draggingCard = card;
+        el.classList.add("is-dragging");
+        ev.dataTransfer?.setData("text/plain", String(card.id));
+        if (ev.dataTransfer) ev.dataTransfer.effectAllowed = "move";
+        highlightSlotDropTargets(card);
+      });
+      el.addEventListener("dragend", () => {
+        el.classList.remove("is-dragging");
+        clearSlotDropHighlights();
+        state.draggingCard = null;
+      });
+
+      // Mobile / Touch Drag-Upwards to Schedule Slot (preserves horizontal hand swipe & tap!)
+      let tStartX = 0;
+      let tStartY = 0;
+      let tDragging = false;
+      let tGhost = null;
+      let tHoverSlot = null;
+      let tSuppressClick = false;
+
+      el.addEventListener(
+        "touchstart",
+        (ev) => {
+          if (ev.touches.length !== 1) return;
+          tStartX = ev.touches[0].clientX;
+          tStartY = ev.touches[0].clientY;
+          tDragging = false;
+          tHoverSlot = null;
+        },
+        { passive: true }
+      );
+      el.addEventListener(
+        "touchmove",
+        (ev) => {
+          if (ev.touches.length !== 1) return;
+          const touch = ev.touches[0];
+          const dx = touch.clientX - tStartX;
+          const dy = touch.clientY - tStartY;
+          if (!tDragging) {
+            if (dy < -24 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+              tDragging = true;
+              tSuppressClick = true;
+              state.draggingCard = card;
+              el.classList.add("is-dragging");
+              highlightSlotDropTargets(card);
+              tGhost = document.createElement("div");
+              tGhost.className = "drag-ghost-card";
+              tGhost.style.setProperty("--card-genre-color", gen.color);
+              tGhost.innerHTML = `${cardImgHtml(card)}<div class="drag-ghost-name">${card.name}</div>`;
+              document.body.appendChild(tGhost);
+            } else {
+              return;
+            }
+          }
+          ev.preventDefault();
+          if (tGhost) {
+            tGhost.style.left = `${touch.clientX}px`;
+            tGhost.style.top = `${touch.clientY}px`;
+          }
+          const under = document.elementFromPoint(touch.clientX, touch.clientY)?.closest(".slot-card");
+          if (tHoverSlot && tHoverSlot !== under) tHoverSlot.classList.remove("slot-drop-over");
+          tHoverSlot = under || null;
+          if (tHoverSlot) tHoverSlot.classList.add("slot-drop-over");
+        },
+        { passive: false }
+      );
+      el.addEventListener("touchend", () => {
+        if (!tDragging) return;
+        const droppedSlotId = tHoverSlot?.dataset?.slotId || null;
+        if (tGhost) tGhost.remove();
+        tGhost = null;
+        el.classList.remove("is-dragging");
+        clearSlotDropHighlights();
+        state.draggingCard = null;
+        tDragging = false;
+        tHoverSlot = null;
+        if (droppedSlotId) attemptDropCardOnSlot(card, droppedSlotId);
+        setTimeout(() => {
+          tSuppressClick = false;
+        }, 120);
+      });
+
+      el.onclick = () => {
+        if (tSuppressClick) return;
+        openCardPlayModal(card, isActionPhase && canAfford, cardIdx);
+      };
       handEl.appendChild(el);
     });
   }
+}
+
+function highlightSlotDropTargets(card) {
+  const g = state.game;
+  if (!g || !g.me) return;
+  const isActionPhase = g.phase === "action" && !g.me.locked_in;
+  const trumpCash =
+    isActionPhase && state.useTrump
+      ? g.me.broadcaster_id === "sbt"
+        ? 6
+        : g.me.broadcaster_id === "record"
+        ? 2
+        : 0
+      : 0;
+  const canAfford = g.me.cash + trumpCash >= card.effective_cost;
+  const validSlots = (state.useTrump ? card.valid_slots_with_trump : card.valid_slots) || [];
+  document.querySelectorAll("#my-schedule .slot-card").forEach((slotEl) => {
+    const sid = slotEl.dataset.slotId;
+    const ok = isActionPhase && canAfford && validSlots.includes(sid);
+    slotEl.classList.toggle("slot-drop-valid", ok);
+    slotEl.classList.toggle("slot-drop-invalid", !ok);
+  });
+}
+
+function clearSlotDropHighlights() {
+  document.querySelectorAll("#my-schedule .slot-card").forEach((slotEl) => {
+    slotEl.classList.remove("slot-drop-valid", "slot-drop-invalid", "slot-drop-over");
+  });
+}
+
+function attemptDropCardOnSlot(card, slotId) {
+  const g = state.game;
+  if (!g || !g.me) return;
+  if (g.phase !== "action" || g.me.locked_in) {
+    toast("Contrate 1 carta num baralho primeiro!");
+    return;
+  }
+  const trumpCash =
+    state.useTrump
+      ? g.me.broadcaster_id === "sbt"
+        ? 6
+        : g.me.broadcaster_id === "record"
+        ? 2
+        : 0
+      : 0;
+  if (g.me.cash + trumpCash < card.effective_cost) {
+    toast(`Caixa insuficiente para ${card.name}!`);
+    return;
+  }
+  const validSlots = (state.useTrump ? card.valid_slots_with_trump : card.valid_slots) || [];
+  if (!validSlots.includes(slotId)) {
+    toast("Horário incompatível com a C.E. ou bloqueado por contrato!");
+    return;
+  }
+  submitMainAction({ action: "play", card_id: card.id, slot_id: slotId });
+  const slName = g.slots.find((s) => s.id === slotId)?.name || slotId;
+  toast(`${card.name} escalado em ${slName}!`);
 }
 
 function submitDraft(genre) {
@@ -1291,6 +1485,7 @@ function renderMiniSlotTile(sl, se) {
             : `<div style="height:54px;display:flex;align-items:center;justify-content:center;color:var(--brass)">${svgIcon("users", "ic")}</div>`
         }
         <span>${se.card.name}</span>
+        ${slotAbilityBannerHtml(se.card)}
       </div>
     `;
   }
@@ -1377,16 +1572,23 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
     swipeNav.classList.add("hidden");
   }
 
+  $("#card-modal-sheet").style.setProperty("--card-genre-color", gen.color);
+
   const mechLines = cardMechanicLines(card)
     .map((m) => `<div class="mech-line"><span style="color:#93c5fd">${svgIcon(m.icon, "ic-sm")}</span><span>${m.html}</span></div>`)
     .join("");
   const fluffText = cardFluffText(card);
 
+  const abCat = getAbilityCategory(card.ability_type);
+  const mechBoxStyle = abCat ? `style="border-color:${abCat.color};border-left-color:${abCat.color}"` : "";
+  const catBadgeHtml = abilityCategoryBadgeHtml(card.ability_type);
+
   $("#card-modal-body").innerHTML = `
     <div class="fs-card-hero">
       ${cardImgHtml(card)}
-      <span class="card-cost-tag" style="font-size:0.95rem;padding:4px 10px">${svgIcon("cash", "ic-sm")}${card.effective_cost ?? card.cost}</span>
-      <span class="card-ibope-tag" style="font-size:0.95rem;padding:4px 10px">${svgIcon("ibope", "ic-sm")}${card.base_success}</span>
+      <span class="card-cost-tag"><span>${card.effective_cost ?? card.cost}</span>${svgIcon("cash", "ic-sm")}</span>
+      <span class="card-ibope-tag"><span>${card.base_success}</span>${svgIcon("ibope", "ic-sm")}</span>
+      <span class="card-genre-corner" title="${gen.name}">${svgIcon(gen.icon, "ic-xs")}</span>
       ${ceBadgeHtml(card.age, "card-ce-corner ce-lg")}
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -1394,14 +1596,14 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
         <h2 style="font-family:var(--font-display);margin:0;font-size:1.55rem;letter-spacing:0.3px">${card.name}</h2>
         <div class="muted">${card.label}${card.year ? ` • ${card.year}` : ""}</div>
       </div>
-      <span class="mono-pill" style="color:${gen.color};display:inline-flex;align-items:center;gap:5px">${svgIcon(gen.icon, "ic-sm")}${gen.name}</span>
+      <span class="mono-pill" style="color:${gen.color};border-color:${gen.color};display:inline-flex;align-items:center;gap:5px">${svgIcon(gen.icon, "ic-sm")}${gen.name}</span>
     </div>
-    <div class="mech-box">
+    <div class="mech-box" ${mechBoxStyle}>
+      ${catBadgeHtml ? `<div style="margin-bottom:8px">${catBadgeHtml}</div>` : ""}
       <div style="margin-bottom:${mechLines ? "8px" : "0"}">${cardAbilityBadgesHtml(card)}</div>
       ${mechLines}
     </div>
     <div class="fluff-box">
-      <div class="fluff-box-label">Lore / Arquivo de TV</div>
       <div class="fluff-box-text">"${fluffText}"</div>
     </div>
   `;
@@ -1411,7 +1613,6 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
     !card.is_intern &&
     ((g.phase === "draft" && !me.draft_locked) || (g.phase === "action" && !me.locked_in));
 
-  $("#card-modal .slot-picker-title").classList.remove("hidden");
   $("#slot-picker").classList.remove("hidden");
   $("#card-modal .modal-actions").classList.remove("hidden");
 
@@ -1534,6 +1735,7 @@ function openCardReadonlyModal(card, slotMeta = null, turnsOnAir = 0) {
   const gen = g.genres[card.genre];
 
   $("#card-swipe-nav").classList.add("hidden");
+  $("#card-modal-sheet").style.setProperty("--card-genre-color", gen.color);
 
   const mechLines = cardMechanicLines(card)
     .map((m) => `<div class="mech-line"><span style="color:#93c5fd">${svgIcon(m.icon, "ic-sm")}</span><span>${m.html}</span></div>`)
@@ -1551,12 +1753,17 @@ function openCardReadonlyModal(card, slotMeta = null, turnsOnAir = 0) {
       })()
     : "";
 
+  const abCat = getAbilityCategory(card.ability_type);
+  const mechBoxStyle = abCat ? `style="border-color:${abCat.color};border-left-color:${abCat.color}"` : "";
+  const catBadgeHtml = abilityCategoryBadgeHtml(card.ability_type);
+
   $("#card-modal-body").innerHTML = `
     ${slotBanner}
     <div class="fs-card-hero">
       ${cardImgHtml(card)}
-      <span class="card-cost-tag" style="font-size:0.95rem;padding:4px 10px">${svgIcon("cash", "ic-sm")}${card.effective_cost ?? card.cost}</span>
-      <span class="card-ibope-tag" style="font-size:0.95rem;padding:4px 10px">${svgIcon("ibope", "ic-sm")}${card.base_success}</span>
+      <span class="card-cost-tag"><span>${card.effective_cost ?? card.cost}</span>${svgIcon("cash", "ic-sm")}</span>
+      <span class="card-ibope-tag"><span>${card.base_success}</span>${svgIcon("ibope", "ic-sm")}</span>
+      <span class="card-genre-corner" title="${gen.name}">${svgIcon(gen.icon, "ic-xs")}</span>
       ${ceBadgeHtml(card.age, "card-ce-corner ce-lg")}
     </div>
     <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -1564,19 +1771,18 @@ function openCardReadonlyModal(card, slotMeta = null, turnsOnAir = 0) {
         <h2 style="font-family:var(--font-display);margin:0;font-size:1.55rem;letter-spacing:0.3px">${card.name}</h2>
         <div class="muted">${card.label}${card.year ? ` • ${card.year}` : ""}</div>
       </div>
-      <span class="mono-pill" style="color:${gen.color};display:inline-flex;align-items:center;gap:5px">${svgIcon(gen.icon, "ic-sm")}${gen.name}</span>
+      <span class="mono-pill" style="color:${gen.color};border-color:${gen.color};display:inline-flex;align-items:center;gap:5px">${svgIcon(gen.icon, "ic-sm")}${gen.name}</span>
     </div>
-    <div class="mech-box">
+    <div class="mech-box" ${mechBoxStyle}>
+      ${catBadgeHtml ? `<div style="margin-bottom:8px">${catBadgeHtml}</div>` : ""}
       <div style="margin-bottom:${mechLines ? "8px" : "0"}">${cardAbilityBadgesHtml(card)}</div>
       ${mechLines}
     </div>
     <div class="fluff-box">
-      <div class="fluff-box-label">Lore / Arquivo de TV</div>
       <div class="fluff-box-text">"${fluffText}"</div>
     </div>
   `;
 
-  $("#card-modal .slot-picker-title").classList.add("hidden");
   $("#slot-picker").classList.add("hidden");
   $("#card-modal .modal-actions").classList.add("hidden");
   $("#btn-discard-card")?.classList.add("hidden");
@@ -1636,25 +1842,291 @@ function renderSlotXrayHtml(sl, g) {
   `;
 }
 
-// ---------------- Reveal & Round IBOPE Summary ----------------
-function renderReveal(g) {
-  const overlay = $("#reveal-overlay");
-  const newlyOpened = overlay.classList.contains("hidden");
-  overlay.classList.remove("hidden");
+// ---------------- Animated "NO AR!" Broadcast Playback & Round Summary ----------------
+function stopRevealPlayback() {
+  if (state.pbTimer) {
+    clearTimeout(state.pbTimer);
+    state.pbTimer = null;
+  }
+}
 
-  if (newlyOpened) {
-    const res = g.last_resolution || [];
-    if (res.some((r) => r.special_fx?.kind === "combo")) SFX.combo();
-    else if (res.some((r) => r.special_fx?.kind === "piao")) SFX.piao();
-    else {
-      const dado = res.find((r) => r.special_fx?.kind === "dado");
-      if (dado) dado.special_fx.success ? SFX.dadoWin() : SFX.dadoFail();
+function playSlotStepSfx(sl) {
+  if (!sl) return;
+  const allFx = (sl.players || []).flatMap((sp) => sp.slot_fx || []);
+  if (allFx.some((f) => f.kind === "combo")) {
+    SFX.combo();
+  } else if (allFx.some((f) => f.kind === "piao")) {
+    SFX.piao();
+  } else if (allFx.some((f) => f.kind === "dado")) {
+    const won = allFx.some((f) => f.kind === "dado" && f.success);
+    won ? SFX.dadoWin() : SFX.dadoFail();
+  } else if ((sl.players || []).some((sp) => sp.kind !== "commercial")) {
+    SFX.slotTick();
+  } else if ((sl.players || []).some((sp) => (sp.slot_cash || 0) > 0)) {
+    SFX.cashPop();
+  }
+}
+
+function scheduleNextPlaybackStep(g) {
+  stopRevealPlayback();
+  if (state.pbPaused) return;
+  const slots = g.last_ibope_summary?.slots || [];
+  if (state.pbStep >= slots.length) return;
+
+  const curSlot = slots[state.pbStep];
+  const hasRealShow = (curSlot?.players || []).some((sp) => sp.kind !== "commercial");
+  const hasBigFx = (curSlot?.players || []).some((sp) =>
+    (sp.slot_fx || []).some((f) => ["combo", "piao", "dado", "trump", "steal"].includes(f.kind))
+  );
+  const baseMs = hasBigFx ? 4000 : hasRealShow ? 3200 : 1450;
+  const delayMs = Math.round(baseMs / (state.pbSpeed || 1));
+
+  state.pbTimer = setTimeout(() => {
+    if (!state.game || state.game.phase !== "reveal" || state.pbPaused) return;
+    state.pbStep = Math.min(slots.length, state.pbStep + 1);
+    renderRevealStep(state.game, true);
+  }, delayMs);
+}
+
+function renderLiveScoresStrip(g, stepIdx) {
+  const ib = g.last_ibope_summary || {};
+  const slots = ib.slots || [];
+  const players = ib.players || [];
+  const wrap = $("#reveal-live-scores");
+  if (!wrap) return;
+
+  const isFinal = stepIdx >= slots.length;
+  const running = players.map((pl) => {
+    const prev = pl.prev_total_ibope ?? Math.max(0, (pl.total_ibope || 0) - (pl.round_ibope || 0));
+    let acc = prev;
+    let deltaNow = 0;
+    const endIdx = isFinal ? slots.length - 1 : Math.min(stepIdx, slots.length - 1);
+    for (let i = 0; i <= endIdx; i++) {
+      const sp = (slots[i]?.players || []).find((x) => x.player_id === pl.player_id);
+      const pts = sp?.ibope || 0;
+      acc += pts;
+      if (!isFinal && i === stepIdx) deltaNow = pts;
     }
+    if (isFinal) {
+      acc = pl.total_ibope;
+      deltaNow = pl.round_ibope || 0;
+    }
+    return { ...pl, running_total: acc, delta_now: deltaNow };
+  });
+
+  running.sort((a, b) => b.running_total - a.running_total || b.delta_now - a.delta_now);
+  const myPid = g.me?.player_id;
+  wrap.innerHTML = running
+    .map((pl) => {
+      const b = g.broadcasters[pl.broadcaster_id];
+      const isMe = pl.player_id === myPid;
+      const deltaHtml =
+        pl.delta_now > 0
+          ? `<span class="live-score-delta">+${pl.delta_now}</span>`
+          : "";
+      return `
+        <div class="live-score-chip ${isMe ? "is-me" : ""} ${pl.delta_now > 0 ? "bumping" : ""}" style="--b-color:${b?.color || "var(--brass)"}">
+          ${broadcasterLogoHtml(b, "em-logo")}
+          <span class="live-score-name">${pl.player_name}</span>
+          ${deltaHtml}
+          <span class="live-score-val">${pl.running_total}</span>
+        </div>
+      `;
+    })
+    .join("");
+}
+
+function renderRevealTimeline(g, stepIdx) {
+  const slots = g.last_ibope_summary?.slots || [];
+  const bar = $("#reveal-slot-timeline");
+  if (!bar) return;
+
+  const slotBtns = slots
+    .map((sl, idx) => {
+      const cls = idx === stepIdx ? "live" : idx < stepIdx ? "past" : "future";
+      const tc = SLOT_TIMECODES[sl.slot_id] || "";
+      return `
+        <button type="button" class="tl-tab ${cls}" data-pb-step="${idx}" title="${sl.slot_name} (${tc})">
+          ${svgIcon(sl.icon, "ic-xs")}
+          <span>${tc}</span>
+        </button>
+      `;
+    })
+    .join("");
+
+  const isSummary = stepIdx >= slots.length;
+  const sumBtn = `
+    <button type="button" class="tl-tab is-summary ${isSummary ? "live" : "future"}" data-pb-step="${slots.length}" title="Placar da Rodada">
+      ${svgIcon("ibope", "ic-xs")}
+      <span>PLACAR</span>
+    </button>
+  `;
+
+  bar.innerHTML = slotBtns + sumBtn;
+  bar.querySelectorAll("[data-pb-step]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      stopRevealPlayback();
+      state.pbPaused = true;
+      state.pbStep = parseInt(btn.dataset.pbStep, 10) || 0;
+      renderRevealStep(g, false);
+    });
+  });
+}
+
+function renderRevealStageSlot(g, stepIdx) {
+  const stage = $("#reveal-stage");
+  const slots = g.last_ibope_summary?.slots || [];
+  const sl = slots[stepIdx];
+  if (!stage || !sl) return;
+
+  const pop = getSlotPopularityInfo(sl);
+  const tc = SLOT_TIMECODES[sl.slot_id] || "";
+  const rightMeta = state.devMode
+    ? `<span class="mono-pill" style="color:#7dd3fc">${sl.distributed}/${sl.cap} IBOPE · scale ${sl.n_scale ?? "-"}</span>`
+    : `<span class="mono-pill" style="color:${pop.color}" title="${pop.phrase}">${pop.label}</span>`;
+
+  const maxIbope = Math.max(1, ...(sl.players || []).map((p) => p.ibope || 0));
+  const cardsHtml = (sl.players || [])
+    .map((sp, idx) => {
+      const b = g.broadcasters[sp.broadcaster_id];
+      const gen = sp.card_genre ? g.genres[sp.card_genre] : null;
+      const accent =
+        sp.kind === "attraction" && gen
+          ? gen.color
+          : sp.kind === "indie"
+          ? sp.indie_accent || "#fbbf24"
+          : "#22c55e";
+
+      let thumbInner = "";
+      if (sp.kind === "attraction" && sp.card_img) {
+        thumbInner = `<img src="${assetUrl(`cards/${encodeURIComponent(sp.card_img)}`)}" alt="${sp.show_name}" />`;
+      } else if (sp.kind === "indie") {
+        thumbInner = `<span style="color:${accent}">${svgIcon(sp.indie_icon || "commercials", "ic-lg")}</span>`;
+      } else if (sp.kind === "commercial") {
+        thumbInner = `<span style="color:#6ee7b7">${svgIcon("commercials", "ic-lg")}</span>`;
+      } else {
+        thumbInner = `<span style="color:var(--brass)">${svgIcon("users", "ic-lg")}</span>`;
+      }
+
+      const fxPills = (sp.slot_fx || [])
+        .map(
+          (fx, fIdx) =>
+            `<span class="stage-fx-pill fx-${fx.kind || "buff"}" style="animation-delay:${idx * 130 + fIdx * 110 + 180}ms">${svgIcon(fx.icon || "ibope", "ic-xs")}<span>${fx.text}</span></span>`
+        )
+        .join("");
+
+      const cashPopHtml =
+        (sp.slot_cash || 0) > 0
+          ? `<span class="stage-cash-pop">+${sp.slot_cash}${svgIcon("cash", "ic-xs")}</span>`
+          : "";
+
+      const barPct =
+        sp.ibope > 0
+          ? Math.max(12, Math.round((sp.ibope / maxIbope) * 100))
+          : sp.kind === "commercial"
+          ? 6
+          : 10;
+
+      return `
+        <div class="stage-card ${sp.is_leader ? "is-leader" : ""} ${sp.kind === "commercial" ? "is-commercial" : ""}" style="--stage-accent:${accent};animation-delay:${idx * 130}ms">
+          <div class="stage-card-main">
+            <div class="stage-thumb">${thumbInner}</div>
+            <div class="stage-info">
+              <div class="stage-who-row">
+                ${broadcasterLogoHtml(b, "em-logo")}
+                <strong style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${sp.player_name}</strong>
+                ${gen ? `<span style="color:${gen.color};display:inline-flex;align-items:center;gap:2px;flex-shrink:0">${svgIcon(gen.icon, "ic-xs")} ${gen.short}</span>` : ""}
+              </div>
+              <div class="stage-show-title">${sp.show_name}</div>
+            </div>
+            <div class="stage-score-col">
+              ${sp.is_leader ? `<span class="stage-leader-pill">${svgIcon("crown", "ic-xs")} LÍDER</span>` : ""}
+              <span class="stage-ibope-pop ${sp.ibope > 0 ? "" : "zero"}">${svgIcon("ibope", "ic-sm")}+${sp.ibope}</span>
+              ${cashPopHtml}
+            </div>
+          </div>
+          ${fxPills ? `<div class="stage-fx-row">${fxPills}</div>` : ""}
+          <div class="stage-bar-track">
+            <div class="stage-bar-fill" data-target-width="${barPct}%" style="--b-color:${b?.color || accent}"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  const xrayHtml = state.devMode ? renderSlotXrayHtml(sl, g) : "";
+  stage.innerHTML = `
+    <div class="stage-slot-banner">
+      <div class="stage-slot-title">
+        <span class="stage-timecode">${tc}</span>
+        ${svgIcon(sl.icon, "ic")}
+        <span>${sl.slot_name}</span>
+      </div>
+      ${rightMeta}
+    </div>
+    <div class="stage-cards-grid">${cardsHtml}</div>
+    ${xrayHtml}
+  `;
+
+  requestAnimationFrame(() => {
+    stage.querySelectorAll(".stage-bar-fill[data-target-width]").forEach((el) => {
+      el.style.width = el.dataset.targetWidth;
+    });
+  });
+}
+
+function renderRevealStep(g, triggerSfx = false) {
+  const slots = g.last_ibope_summary?.slots || [];
+  const isSummary = state.pbStep >= slots.length;
+
+  $("#reveal-live-badge").textContent = isSummary ? "AUDIÊNCIA APURADA" : "NO AR";
+  $("#reveal-title").textContent = isSummary ? `PLACAR — RODADA ${g.turn}` : `RODADA ${g.turn} • NO AR`;
+
+  const pauseBtn = $("#btn-pb-pause");
+  const speedBtn = $("#btn-pb-speed");
+  const skipBtn = $("#btn-pb-skip");
+  if (pauseBtn) {
+    pauseBtn.textContent = state.pbPaused ? "REPRODUZIR" : "PAUSAR";
+    pauseBtn.classList.toggle("hidden", isSummary);
+  }
+  if (speedBtn) {
+    speedBtn.textContent = `${state.pbSpeed}x`;
+    speedBtn.classList.toggle("hidden", isSummary);
+  }
+  if (skipBtn) {
+    skipBtn.classList.toggle("hidden", isSummary);
   }
 
-  $("#reveal-title").textContent = `IBOPE DA RODADA ${g.turn}`;
+  renderLiveScoresStrip(g, state.pbStep);
+  renderRevealTimeline(g, state.pbStep);
 
-  // 1. Round IBOPE Share Panel
+  $("#reveal-stage").classList.toggle("hidden", isSummary);
+  $("#reveal-ibope-panel").classList.toggle("hidden", !isSummary);
+  $("#reveal-demand-shifts").classList.toggle("hidden", !isSummary);
+  $("#reveal-feed").classList.toggle("hidden", !isSummary);
+
+  if (!isSummary) {
+    renderRevealStageSlot(g, state.pbStep);
+    if (triggerSfx) playSlotStepSfx(slots[state.pbStep]);
+    scheduleNextPlaybackStep(g);
+  } else {
+    stopRevealPlayback();
+  }
+}
+
+function renderReveal(g) {
+  const overlay = $("#reveal-overlay");
+  overlay.classList.remove("hidden");
+
+  const turnKey = `${g.room_code || "SOLO"}:${g.turn}`;
+  const isNewRoundReveal = state.pbTurnKey !== turnKey;
+  if (isNewRoundReveal) {
+    state.pbTurnKey = turnKey;
+    state.pbStep = 0;
+    state.pbPaused = false;
+  }
+
+  // 1. Pre-build Final Round IBOPE Summary Panel (shown on step === 5 / PLACAR)
   const ib = g.last_ibope_summary || {};
   const ibPanel = $("#reveal-ibope-panel");
   if (ib.players && ib.players.length) {
@@ -1671,16 +2143,22 @@ function renderReveal(g) {
       .join("");
     const offPct = Math.max(0, (tvsOff / Math.max(1, cap)) * 100);
 
+    const myPid = g.me?.player_id;
     const rowsHtml = ib.players
       .map((pl) => {
         const b = g.broadcasters[pl.broadcaster_id];
+        const isMe = pl.player_id === myPid;
+        const pubP = (g.players || []).find((x) => x.player_id === pl.player_id);
+        const cashAfter = pl.cash_after ?? pubP?.cash ?? 0;
         return `
-          <div class="ibope-rank-row" style="border-left-color:${b?.color || "var(--brass)"}">
+          <div class="ibope-rank-row ${isMe ? "is-me" : ""}" style="border-left-color:${b?.color || "var(--brass)"}">
             <div class="ibope-rank-who">
               ${broadcasterLogoHtml(b, "em-logo")}
               <span>${pl.player_name}</span>
+              ${isMe ? `<span class="me-you-badge">VOCÊ</span>` : ""}
             </div>
             <div class="ibope-rank-nums">
+              <span class="ibope-cash-chip" title="Dinheiro atual">${svgIcon("cash", "ic-xs")}${cashAfter}</span>
               <span class="ibope-round-gain">${svgIcon("ibope", "ic-xs")}+${pl.round_ibope}</span>
               <span class="ibope-total-acc">Total: ${pl.total_ibope}</span>
             </div>
@@ -1690,7 +2168,7 @@ function renderReveal(g) {
       .join("");
 
     const slotsHtml = (ib.slots || [])
-      .map((sl) => {
+      .map((sl, idx) => {
         const pop = getSlotPopularityInfo(sl);
         const chips = (sl.players || [])
           .map((sp) => {
@@ -1703,7 +2181,7 @@ function renderReveal(g) {
           : `<span style="font-size:0.68rem;color:${pop.color}" title="${pop.phrase}">${pop.label}</span>`;
         const xrayHtml = state.devMode ? renderSlotXrayHtml(sl, g) : "";
         return `
-          <div class="slot-battle-row">
+          <div class="slot-battle-row" style="cursor:pointer" data-replay-slot="${idx}">
             <div class="slot-battle-head">
               <span style="display:inline-flex;align-items:center;gap:5px">${svgIcon(sl.icon, "ic-xs")} ${sl.slot_name}</span>
               ${rightMeta}
@@ -1721,8 +2199,8 @@ function renderReveal(g) {
            <span class="muted" style="font-family:var(--font-mono);font-size:0.7rem">${tvsOff} TVs off • scale ${ib.n_scale ?? "-"}</span>
          </div>`
       : `<div class="ibope-meter-head">
-           <span style="color:var(--brass);font-weight:800">${svgIcon("ibope", "ic-xs")} SHARE DE AUDIÊNCIA</span>
-           <span class="muted">TVs ligadas vs. desligadas</span>
+           <span style="color:var(--brass);font-weight:800">${svgIcon("ibope", "ic-xs")} SHARE DA RODADA</span>
+           <span class="muted">Toque nos horários acima para rever</span>
          </div>`;
 
     ibPanel.innerHTML = `
@@ -1733,10 +2211,18 @@ function renderReveal(g) {
       </div>
       <div class="ibope-rank-list">${rowsHtml}</div>
       <details class="slot-battle-details" ${state.devMode ? "open" : ""}>
-        <summary>${state.devMode ? "Raio-X por horário (fórmulas e share)" : "Ver disputa por horário (Manhã a Madrugada)"}</summary>
+        <summary>${state.devMode ? "Raio-X completo por horário (fórmulas e share)" : "Resumo rápido por horário"}</summary>
         <div class="slot-battle-list">${slotsHtml}</div>
       </details>
     `;
+    ibPanel.querySelectorAll("[data-replay-slot]").forEach((el) => {
+      el.addEventListener("click", () => {
+        stopRevealPlayback();
+        state.pbPaused = true;
+        state.pbStep = parseInt(el.dataset.replaySlot, 10) || 0;
+        renderRevealStep(g, false);
+      });
+    });
   } else {
     ibPanel.innerHTML = "";
   }
@@ -1752,42 +2238,29 @@ function renderReveal(g) {
     })
     .join("");
 
-  // 3. Action Feed
+  // 3. Clean Compact Phase-2 Action Summary (replaces dense text wall!)
   const feed = $("#reveal-feed");
-  feed.innerHTML = "";
-  (g.last_resolution || []).forEach((item) => {
-    const b = g.broadcasters[item.broadcaster_id];
-    const div = document.createElement("div");
-    div.className = "reveal-item";
-    const effectsHtml = (item.effects || [])
-      .map((ef) => {
-        if (typeof ef === "string") return `<div class="reveal-effect">${formatRichGameText(ef)}</div>`;
-        return `<div class="reveal-effect">${svgIcon(ef.icon, "ic-xs")}<span>${formatRichGameText(ef.text)}</span></div>`;
-      })
-      .join("");
+  feed.innerHTML = `
+    <div class="section-kicker" style="margin:2px 0 4px">JOGADAS DA RODADA</div>
+    <div class="reveal-compact-actions">
+      ${(g.last_resolution || [])
+        .map((item) => {
+          const b = g.broadcasters[item.broadcaster_id];
+          const cashStr = item.cash_earned > 0 ? `<span style="color:var(--cash-green);font-family:var(--font-mono);font-size:0.72rem;display:inline-flex;align-items:center;gap:2px">+${item.cash_earned}${svgIcon("cash", "ic-xs")}</span>` : "";
+          return `
+            <div class="reveal-compact-row">
+              ${broadcasterLogoHtml(b, "em-logo")}
+              <strong>${item.player_name}</strong>
+              <span class="muted" style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${formatRichGameText(item.headline)}</span>
+              ${cashStr}
+            </div>
+          `;
+        })
+        .join("")}
+    </div>
+  `;
 
-    let thumbHtml = "";
-    if (item.card) {
-      thumbHtml = cardImgHtml(item.card, "reveal-thumb");
-    } else if (item.indie) {
-      thumbHtml = `<div class="reveal-thumb" style="color:${item.indie.accent || "#fbbf24"}">${svgIcon(item.indie.icon || "commercials", "ic-lg")}</div>`;
-    } else {
-      thumbHtml = `<div class="reveal-thumb">${svgIcon("clock", "ic-lg")}</div>`;
-    }
-
-    div.innerHTML = `
-      ${thumbHtml}
-      <div class="reveal-content">
-        <div class="reveal-who">
-          ${broadcasterLogoHtml(b, "em-logo")} <span>${item.player_name}</span>
-          <span style="margin-left:auto;color:#fda4af;font-family:var(--font-mono);font-size:0.74rem;display:inline-flex;align-items:center;gap:2px">${svgIcon("ibope", "ic-xs")}+${item.ibope_earned ?? 0}</span>
-        </div>
-        <div class="reveal-headline">${formatRichGameText(item.headline)}</div>
-        ${effectsHtml}
-      </div>
-    `;
-    feed.appendChild(div);
-  });
+  renderRevealStep(g, isNewRoundReveal);
 
   const mePub = g.players.find((p) => p.player_id === g.me.player_id);
   const acked = mePub?.acked_reveal;
@@ -1796,7 +2269,34 @@ function renderReveal(g) {
   $("#reveal-wait-msg").classList.toggle("hidden", !acked);
 }
 
-$("#btn-ack-reveal").addEventListener("click", () => sendWS({ type: "ack_reveal" }));
+$("#btn-pb-replay")?.addEventListener("click", () => {
+  if (!state.game) return;
+  stopRevealPlayback();
+  state.pbStep = 0;
+  state.pbPaused = false;
+  renderRevealStep(state.game, true);
+});
+$("#btn-pb-pause")?.addEventListener("click", () => {
+  if (!state.game) return;
+  state.pbPaused = !state.pbPaused;
+  renderRevealStep(state.game, false);
+});
+$("#btn-pb-speed")?.addEventListener("click", () => {
+  if (!state.game) return;
+  state.pbSpeed = state.pbSpeed === 1 ? 2 : 1;
+  renderRevealStep(state.game, false);
+});
+$("#btn-pb-skip")?.addEventListener("click", () => {
+  if (!state.game) return;
+  stopRevealPlayback();
+  state.pbPaused = true;
+  state.pbStep = (state.game.last_ibope_summary?.slots || []).length;
+  renderRevealStep(state.game, false);
+});
+$("#btn-ack-reveal").addEventListener("click", () => {
+  stopRevealPlayback();
+  sendWS({ type: "ack_reveal" });
+});
 
 // ---------------- Info / Event / Match Log Modals ----------------
 function openEventModal(ev) {
@@ -2012,31 +2512,139 @@ $("#btn-info-broadcaster").addEventListener("click", () => {
 });
 $("#btn-close-info-modal").addEventListener("click", () => $("#info-modal").classList.add("hidden"));
 
-// ---------------- Finished Screen & Story Canvas (Pure Accumulated IBOPE) ----------------
-function renderFinished(g) {
+// ---------------- Finished Screen & Suspense Countdown (Last -> #1) ----------------
+function stopFinishSuspense() {
+  if (state.finishTimer) {
+    clearTimeout(state.finishTimer);
+    state.finishTimer = null;
+  }
+}
+
+function renderFinishedStep(g) {
   const standings = g.final_standings || [];
+  const totalCount = standings.length;
   const meRow = standings.find((s) => s.player_id === g.me.player_id) || standings[0];
-  $("#finish-headline").textContent = meRow?.headline || "FIM DA TEMPORADA";
+  const revealedFrom = state.finishRevealedFromRank;
+  const allRevealed = revealedFrom <= 1;
+  const nextRankToReveal = revealedFrom - 1;
+
+  $("#finish-kicker-badge").textContent = allRevealed
+    ? "ENCERRAMENTO DA TEMPORADA"
+    : nextRankToReveal === 1
+    ? "MOMENTO DECISIVO!"
+    : "APURAÇÃO FINAL DA TEMPORADA";
+
+  if (allRevealed) {
+    $("#finish-headline").textContent = meRow?.headline || "FIM DA TEMPORADA";
+  } else if (nextRankToReveal === 1) {
+    $("#finish-headline").textContent = "E A LÍDER DE AUDIÊNCIA É...";
+  } else {
+    $("#finish-headline").textContent = `REVELANDO DO ${totalCount}º AO 1º LUGAR...`;
+  }
+
+  $("#btn-finish-skip")?.classList.toggle("hidden", allRevealed);
+  $("#finish-story-panel")?.classList.toggle("story-panel-veiled", !allRevealed);
 
   const list = $("#standings-list");
   list.innerHTML = "";
+  const myPid = g.me?.player_id;
+
   standings.forEach((s) => {
+    const isRevealed = s.rank >= revealedFrom;
+    const isNext = !isRevealed && s.rank === nextRankToReveal;
+    const isJust = isRevealed && s.rank === state.finishLastRevealedRank;
+    const isMe = s.player_id === myPid;
     const div = document.createElement("div");
-    div.className = `standing-row ${s.rank === 1 ? "winner" : ""}`;
-    div.innerHTML = `
-      <div style="display:flex;align-items:center;gap:10px">
-        ${broadcasterLogoHtml(s.broadcaster, "em-logo em-logo-lg")}
-        <div>
-          <strong style="font-family:var(--font-display);font-size:1.1rem">#${s.rank} ${s.name}</strong>
-          <div class="muted" style="font-size:0.74rem">
-            Média ${s.avg_ibope}/rodada • Rodada Final: +${s.last_round_ibope}
+
+    if (!isRevealed) {
+      div.className = `standing-row veiled ${isNext ? "next-up" : ""} ${isNext && s.rank === 1 ? "champ-tease" : ""}`;
+      const teaseText =
+        isNext && s.rank === 1
+          ? "QUEM LEVOU A LIDERANÇA DO IBOPE?"
+          : isNext
+          ? `Revelando ${s.rank}º lugar...`
+          : "Emissora ainda em sigilo";
+      div.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px">
+          <span class="mono-pill" style="font-size:0.9rem;color:${s.rank === 1 ? "var(--brass)" : "var(--muted)"}">#${s.rank}</span>
+          <div>
+            <strong style="font-family:var(--font-display);font-size:1.05rem;letter-spacing:0.6px">${s.rank === 1 ? "GRANDE CAMPEÃ" : `${s.rank}º LUGAR`}</strong>
+            <div class="muted" style="font-size:0.74rem">${teaseText}</div>
           </div>
         </div>
-      </div>
-      <div class="token-pill token-ibope" style="font-size:1.05rem">${svgIcon("ibope", "ic")}${s.total}</div>
-    `;
+        <div class="mono-pill" style="font-size:0.9rem;color:var(--muted)">???</div>
+      `;
+    } else {
+      div.className = `standing-row ${s.rank === 1 ? "winner" : ""} ${isMe ? "is-me" : ""} ${isJust ? "just-revealed" : ""}`;
+      div.innerHTML = `
+        <div style="display:flex;align-items:center;gap:10px;min-width:0">
+          ${broadcasterLogoHtml(s.broadcaster, "em-logo em-logo-lg")}
+          <div style="min-width:0">
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <strong style="font-family:var(--font-display);font-size:1.12rem">${s.rank === 1 ? svgIcon("crown", "ic-sm") : ""} #${s.rank} ${s.name}</strong>
+              ${isMe ? `<span class="me-you-badge">VOCÊ</span>` : ""}
+            </div>
+            <div class="muted" style="font-size:0.74rem">
+              Média ${s.avg_ibope}/rodada • Rodada Final: +${s.last_round_ibope}
+            </div>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:7px;flex-shrink:0">
+          <span class="ibope-cash-chip" title="Dinheiro final">${svgIcon("cash", "ic-xs")}${s.cash ?? 0}</span>
+          <div class="token-pill token-ibope" style="font-size:1.05rem">${svgIcon("ibope", "ic")}${s.total}</div>
+        </div>
+      `;
+    }
     list.appendChild(div);
   });
+
+  $("#btn-play-again").classList.toggle("hidden", !g.me?.is_host || !allRevealed);
+}
+
+function scheduleNextFinishReveal(g) {
+  stopFinishSuspense();
+  const standings = g.final_standings || [];
+  if (!standings.length || state.finishRevealedFromRank <= 1) return;
+
+  const nextRank = state.finishRevealedFromRank - 1;
+  const isFirstStep = state.finishRevealedFromRank > standings.length;
+  const isChampNext = nextRank === 1;
+  const delayMs = isChampNext ? 2100 : isFirstStep ? 900 : 1450;
+
+  if (isChampNext) {
+    SFX.drumroll();
+  }
+
+  state.finishTimer = setTimeout(() => {
+    if (!state.game || state.game.phase !== "finished") return;
+    state.finishRevealedFromRank = nextRank;
+    state.finishLastRevealedRank = nextRank;
+    if (nextRank === 1) {
+      SFX.championFanfare();
+    } else {
+      SFX.suspenseBeat(standings.length - nextRank);
+    }
+    renderFinishedStep(state.game);
+    if (nextRank > 1) {
+      scheduleNextFinishReveal(state.game);
+    }
+  }, delayMs);
+}
+
+function renderFinished(g) {
+  const standings = g.final_standings || [];
+  const meRow = standings.find((s) => s.player_id === g.me.player_id) || standings[0];
+  const finKey = `${g.room_code || "SOLO"}:${g.turn}:${standings.map((s) => `${s.player_id}=${s.total}`).join(",")}`;
+
+  if (state.finishRevealKey !== finKey) {
+    state.finishRevealKey = finKey;
+    state.finishRevealedFromRank = standings.length + 1;
+    state.finishLastRevealedRank = null;
+    renderFinishedStep(g);
+    scheduleNextFinishReveal(g);
+  } else {
+    renderFinishedStep(g);
+  }
 
   const vis = $("#final-visual-schedule");
   vis.innerHTML = "";
@@ -2049,8 +2657,26 @@ function renderFinished(g) {
     });
     drawStoryCanvas(meRow, g);
   }
-  $("#btn-play-again").classList.toggle("hidden", !g.me?.is_host);
 }
+
+$("#btn-finish-skip")?.addEventListener("click", () => {
+  if (!state.game || state.game.phase !== "finished") return;
+  stopFinishSuspense();
+  state.finishRevealedFromRank = 1;
+  state.finishLastRevealedRank = 1;
+  SFX.championFanfare();
+  renderFinishedStep(state.game);
+});
+
+$("#btn-finish-replay")?.addEventListener("click", () => {
+  if (!state.game || state.game.phase !== "finished") return;
+  stopFinishSuspense();
+  const n = (state.game.final_standings || []).length;
+  state.finishRevealedFromRank = n + 1;
+  state.finishLastRevealedRank = null;
+  renderFinishedStep(state.game);
+  scheduleNextFinishReveal(state.game);
+});
 
 function loadImageSafe(src) {
   return new Promise((resolve) => {

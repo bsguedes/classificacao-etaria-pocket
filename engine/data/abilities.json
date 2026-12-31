@@ -1,9 +1,27 @@
 [
   {
     "id": "evergreen",
-    "name": "Clássico Imortal",
-    "desc": "Ganha +2 de audiência a cada rodada consecutiva no ar (até +8) e é imune à fadiga ao Manter Grade.",
-    "params": [],
+    "name": "Clássico da Telinha",
+    "category": "on_run",
+    "desc": "Ganha audiência extra a cada rodada consecutiva no ar (até o teto de rodadas) e é imune à fadiga ao Manter Grade.",
+    "params": [
+      {
+        "key": "per_turn",
+        "label": "Audiência por rodada no ar",
+        "type": "int",
+        "min": 1,
+        "max": 8,
+        "default": 2
+      },
+      {
+        "key": "max_streak",
+        "label": "Máx. rodadas acumuláveis",
+        "type": "int",
+        "min": 1,
+        "max": 6,
+        "default": 4
+      }
+    ],
     "values": {
       "per_turn": 2,
       "max_streak": 4
@@ -11,102 +29,76 @@
     "value_defs": [
       {
         "key": "per_turn",
-        "label": "Bônus por rodada no ar",
-        "min": 0,
-        "max": 10
+        "label": "Padrão: bônus/rodada",
+        "min": 1,
+        "max": 8
       },
       {
         "key": "max_streak",
-        "label": "Máx. rodadas acumuláveis",
+        "label": "Padrão: máx. rodadas",
         "min": 1,
-        "max": 10
+        "max": 6
       }
     ]
   },
   {
-    "id": "steal_share",
-    "name": "Guerra de Audiência",
-    "desc": "Ganha +2 e rouba 2 de audiência de cada rival desprotegido competindo no mesmo horário.",
-    "params": [],
-    "values": {
-      "base_bonus": 2,
-      "steal_per_rival": 2
-    },
-    "value_defs": [
+    "id": "cash",
+    "name": "Patrocínio",
+    "category": "on_run",
+    "desc": "Ao rodar a grade, gera dinheiro recorrente toda rodada enquanto estiver no ar.",
+    "params": [
       {
-        "key": "base_bonus",
-        "label": "Bônus base de audiência",
-        "min": 0,
-        "max": 20
-      },
-      {
-        "key": "steal_per_rival",
-        "label": "Audiência roubada por rival",
-        "min": 0,
-        "max": 15
-      }
-    ]
-  },
-  {
-    "id": "lead_in",
-    "name": "Espera de Audiência",
-    "desc": "Ganha +5 de audiência se o horário anterior tiver uma atração (ou +8 se o horário anterior render 20+ de audiência).",
-    "params": [],
-    "values": {
-      "base_bonus": 5,
-      "high_bonus": 8,
-      "prev_threshold": 20
-    },
-    "value_defs": [
-      {
-        "key": "base_bonus",
-        "label": "Bônus normal",
-        "min": 0,
-        "max": 20
-      },
-      {
-        "key": "high_bonus",
-        "label": "Bônus se anterior forte",
-        "min": 0,
-        "max": 25
-      },
-      {
-        "key": "prev_threshold",
-        "label": "Audiência mín. do anterior",
+        "key": "cash_gain",
+        "label": "Dinheiro por rodada",
+        "type": "int",
         "min": 1,
-        "max": 50
+        "max": 5,
+        "default": 1
       }
-    ]
-  },
-  {
-    "id": "break_contract",
-    "name": "Quebra de Contrato",
-    "desc": "Ganha +6 toda rodada; pode entrar por cima de um Horário Alugado ainda sob contrato, encerrando o contrato e ganhando +12 de audiência na rodada.",
-    "params": [],
+    ],
     "values": {
-      "normal_bonus": 6,
-      "break_bonus": 12
+      "cash_gain": 1
     },
     "value_defs": [
       {
-        "key": "normal_bonus",
-        "label": "Bônus recorrente/rd",
-        "min": 0,
-        "max": 20
-      },
-      {
-        "key": "break_bonus",
-        "label": "Bônus ao quebrar contrato",
-        "min": 0,
-        "max": 30
+        "key": "cash_gain",
+        "label": "Padrão: dinheiro/rodada",
+        "min": 1,
+        "max": 5
       }
     ]
   },
   {
     "id": "merchan",
     "name": "Merchan ao Vivo",
-    "desc": "Gera +1 dinheiro por rodada ao rodar a grade (+2 dinheiro se o baralho de demanda do seu gênero tiver 8+ cartas).",
-    "params": [],
+    "category": "on_run",
+    "desc": "Ao rodar a grade, gera dinheiro base — e gera mais se o baralho do seu gênero atingir o nível de demanda.",
+    "params": [
+      {
+        "key": "base_cash",
+        "label": "Dinheiro normal/rd",
+        "type": "int",
+        "min": 1,
+        "max": 4,
+        "default": 1
+      },
+      {
+        "key": "high_cash",
+        "label": "Dinheiro demanda alta/rd",
+        "type": "int",
+        "min": 1,
+        "max": 6,
+        "default": 2
+      },
+      {
+        "key": "demand_threshold",
+        "label": "Cartas mín. no baralho",
+        "type": "int",
+        "min": 4,
+        "max": 12,
+        "default": 8
+      }
+    ],
     "values": {
       "base_cash": 1,
       "high_cash": 2,
@@ -115,315 +107,266 @@
     "value_defs": [
       {
         "key": "base_cash",
-        "label": "Dinheiro/rd normal",
-        "min": 0,
-        "max": 10
+        "label": "Padrão: dinheiro normal",
+        "min": 1,
+        "max": 4
       },
       {
         "key": "high_cash",
-        "label": "Dinheiro/rd demanda alta",
-        "min": 0,
-        "max": 10
+        "label": "Padrão: dinheiro demanda alta",
+        "min": 1,
+        "max": 6
       },
       {
         "key": "demand_threshold",
-        "label": "Cartas mín. no baralho",
-        "min": 1,
+        "label": "Padrão: cartas mín. baralho",
+        "min": 4,
         "max": 12
-      }
-    ]
-  },
-  {
-    "id": "sabotage_rival_genre",
-    "name": "Derrubar Concorrente",
-    "desc": "Ao rodar a grade, ganha +6 de audiência e remove 1 carta do baralho do gênero mais usado pelos rivais neste mesmo horário.",
-    "params": [],
-    "values": {
-      "power_bonus": 6,
-      "drain_amount": 1
-    },
-    "value_defs": [
-      {
-        "key": "power_bonus",
-        "label": "Bônus de audiência/rd",
-        "min": 0,
-        "max": 20
-      },
-      {
-        "key": "drain_amount",
-        "label": "Cartas removidas do baralho rival",
-        "min": 0,
-        "max": 5
-      }
-    ]
-  },
-  {
-    "id": "piao_discard",
-    "name": "Pião do Baú (Descarte)",
-    "desc": "Toda rodada ao rodar a grade, gira o Pião (1–6): 5 ou 6 (4–6 no SBT) gera +12 de audiência e faz cada rival desprotegido descartar 1 carta aleatória da mão (1–4 gera +2).",
-    "params": [],
-    "values": {
-      "win_threshold": 5,
-      "win_bonus": 12,
-      "miss_bonus": 2
-    },
-    "value_defs": [
-      {
-        "key": "win_threshold",
-        "label": "Acerto no d6 (>= N)",
-        "min": 2,
-        "max": 6
-      },
-      {
-        "key": "win_bonus",
-        "label": "Audiência no acerto",
-        "min": 0,
-        "max": 30
-      },
-      {
-        "key": "miss_bonus",
-        "label": "Audiência no erro",
-        "min": 0,
-        "max": 15
-      }
-    ]
-  },
-  {
-    "id": "dado_discard",
-    "name": "Dado pra Você (Descarte)",
-    "desc": "Toda rodada ao rodar a grade, rola o Dado (1–6): 5 ou 6 (4–6 no SBT) gera +14 de audiência e faz o rival desprotegido com mais cartas descartar 1 carta aleatória da mão (1–4 gera +3).",
-    "params": [],
-    "values": {
-      "win_threshold": 5,
-      "win_bonus": 14,
-      "miss_bonus": 3
-    },
-    "value_defs": [
-      {
-        "key": "win_threshold",
-        "label": "Acerto no d6 (>= N)",
-        "min": 2,
-        "max": 6
-      },
-      {
-        "key": "win_bonus",
-        "label": "Audiência no acerto",
-        "min": 0,
-        "max": 30
-      },
-      {
-        "key": "miss_bonus",
-        "label": "Audiência no erro",
-        "min": 0,
-        "max": 15
-      }
-    ]
-  },
-  {
-    "id": "combo",
-    "name": "Combo Clássico",
-    "desc": "Gera +3 sozinho — e se o parceiro listado estiver no ar em qualquer emissora da mesa, gera +14 de audiência toda rodada (+24 no Especial de Fim de Ano).",
-    "params": [
-      {
-        "key": "partner",
-        "label": "Parceiro de Combo",
-        "type": "card_name"
-      }
-    ],
-    "values": {
-      "solo_bonus": 3,
-      "combo_bonus": 14,
-      "double_combo_bonus": 24
-    },
-    "value_defs": [
-      {
-        "key": "solo_bonus",
-        "label": "Audiência solo",
-        "min": 0,
-        "max": 15
-      },
-      {
-        "key": "combo_bonus",
-        "label": "Audiência em combo",
-        "min": 0,
-        "max": 35
-      },
-      {
-        "key": "double_combo_bonus",
-        "label": "Combo no Especial Fim de Ano",
-        "min": 0,
-        "max": 50
-      }
-    ]
-  },
-  {
-    "id": "piao",
-    "name": "Pião do Baú",
-    "desc": "Toda rodada ao rodar a grade, gira o Pião (1–6): >3 (bônus +1 no SBT) gera +11 de audiência (+13 no Horário Nobre); caso contrário gera +3.",
-    "params": [
-      {
-        "key": "threshold",
-        "label": "Limiar (> N)",
-        "type": "int",
-        "min": 1,
-        "max": 5,
-        "default": 3
-      }
-    ],
-    "values": {
-      "win_threshold": 3,
-      "win_bonus": 11,
-      "prime_bonus": 13,
-      "miss_bonus": 3
-    },
-    "value_defs": [
-      {
-        "key": "win_threshold",
-        "label": "Limiar padrão (> N)",
-        "min": 1,
-        "max": 5
-      },
-      {
-        "key": "win_bonus",
-        "label": "Audiência no acerto",
-        "min": 0,
-        "max": 30
-      },
-      {
-        "key": "prime_bonus",
-        "label": "Audiência no Horário Nobre",
-        "min": 0,
-        "max": 35
-      },
-      {
-        "key": "miss_bonus",
-        "label": "Audiência no erro",
-        "min": 0,
-        "max": 15
-      }
-    ]
-  },
-  {
-    "id": "dado",
-    "name": "Dado pra Você",
-    "desc": "Toda rodada ao rodar a grade, rola o Dado: ao acertar (66%, ou 75% no SBT), gera +8 de audiência (+10 no Horário Nobre).",
-    "params": [],
-    "values": {
-      "win_chance_pct": 66,
-      "sbt_chance_pct": 75,
-      "win_bonus": 8,
-      "prime_bonus": 10
-    },
-    "value_defs": [
-      {
-        "key": "win_chance_pct",
-        "label": "Chance de acerto (%)",
-        "min": 10,
-        "max": 100
-      },
-      {
-        "key": "sbt_chance_pct",
-        "label": "Chance no SBT (%)",
-        "min": 10,
-        "max": 100
-      },
-      {
-        "key": "win_bonus",
-        "label": "Audiência no acerto",
-        "min": 0,
-        "max": 30
-      },
-      {
-        "key": "prime_bonus",
-        "label": "Audiência no Horário Nobre",
-        "min": 0,
-        "max": 35
-      }
-    ]
-  },
-  {
-    "id": "cash",
-    "name": "Patrocínio",
-    "desc": "Gera +1 dinheiro e +3 de audiência por rodada (cartas de audiência base ≤ 3 também geram +2 dinheiro ao entrar no ar).",
-    "params": [],
-    "values": {
-      "per_turn_cash": 1,
-      "power_bonus": 3,
-      "entry_cash_low_base": 2,
-      "low_base_max": 3
-    },
-    "value_defs": [
-      {
-        "key": "per_turn_cash",
-        "label": "Dinheiro por rodada",
-        "min": 0,
-        "max": 10
-      },
-      {
-        "key": "power_bonus",
-        "label": "Audiência por rodada",
-        "min": 0,
-        "max": 20
-      },
-      {
-        "key": "entry_cash_low_base",
-        "label": "Dinheiro extra na entrada",
-        "min": 0,
-        "max": 10
-      },
-      {
-        "key": "low_base_max",
-        "label": "Base máx. p/ bônus entrada",
-        "min": 2,
-        "max": 8
-      }
-    ]
-  },
-  {
-    "id": "steal_cash",
-    "name": "Roubo de Patrocínio",
-    "desc": "Ao entrar no ar, rouba até 2 dinheiro do rival desprotegido com mais caixa; gera +6 de audiência toda rodada.",
-    "params": [],
-    "values": {
-      "steal_amount": 2,
-      "power_bonus": 6
-    },
-    "value_defs": [
-      {
-        "key": "steal_amount",
-        "label": "Dinheiro roubado na entrada",
-        "min": 0,
-        "max": 10
-      },
-      {
-        "key": "power_bonus",
-        "label": "Audiência por rodada",
-        "min": 0,
-        "max": 20
       }
     ]
   },
   {
     "id": "shield",
     "name": "Blindagem",
-    "desc": "Enquanto estiver no ar, protege seu dinheiro, sua mão e sua audiência contra roubos e descartes, e gera +4 de audiência/rodada.",
-    "params": [],
+    "category": "on_run",
+    "desc": "Enquanto estiver no ar, protege seu dinheiro, mão e audiência contra roubos e descartes, e soma audiência bônus.",
+    "params": [
+      {
+        "key": "audience_bonus",
+        "label": "Audiência bônus/rd",
+        "type": "int",
+        "min": 0,
+        "max": 12,
+        "default": 4
+      }
+    ],
     "values": {
-      "power_bonus": 4
+      "audience_bonus": 4
     },
     "value_defs": [
       {
-        "key": "power_bonus",
-        "label": "Audiência por rodada",
+        "key": "audience_bonus",
+        "label": "Padrão: audiência/rd",
         "min": 0,
-        "max": 20
+        "max": 12
+      }
+    ]
+  },
+  {
+    "id": "steal_share",
+    "name": "Guerra de Audiência",
+    "category": "on_run",
+    "desc": "Ao rodar a grade, rouba audiência de cada rival desprotegido competindo no mesmo horário.",
+    "params": [
+      {
+        "key": "steal_per_rival",
+        "label": "Rouba por rival",
+        "type": "int",
+        "min": 1,
+        "max": 6,
+        "default": 2
+      },
+      {
+        "key": "audience_bonus",
+        "label": "Bônus fixo/rd",
+        "type": "int",
+        "min": 0,
+        "max": 10,
+        "default": 2
+      }
+    ],
+    "values": {
+      "steal_per_rival": 2,
+      "audience_bonus": 2
+    },
+    "value_defs": [
+      {
+        "key": "steal_per_rival",
+        "label": "Padrão: rouba por rival",
+        "min": 1,
+        "max": 6
+      },
+      {
+        "key": "audience_bonus",
+        "label": "Padrão: bônus fixo/rd",
+        "min": 0,
+        "max": 10
+      }
+    ]
+  },
+  {
+    "id": "sabotage_rival_genre",
+    "name": "Derrubar Concorrente",
+    "category": "on_run",
+    "desc": "Ao rodar a grade, soma audiência bônus e remove carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário.",
+    "params": [
+      {
+        "key": "drain_amount",
+        "label": "Cartas removidas",
+        "type": "int",
+        "min": 1,
+        "max": 3,
+        "default": 1
+      },
+      {
+        "key": "audience_bonus",
+        "label": "Audiência bônus/rd",
+        "type": "int",
+        "min": 0,
+        "max": 15,
+        "default": 6
+      }
+    ],
+    "values": {
+      "drain_amount": 1,
+      "audience_bonus": 6
+    },
+    "value_defs": [
+      {
+        "key": "drain_amount",
+        "label": "Padrão: cartas removidas",
+        "min": 1,
+        "max": 3
+      },
+      {
+        "key": "audience_bonus",
+        "label": "Padrão: audiência/rd",
+        "min": 0,
+        "max": 15
+      }
+    ]
+  },
+  {
+    "id": "piao",
+    "name": "Pião do Baú",
+    "category": "on_run",
+    "desc": "Toda rodada ao rodar a grade, gira o Pião (1–6, +1 no SBT): se superar o limiar ganha o bônus grande (e pode descartar mão rival); senão ganha o bônus menor.",
+    "params": [
+      {
+        "key": "threshold",
+        "label": "Limiar (> N no d6)",
+        "type": "int",
+        "min": 1,
+        "max": 5,
+        "default": 3
+      },
+      {
+        "key": "win_bonus",
+        "label": "Audiência no acerto",
+        "type": "int",
+        "min": 4,
+        "max": 24,
+        "default": 11
+      },
+      {
+        "key": "miss_bonus",
+        "label": "Audiência no erro",
+        "type": "int",
+        "min": 0,
+        "max": 10,
+        "default": 3
+      },
+      {
+        "key": "discard_rivals",
+        "label": "Acerto descarta mão de todos os rivais",
+        "type": "bool",
+        "default": false
+      }
+    ],
+    "values": {
+      "threshold": 3,
+      "win_bonus": 11,
+      "miss_bonus": 3
+    },
+    "value_defs": [
+      {
+        "key": "threshold",
+        "label": "Padrão: limiar (> N)",
+        "min": 1,
+        "max": 5
+      },
+      {
+        "key": "win_bonus",
+        "label": "Padrão: acerto",
+        "min": 4,
+        "max": 24
+      },
+      {
+        "key": "miss_bonus",
+        "label": "Padrão: erro",
+        "min": 0,
+        "max": 10
+      }
+    ]
+  },
+  {
+    "id": "dado",
+    "name": "Dado pra Você",
+    "category": "on_run",
+    "desc": "Toda rodada ao rodar a grade, rola o Dado (1–6, +1 no SBT): se atingir o mínimo, ganha audiência bônus (e pode descartar 1 carta do rival com mais cartas).",
+    "params": [
+      {
+        "key": "win_threshold",
+        "label": "Acerto no d6 (>= N)",
+        "type": "int",
+        "min": 2,
+        "max": 6,
+        "default": 3
+      },
+      {
+        "key": "win_bonus",
+        "label": "Audiência no acerto",
+        "type": "int",
+        "min": 4,
+        "max": 24,
+        "default": 9
+      },
+      {
+        "key": "miss_bonus",
+        "label": "Audiência no erro",
+        "type": "int",
+        "min": 0,
+        "max": 10,
+        "default": 0
+      },
+      {
+        "key": "discard_rival",
+        "label": "Acerto descarta carta do rival líder de mão",
+        "type": "bool",
+        "default": false
+      }
+    ],
+    "values": {
+      "win_threshold": 3,
+      "win_bonus": 9,
+      "miss_bonus": 0
+    },
+    "value_defs": [
+      {
+        "key": "win_threshold",
+        "label": "Padrão: mínimo no d6",
+        "min": 2,
+        "max": 6
+      },
+      {
+        "key": "win_bonus",
+        "label": "Padrão: acerto",
+        "min": 4,
+        "max": 24
+      },
+      {
+        "key": "miss_bonus",
+        "label": "Padrão: erro",
+        "min": 0,
+        "max": 10
       }
     ]
   },
   {
     "id": "boost_genre",
-    "name": "Impulsionar Gênero",
-    "desc": "Ao entrar no ar, repõe +2/+3 cartas da reserva no baralho do gênero; ao rodar, repõe +1 se baralho < 8 e gera +5 de audiência se baralho ≥ 7.",
+    "name": "Impulsionar Baralho",
+    "category": "debut",
+    "desc": "Na estreia, repõe cartas da reserva diretamente no baralho de demanda do gênero escolhido.",
     "params": [
       {
         "key": "genre",
@@ -431,147 +374,331 @@
         "type": "genre"
       },
       {
-        "key": "delta",
-        "label": "Intensidade (delta)",
+        "key": "add_cards",
+        "label": "Cartas repostas",
         "type": "int",
         "min": 1,
-        "max": 3,
-        "default": 1
+        "max": 5,
+        "default": 3
       }
     ],
     "values": {
-      "entry_bonus_extra": 1,
-      "recurring_threshold": 8,
-      "power_threshold": 7,
-      "power_bonus": 5
+      "add_cards": 3
     },
     "value_defs": [
       {
-        "key": "entry_bonus_extra",
-        "label": "Extra na entrada (+delta)",
-        "min": 0,
+        "key": "add_cards",
+        "label": "Padrão: cartas repostas",
+        "min": 1,
         "max": 5
-      },
-      {
-        "key": "recurring_threshold",
-        "label": "Repõe +1 se baralho menor que",
-        "min": 1,
-        "max": 12
-      },
-      {
-        "key": "power_threshold",
-        "label": "Ganha bônus se baralho >=",
-        "min": 1,
-        "max": 12
-      },
-      {
-        "key": "power_bonus",
-        "label": "Bônus de audiência/rd",
-        "min": 0,
-        "max": 20
       }
     ]
   },
   {
     "id": "drain_top",
     "name": "Secar Maior Baralho",
-    "desc": "Ao entrar no ar, devolve 3 cartas do maior baralho de demanda para a reserva.",
-    "params": [],
+    "category": "debut",
+    "desc": "Na estreia, devolve cartas do maior baralho de demanda da mesa para a reserva.",
+    "params": [
+      {
+        "key": "drain_amount",
+        "label": "Cartas removidas",
+        "type": "int",
+        "min": 1,
+        "max": 6,
+        "default": 3
+      }
+    ],
     "values": {
       "drain_amount": 3
     },
     "value_defs": [
       {
         "key": "drain_amount",
-        "label": "Cartas removidas na entrada",
-        "min": 0,
+        "label": "Padrão: cartas removidas",
+        "min": 1,
         "max": 6
-      }
-    ]
-  },
-  {
-    "id": "polemico",
-    "name": "Polêmico",
-    "desc": "Ao entrar no ar, devolve 2 cartas do maior baralho para a reserva; gera +6 de audiência por rodada.",
-    "params": [],
-    "values": {
-      "drain_amount": 2,
-      "power_bonus": 6
-    },
-    "value_defs": [
-      {
-        "key": "drain_amount",
-        "label": "Cartas removidas na entrada",
-        "min": 0,
-        "max": 6
-      },
-      {
-        "key": "power_bonus",
-        "label": "Audiência por rodada",
-        "min": 0,
-        "max": 20
       }
     ]
   },
   {
     "id": "draw",
     "name": "Contratação Extra",
-    "desc": "Ao entrar no ar, compra cartas extras para sua mão; gera +4 de audiência toda rodada.",
+    "category": "debut",
+    "desc": "Na estreia, compra cartas extras dos baralhos de demanda direto para sua mão.",
     "params": [
       {
         "key": "count",
-        "label": "Cartas Extras",
+        "label": "Cartas compradas",
         "type": "int",
         "min": 1,
-        "max": 3,
-        "default": 1
+        "max": 4,
+        "default": 2
       }
     ],
     "values": {
-      "power_bonus": 4
+      "count": 2
     },
     "value_defs": [
       {
-        "key": "power_bonus",
-        "label": "Audiência por rodada",
-        "min": 0,
-        "max": 20
+        "key": "count",
+        "label": "Padrão: cartas compradas",
+        "min": 1,
+        "max": 4
       }
     ]
   },
   {
     "id": "all_draw",
     "name": "Convidar a Mesa",
-    "desc": "Ao entrar no ar, todos os jogadores compram 1 carta e você ganha +3 dinheiro; gera +4 de audiência toda rodada.",
-    "params": [],
+    "category": "debut",
+    "desc": "Na estreia, todos os jogadores compram carta(s) e você ganha dinheiro imediato de patrocínio.",
+    "params": [
+      {
+        "key": "draw_all",
+        "label": "Cartas p/ cada jogador",
+        "type": "int",
+        "min": 1,
+        "max": 3,
+        "default": 1
+      },
+      {
+        "key": "entry_cash",
+        "label": "Dinheiro ganho na estreia",
+        "type": "int",
+        "min": 1,
+        "max": 8,
+        "default": 3
+      }
+    ],
     "values": {
-      "entry_cash": 3,
-      "power_bonus": 4
+      "draw_all": 1,
+      "entry_cash": 3
     },
     "value_defs": [
       {
-        "key": "entry_cash",
-        "label": "Dinheiro ganho na entrada",
-        "min": 0,
-        "max": 10
+        "key": "draw_all",
+        "label": "Padrão: cartas/jogador",
+        "min": 1,
+        "max": 3
       },
       {
-        "key": "power_bonus",
-        "label": "Audiência por rodada",
-        "min": 0,
+        "key": "entry_cash",
+        "label": "Padrão: dinheiro estreia",
+        "min": 1,
+        "max": 8
+      }
+    ]
+  },
+  {
+    "id": "steal_cash",
+    "name": "Roubo de Patrocínio",
+    "category": "debut",
+    "desc": "Na estreia, rouba dinheiro do rival desprotegido com maior caixa na mesa.",
+    "params": [
+      {
+        "key": "steal_amount",
+        "label": "Dinheiro roubado",
+        "type": "int",
+        "min": 1,
+        "max": 6,
+        "default": 3
+      }
+    ],
+    "values": {
+      "steal_amount": 3
+    },
+    "value_defs": [
+      {
+        "key": "steal_amount",
+        "label": "Padrão: dinheiro roubado",
+        "min": 1,
+        "max": 6
+      }
+    ]
+  },
+  {
+    "id": "break_contract",
+    "name": "Quebra de Contrato",
+    "category": "debut",
+    "desc": "Pode estrear por cima de um Horário Alugado ainda sob contrato, encerrando o contrato e ganhando grande bônus de audiência na estreia.",
+    "params": [
+      {
+        "key": "break_bonus",
+        "label": "Audiência ao quebrar contrato",
+        "type": "int",
+        "min": 4,
+        "max": 28,
+        "default": 14
+      }
+    ],
+    "values": {
+      "break_bonus": 14
+    },
+    "value_defs": [
+      {
+        "key": "break_bonus",
+        "label": "Padrão: bônus quebra",
+        "min": 4,
+        "max": 28
+      }
+    ]
+  },
+  {
+    "id": "timeslot_bonus",
+    "name": "Especialista de Horário",
+    "category": "slot_passive",
+    "desc": "Ganha bônus de audiência quando está escalada na(s) faixa(s) horária(s) configurada(s) para esta atração.",
+    "params": [
+      {
+        "key": "timeslot",
+        "label": "Faixa Horária Alvo",
+        "type": "timeslot",
+        "default": "noite_nobre_madrugada"
+      },
+      {
+        "key": "audience_bonus",
+        "label": "Bônus de Audiência",
+        "type": "int",
+        "min": 2,
+        "max": 20,
+        "default": 8
+      }
+    ],
+    "values": {
+      "audience_bonus": 8
+    },
+    "value_defs": [
+      {
+        "key": "audience_bonus",
+        "label": "Padrão: bônus audiência",
+        "min": 2,
         "max": 20
+      }
+    ]
+  },
+  {
+    "id": "prev_slot_bonus",
+    "name": "Carona na Grade",
+    "category": "slot_passive",
+    "desc": "Ganha bônus de audiência se o horário imediatamente anterior tiver uma atração (com bônus maior opcional se a anterior for forte).",
+    "params": [
+      {
+        "key": "audience_bonus",
+        "label": "Bônus com atração anterior",
+        "type": "int",
+        "min": 2,
+        "max": 18,
+        "default": 7
+      },
+      {
+        "key": "high_bonus",
+        "label": "Bônus se anterior forte (0 = desativado)",
+        "type": "int",
+        "min": 0,
+        "max": 24,
+        "default": 0
+      },
+      {
+        "key": "prev_threshold",
+        "label": "Audiência mín. do anterior",
+        "type": "int",
+        "min": 5,
+        "max": 40,
+        "default": 20
+      }
+    ],
+    "values": {
+      "audience_bonus": 7,
+      "high_bonus": 0,
+      "prev_threshold": 20
+    },
+    "value_defs": [
+      {
+        "key": "audience_bonus",
+        "label": "Padrão: bônus base",
+        "min": 2,
+        "max": 18
+      },
+      {
+        "key": "high_bonus",
+        "label": "Padrão: bônus forte",
+        "min": 0,
+        "max": 24
+      },
+      {
+        "key": "prev_threshold",
+        "label": "Padrão: limiar anterior",
+        "min": 5,
+        "max": 40
+      }
+    ]
+  },
+  {
+    "id": "combo",
+    "name": "Combo Clássico",
+    "category": "partner_passive",
+    "desc": "Se a atração parceira estiver no ar em qualquer emissora da mesa, ganha grande bônus de audiência (dobra no Especial de Fim de Ano).",
+    "params": [
+      {
+        "key": "partner",
+        "label": "Parceiro de Combo",
+        "type": "card_name"
+      },
+      {
+        "key": "combo_bonus",
+        "label": "Bônus em Combo",
+        "type": "int",
+        "min": 6,
+        "max": 30,
+        "default": 14
+      },
+      {
+        "key": "solo_bonus",
+        "label": "Bônus sozinho (sem parceiro)",
+        "type": "int",
+        "min": 0,
+        "max": 8,
+        "default": 2
+      }
+    ],
+    "values": {
+      "combo_bonus": 14,
+      "solo_bonus": 2
+    },
+    "value_defs": [
+      {
+        "key": "combo_bonus",
+        "label": "Padrão: bônus em combo",
+        "min": 6,
+        "max": 30
+      },
+      {
+        "key": "solo_bonus",
+        "label": "Padrão: bônus solo",
+        "min": 0,
+        "max": 8
       }
     ]
   },
   {
     "id": "bonus_genre_count",
     "name": "Grade Temática",
-    "desc": "Ao rodar a grade, ganha +7 de audiência por cada outra atração do mesmo gênero no seu tabuleiro.",
+    "category": "partner_passive",
+    "desc": "Ganha bônus de audiência por cada outra atração do gênero escolhido no ar na sua própria grade.",
     "params": [
       {
         "key": "genre",
-        "label": "Gênero (opcional)",
+        "label": "Gênero Parceiro",
         "type": "genre"
+      },
+      {
+        "key": "bonus_per_other",
+        "label": "Bônus por outra atração",
+        "type": "int",
+        "min": 2,
+        "max": 14,
+        "default": 7
       }
     ],
     "values": {
@@ -580,60 +707,9 @@
     "value_defs": [
       {
         "key": "bonus_per_other",
-        "label": "Audiência por outra atração",
-        "min": 0,
-        "max": 20
-      }
-    ]
-  },
-  {
-    "id": "copy_prev",
-    "name": "Dobradinha",
-    "desc": "Ao rodar a grade, ganha +9 de audiência se o horário imediatamente anterior tiver uma atração.",
-    "params": [],
-    "values": {
-      "power_bonus": 9
-    },
-    "value_defs": [
-      {
-        "key": "power_bonus",
-        "label": "Audiência com atração anterior",
-        "min": 0,
-        "max": 25
-      }
-    ]
-  },
-  {
-    "id": "night_bonus",
-    "name": "Rei da Noite",
-    "desc": "Em Noite, Horário Nobre ou Madrugada, ganha +8 de audiência toda rodada.",
-    "params": [],
-    "values": {
-      "power_bonus": 8
-    },
-    "value_defs": [
-      {
-        "key": "power_bonus",
-        "label": "Audiência noturna/rd",
-        "min": 0,
-        "max": 25
-      }
-    ]
-  },
-  {
-    "id": "morning_bonus",
-    "name": "Rei do Dia",
-    "desc": "Em Manhã ou Tarde, ganha +8 de audiência toda rodada.",
-    "params": [],
-    "values": {
-      "power_bonus": 8
-    },
-    "value_defs": [
-      {
-        "key": "power_bonus",
-        "label": "Audiência diurna/rd",
-        "min": 0,
-        "max": 25
+        "label": "Padrão: bônus por par",
+        "min": 2,
+        "max": 14
       }
     ]
   }
