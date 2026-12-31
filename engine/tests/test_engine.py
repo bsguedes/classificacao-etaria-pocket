@@ -257,7 +257,23 @@ def test_pure_parameterized_abilities():
     assert not slot_matches_timeslot("manha", "madrugada")
     assert slot_matches_timeslot("manha", "manha_tarde")
     assert "horario_nobre" in TIMESLOT_GROUPS
-    print(f"PASS: test_pure_parameterized_abilities (18 abilities, {len(ts_cards)} timeslot_bonus cards)")
+
+    # Verify #{placeholder} templates resolve cleanly for every ability & card
+    from ce_engine import render_ability_desc
+
+    for c in ALL_CARDS:
+        rendered = render_ability_desc(c.ability_type, c.ability_param, c.genre.value)
+        assert rendered, f"Empty rendered ability desc for {c.name}"
+        assert "#{" not in rendered, f"Unresolved placeholder in {c.name}: {rendered}"
+
+    ze = next(c for c in ALL_CARDS if c.name == "Zé do Caixão")
+    ze_txt = render_ability_desc(ze.ability_type, ze.ability_param, ze.genre.value)
+    assert "+12 IBOPE" in ze_txt and "Madrugada" in ze_txt, f"Unexpected Zé desc: {ze_txt}"
+
+    # Verify #{audience} alias works too
+    alias_txt = render_ability_desc("timeslot_bonus", {"timeslot": "manha", "audience_bonus": 9}, template_override="Bônus #{audience} na #{timeslot}")
+    assert "+9 IBOPE" in alias_txt and "Manhã" in alias_txt, f"Unexpected alias desc: {alias_txt}"
+    print(f"PASS: test_pure_parameterized_abilities (18 abilities, {len(ts_cards)} timeslot_bonus cards, 100/100 placeholder templates)")
 
 
 if __name__ == "__main__":

@@ -683,11 +683,59 @@ input:focus, select:focus, textarea:focus { border-color: var(--brass); }
 /* ---------------- LIVE GAME CARD & ABILITY RIBBON PREVIEW ---------------- */
 .ab-preview-strip {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 6px 8px;
+  flex-direction: column;
+  gap: 6px;
+  padding: 7px 9px;
   background: #0d0b09;
   border: 1px solid var(--line-soft);
+}
+.ab-preview-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.ab-preview-desc {
+  font-size: 0.74rem;
+  line-height: 1.42;
+  color: var(--paper);
+  padding-top: 5px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+}
+.ph-chips-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 5px;
+}
+.ph-chips-lbl {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+.ph-chip {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 700;
+  color: #fde68a;
+  background: rgba(212, 168, 83, 0.12);
+  border: 1px solid rgba(212, 168, 83, 0.42);
+  padding: 1px 6px;
+  cursor: pointer;
+}
+.ph-chip:hover {
+  background: rgba(212, 168, 83, 0.28);
+  border-color: var(--brass);
+}
+.ph-unknown {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  color: #fecaca;
+  background: rgba(201, 51, 43, 0.25);
+  border: 1px solid #ef4444;
+  padding: 0 4px;
 }
 .ab-preview-label {
   font-family: var(--font-mono);
@@ -701,43 +749,43 @@ input:focus, select:focus, textarea:focus { border-color: var(--brass); }
 .ab-banner {
   width: 100%;
   display: flex;
-  align-items: stretch;
-  justify-content: flex-start;
+  align-items: center;
+  justify-content: center;
   padding: 0;
   font-family: var(--font-display);
-  font-size: 0.86rem;
+  font-size: 0.94rem;
   font-weight: 900;
   letter-spacing: 0.45px;
   line-height: 1;
   text-transform: uppercase;
-  border: 1px solid rgba(255, 255, 255, 0.14);
+  border: 1.5px solid var(--ab-cat-color, rgba(255, 255, 255, 0.22));
+  border-left: 5px solid var(--ab-cat-color, var(--brass));
   overflow: hidden;
-}
-.ab-cat-sigil {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 24px;
-  flex-shrink: 0;
-  background: var(--ab-cat-color, var(--brass));
-  color: #100d0a;
 }
 .ab-banner-inner {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  padding: 5px 6px;
+  gap: 5px;
+  padding: 6px 7px;
   min-width: 0;
   white-space: nowrap;
 }
-.ab-cat-on_run { --ab-cat-color: #d97706; background: #2b1c0b; color: #fde68a; border-color: rgba(217, 119, 6, 0.65); }
-.ab-cat-debut { --ab-cat-color: #06b6d4; background: #0b242c; color: #a5f3fc; border-color: rgba(6, 182, 212, 0.65); }
-.ab-cat-slot_passive { --ab-cat-color: #6366f1; background: #161836; color: #c7d2fe; border-color: rgba(99, 102, 241, 0.65); }
-.ab-cat-partner_passive { --ab-cat-color: #c026d3; background: #2c1033; color: #f5d0fe; border-color: rgba(192, 38, 211, 0.65); }
+.ab-banner-inner svg {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+}
+.ab-cat-on_run { --ab-cat-color: #d97706; background: #2b1c0b; color: #fde68a; border-color: #d97706; }
+.ab-cat-debut { --ab-cat-color: #06b6d4; background: #0b242c; color: #a5f3fc; border-color: #06b6d4; }
+.ab-cat-slot_passive { --ab-cat-color: #6366f1; background: #161836; color: #c7d2fe; border-color: #6366f1; }
+.ab-cat-partner_passive { --ab-cat-color: #c026d3; background: #2c1033; color: #f5d0fe; border-color: #c026d3; }
 .ab-info { background: #24201b; color: var(--paper); border-left: 4px solid var(--brass); padding: 5px 6px; justify-content: center; gap: 5px; }
-.cash-val { color: var(--cash); font-weight: 900; display: inline-flex; align-items: center; gap: 2px; }
+.cash-val { color: var(--cash); font-weight: 900; display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
+.ibope-val { color: #fda4af; font-weight: 900; display: inline-flex; align-items: center; gap: 2px; vertical-align: middle; }
+.inline-sym { display: inline-flex; align-items: center; vertical-align: middle; }
+.sym-brass { color: var(--brass); }
 
 .insp-card-preview-wrap {
   display: flex;

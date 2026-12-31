@@ -203,7 +203,9 @@ function populateFilters() {
 
 function renderAll() {
   admin.abilityMap = Object.fromEntries(admin.abilities.map((a) => [a.id, a]));
-  if (window.CEIcons?.setAbilityCategoryMap) {
+  if (window.CEIcons?.setAbilityCatalog) {
+    window.CEIcons.setAbilityCatalog(admin.abilities);
+  } else if (window.CEIcons?.setAbilityCategoryMap) {
     const catMap = Object.fromEntries(admin.abilities.map((a) => [a.id, a.category || "on_run"]));
     window.CEIcons.setAbilityCategoryMap(catMap);
   }
@@ -869,12 +871,30 @@ function renderAbilityRibbonPreviewHtml(ab, sampleCard) {
   const ribbonHtml = window.CEIcons?.cardAbilityBadgesHtml
     ? window.CEIcons.cardAbilityBadgesHtml(synthetic)
     : "";
+  const resolvedDescHtml = window.CEIcons?.formatAbilityTemplateHtml
+    ? window.CEIcons.formatAbilityTemplateHtml(ab.desc || "", synthetic, ab)
+    : ab.desc || "";
   return `
-    <div class="ab-preview-strip" data-ab-preview="${ab.id}">
-      <span class="ab-preview-label">Na carta${sampleCard ? ` (${sampleCard.name})` : ""}:</span>
-      <div style="flex:1;max-width:190px">${ribbonHtml}</div>
+    <div class="ab-preview-strip" data-ab-preview="${ab.id}" data-sample-id="${sampleCard ? sampleCard.id : ""}">
+      <div class="ab-preview-row">
+        <span class="ab-preview-label">Na carta${sampleCard ? ` (${sampleCard.name})` : ""}:</span>
+        <div style="flex:1;max-width:190px">${ribbonHtml}</div>
+      </div>
+      <div class="ab-preview-desc">${resolvedDescHtml}</div>
     </div>
   `;
+}
+
+function getAbilityPlaceholders(ab) {
+  const list = (ab.params || []).map((p) => ({
+    token: `#{${p.key}}`,
+    label: p.label || p.key,
+    isBool: p.type === "bool",
+  }));
+  if (ab.id === "evergreen") {
+    list.push({ token: "#{max_total}", label: "Máx. acumulado (por rodada × máx. rodadas)", isBool: false });
+  }
+  return list;
 }
 
 function getAbilityCatMeta(abOrId) {
@@ -1062,6 +1082,13 @@ function renderAbilitiesTab() {
          </div>`
       : `<span class="muted" style="font-size:0.68rem">Nenhuma carta usando esta habilidade.</span>`;
 
+    const phChipsHtml = getAbilityPlaceholders(ab)
+      .map((ph) => {
+        const insertTok = ph.isBool ? `#{?${ph.token.slice(2, -1)}:texto}` : ph.token;
+        return `<button type="button" class="ph-chip" data-insert-ph="${insertTok.replace(/"/g, "&quot;")}" title="Clique para inserir (${ph.label})">${insertTok}</button>`;
+      })
+      .join("");
+
     card.innerHTML = `
       <div class="ab-card-head">
         <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -1083,8 +1110,9 @@ function renderAbilitiesTab() {
         </div>
       </div>
       <div class="field" style="margin-bottom:0">
-        <label>Descrição (Manual &amp; Inspetor)</label>
+        <label>Descrição (template com #{parâmetro})</label>
         <textarea rows="2" data-ab-field="desc">${ab.desc || ""}</textarea>
+        ${phChipsHtml ? `<div class="ph-chips-bar"><span class="ph-chips-lbl">Placeholders:</span>${phChipsHtml}</div>` : ""}
       </div>
       <div class="ab-values-grid">${valFields}</div>
       ${renderAbilityRibbonPreviewHtml(ab, usedCards[0] || null)}
@@ -1148,10 +1176,30 @@ function renderAbilitiesTab() {
     });
     card.querySelector('[data-ab-field="desc"]').addEventListener("input", (ev) => {
       ab.desc = ev.target.value;
+      if (window.CEIcons?.setAbilityCatalog) window.CEIcons.setAbilityCatalog([ab]);
       card.classList.toggle("dirty", isAbilityDirty(ab));
       card.querySelector("[data-reset-ab]").disabled = !isAbilityDirty(ab);
+      const prevSlot = card.querySelector(`[data-ab-preview="${ab.id}"]`);
+      if (prevSlot) {
+        const sid = Number(prevSlot.dataset.sampleId || 0);
+        const sample = (sid && admin.cards.find((x) => x.id === sid)) || usedCards[0] || null;
+        prevSlot.outerHTML = renderAbilityRibbonPreviewHtml(ab, sample);
+      }
       renderInspector();
       updateDirtyUi();
+    });
+    card.querySelectorAll("[data-insert-ph]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ta = card.querySelector('[data-ab-field="desc"]');
+        if (!ta) return;
+        const tok = btn.dataset.insertPh || "";
+        const s = ta.selectionStart ?? ta.value.length;
+        const e = ta.selectionEnd ?? ta.value.length;
+        ta.value = ta.value.slice(0, s) + tok + ta.value.slice(e);
+        ta.focus();
+        ta.setSelectionRange(s + tok.length, s + tok.length);
+        ta.dispatchEvent(new Event("input", { bubbles: true }));
+      });
     });
     card.querySelectorAll("[data-ab-val]").forEach((inp) => {
       inp.addEventListener("input", () => {
@@ -1502,7 +1550,11 @@ function renderInspector() {
     </div>
 
     <div style="margin-bottom:6px">${catChipHtml(card.ability_type, false)}</div>
-    <div class="ability-desc-box" style="display:flex;align-items:flex-start;gap:8px;border-left:3px solid ${getAbilityCatMeta(card.ability_type).color}"><span class="ab-ic-badge" style="border-color:${getAbilityCatMeta(card.ability_type).color}">${abilityIconHtml(card.ability_type, "ic")}</span><span>${abMeta.desc}</span></div>
+    <div class="ability-desc-box" style="display:flex;align-items:flex-start;gap:8px;border-left:3px solid ${getAbilityCatMeta(card.ability_type).color}"><span class="ab-ic-badge" style="border-color:${getAbilityCatMeta(card.ability_type).color}">${abilityIconHtml(card.ability_type, "ic")}</span><span id="insp-resolved-desc">${
+      window.CEIcons?.formatAbilityTemplateHtml
+        ? window.CEIcons.formatAbilityTemplateHtml(abMeta.desc || "", cardToPreviewModel(card), abMeta)
+        : abMeta.desc || ""
+    }</span></div>
 
     ${paramsHtml}
 
@@ -1552,6 +1604,11 @@ function renderInspector() {
     });
     const livePrev = $("#insp-live-card-preview");
     if (livePrev) livePrev.innerHTML = renderLiveCardPreviewHtml(card);
+    const liveDesc = $("#insp-resolved-desc");
+    if (liveDesc && window.CEIcons?.formatAbilityTemplateHtml) {
+      const curAb = admin.abilityMap[card.ability_type] || abMeta;
+      liveDesc.innerHTML = window.CEIcons.formatAbilityTemplateHtml(curAb?.desc || "", cardToPreviewModel(card), curAb);
+    }
     const liveTitle = $("#insp-live-title");
     if (liveTitle) liveTitle.textContent = card.name;
     const dirtySlot = $("#insp-dirty-slot");

@@ -31,6 +31,7 @@ from .catalog import (
     load_catalog,
     load_events,
     load_game_settings,
+    render_ability_desc,
     slot_matches_timeslot,
 )
 from .engine import GameRoom, demand_category, demand_multiplier, gen_room_code

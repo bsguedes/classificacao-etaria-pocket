@@ -306,6 +306,10 @@ function showPhaseSplash({ kicker, icon, title, badges = [], sub = "", accent = 
 $("#phase-splash").addEventListener("click", () => {
   if (state.splashTimer) clearTimeout(state.splashTimer);
   $("#phase-splash").classList.add("hidden");
+  if (state.mode === "tutorial") {
+    window.CETutorialMatch?.syncCoach(state.game);
+    return;
+  }
   if (state.game?.turn === 1 && !localStorage.getItem("ce_pocket_tutorial_seen")) {
     openTutorial(0);
   }
@@ -409,6 +413,36 @@ $("#btn-play-solo").addEventListener("click", async () => {
     btn.disabled = false;
   }
 });
+
+function startTutorialMatch() {
+  if (!window.CETutorialMatch) return toast("Tutorial interativo não carregado.");
+  const name = $("#input-name")?.value?.trim() || "Você";
+  const initialState = window.CETutorialMatch.start(name);
+  connectTutorialRoom(initialState);
+}
+
+$("#btn-play-tutorial")?.addEventListener("click", startTutorialMatch);
+
+window._ceStartTutorialMatch = startTutorialMatch;
+window._ceTutorialResync = () => {
+  if (state.mode === "tutorial" && state.game) {
+    window.CETutorialMatch?.syncCoach(state.game);
+  }
+};
+window._ceExitTutorialToHome = () => {
+  stopRevealPlayback();
+  stopFinishSuspense();
+  window.CETutorialMatch?.stop();
+  state.mode = "online";
+  state.game = null;
+  state.roomCode = null;
+  state.playerId = null;
+  $("#reveal-overlay").classList.add("hidden");
+  $("#card-modal").classList.add("hidden");
+  $("#rent-modal").classList.add("hidden");
+  $("#info-modal").classList.add("hidden");
+  showScreen("screen-home");
+};
 
 $("#btn-create-room").addEventListener("click", async () => {
   const btn = $("#btn-create-room");
@@ -554,6 +588,7 @@ function openRoomWebSocket() {
 }
 
 function connectRoom(code, playerId, initialState) {
+  window.CETutorialMatch?.stop();
   state.mode = "online";
   state.roomCode = code;
   state.playerId = playerId;
@@ -567,6 +602,7 @@ function connectRoom(code, playerId, initialState) {
 }
 
 function connectSoloRoom(code, playerId, initialState) {
+  window.CETutorialMatch?.stop();
   if (state.wsReconnectTimer) {
     clearTimeout(state.wsReconnectTimer);
     state.wsReconnectTimer = null;
@@ -585,6 +621,28 @@ function connectSoloRoom(code, playerId, initialState) {
   state.mode = "solo";
   state.roomCode = code;
   state.playerId = playerId;
+  state.lastEventTurnKey = null;
+  state.lastPhaseKey = null;
+  state.lastDraftToastTurn = 0;
+  state.game = initialState;
+  render();
+}
+
+function connectTutorialRoom(initialState) {
+  if (state.wsReconnectTimer) {
+    clearTimeout(state.wsReconnectTimer);
+    state.wsReconnectTimer = null;
+  }
+  if (state.ws) {
+    try {
+      state.ws.close();
+    } catch (_) {}
+    state.ws = null;
+  }
+  state.mode = "tutorial";
+  state.roomCode = "TUTO";
+  state.playerId = "human";
+  state.useTrump = false;
   state.lastEventTurnKey = null;
   state.lastPhaseKey = null;
   state.lastDraftToastTurn = 0;
@@ -618,6 +676,15 @@ async function sendCommandHttp(payload) {
 }
 
 function sendWS(payload) {
+  if (state.mode === "tutorial") {
+    const res = window.CETutorialMatch?.dispatch(payload);
+    if (!res?.ok) {
+      toast(res?.error || "Não foi possível executar essa ação.");
+      return;
+    }
+    if (res.state) applyIncomingState(res.state);
+    return;
+  }
   if (state.mode === "solo") {
     window.CESoloEngine.dispatchCommand(payload)
       .then((res) => {
@@ -677,6 +744,12 @@ function render() {
   const g = state.game;
   if (!g) return;
 
+  if (g.abilities && window.CEIcons?.setAbilityCatalog) {
+    window.CEIcons.setAbilityCatalog(g.abilities);
+  } else if (g.ability_category_map && setAbilityCategoryMap) {
+    setAbilityCategoryMap(g.ability_category_map);
+  }
+
   if (g.phase === "lobby") {
     stopRevealPlayback();
     stopFinishSuspense();
@@ -722,6 +795,9 @@ function render() {
     $("#rent-modal").classList.add("hidden");
     showScreen("screen-finished");
     renderFinished(g);
+  }
+  if (state.mode === "tutorial") {
+    window.CETutorialMatch?.syncCoach(g);
   }
 }
 
@@ -859,7 +935,9 @@ function renderGame(g) {
       .map((sl) => {
         const se = p.schedule[sl.id];
         if (se?.kind === "attraction" && se.card) {
-          return `<div class="rival-mat-tile">${
+          const gen = g.genres?.[se.card.genre];
+          const gColor = gen?.color || "#d4a853";
+          return `<div class="rival-mat-tile is-attraction" style="--tile-genre-color:${gColor}">${
             se.card.img
               ? `<img src="${assetUrl(`cards/${encodeURIComponent(se.card.img)}`)}" alt="${se.card.name}" />`
               : svgIcon("users", "ic-xs")
@@ -906,6 +984,7 @@ function renderGame(g) {
     const discardedHere = discardedGenres.includes(st.genre);
     const btn = document.createElement("button");
     btn.className = `deck-stack-3d ${st.cards_left <= 3 ? "stack-low" : ""} ${discardedHere ? "stack-discarded" : ""}`;
+    btn.dataset.genre = st.genre;
     btn.style.setProperty("--deck-color", gen.color);
     btn.title = discardedHere
       ? `${gen.name} — Demanda ${tierInfo.label} (Você devolveu carta aqui: contratar gera Estagiário sem reduzir demanda)`
@@ -938,6 +1017,21 @@ function renderGame(g) {
     <strong style="font-family:var(--font-display);font-size:1rem;letter-spacing:0.5px">${me.name}</strong>
     ${mePub?.has_priority ? `<span style="color:var(--brass)" title="Você tem o Controle Remoto">${svgIcon("remote", "ic-sm")}</span>` : ""}
   `;
+  const powersEl = $("#my-broadcaster-powers");
+  if (powersEl && bSpec) {
+    const bVis = broadcasterVisualSummary(me.broadcaster_id, bSpec);
+    powersEl.innerHTML = `
+      <div class="bp-item bp-item-passive" style="--b-color:${bSpec.color || "#d4a853"}">
+        <span class="bp-tag">${svgIcon("success", "ic-xs")}<span>${bSpec.passive_title}</span></span>
+        <span class="bp-desc">${bVis.passiveHtml}</span>
+      </div>
+      <div class="bp-item bp-item-trump ${me.trump_used ? "is-used" : ""}">
+        <span class="bp-tag">${svgIcon("trump", "ic-xs")}<span>${bSpec.trump_name}${me.trump_used ? " (USADO)" : ""}</span></span>
+        <span class="bp-desc">${bVis.trumpHtml}</span>
+      </div>
+    `;
+    powersEl.onclick = () => $("#btn-info-broadcaster")?.click();
+  }
   const sched = $("#my-schedule");
   sched.innerHTML = "";
   g.slots.forEach((sl) => {
@@ -947,11 +1041,15 @@ function renderGame(g) {
     const div = document.createElement("div");
     const clsExtra =
       se.kind === "attraction"
-        ? "filled"
+        ? "filled is-attraction"
         : se.kind === "indie"
         ? "filled is-indie"
         : "is-commercial";
     div.className = `slot-card ${clsExtra}`;
+    if (se.kind === "attraction" && se.card) {
+      const gen = g.genres?.[se.card.genre];
+      if (gen?.color) div.style.setProperty("--slot-genre-color", gen.color);
+    }
     div.dataset.slotId = sl.id;
     div.title = state.devMode
       ? `${sl.name} (${tc}) — C.E. máx. ${sl.max_age_label} • ${pop.phrase} (Teto ${pop.effCap})`
@@ -1094,6 +1192,7 @@ function renderGame(g) {
       const gen = g.genres[card.genre];
       const el = document.createElement("div");
       el.className = `tv-card ${canAfford ? "" : "unaffordable"}`;
+      el.dataset.cardId = String(card.id);
       el.draggable = true;
       el.style.setProperty("--card-genre-color", gen.color);
       el.innerHTML = `
@@ -1476,13 +1575,15 @@ function openDeckSpotlight(st, g) {
 
 function renderMiniSlotTile(sl, se) {
   if (se?.kind === "attraction" && se.card) {
+    const gen = state.game?.genres?.[se.card.genre];
+    const gColor = gen?.color || "#d4a853";
     return `
-      <div class="rival-slot-mini">
+      <div class="rival-slot-mini is-attraction" style="--slot-genre-color:${gColor}">
         <span class="mono-label" style="font-size:0.56rem">${SLOT_TIMECODES[sl.id]}</span>
         ${
           se.card.img
             ? `<img src="${assetUrl(`cards/${encodeURIComponent(se.card.img)}`)}" alt="${se.card.name}" />`
-            : `<div style="height:54px;display:flex;align-items:center;justify-content:center;color:var(--brass)">${svgIcon("users", "ic")}</div>`
+            : `<div style="height:54px;display:flex;align-items:center;justify-content:center;color:#fff">${svgIcon("users", "ic")}</div>`
         }
         <span>${se.card.name}</span>
         ${slotAbilityBannerHtml(se.card)}
@@ -1642,6 +1743,7 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
     const isAttraction = se && se.kind === "attraction";
     const btn = document.createElement("button");
     btn.className = "slot-pick-btn";
+    btn.dataset.slotId = sl.id;
     btn.disabled = !allowed || !canAfford;
     const pop = getSlotPopularityInfo(sl);
     btn.title = state.devMode
@@ -1677,6 +1779,7 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
   });
 
   $("#card-modal").classList.remove("hidden");
+  if (state.mode === "tutorial") window.CETutorialMatch?.syncCoach(state.game);
 }
 
 function stepHandCardModal(delta) {
@@ -1787,9 +1890,13 @@ function openCardReadonlyModal(card, slotMeta = null, turnsOnAir = 0) {
   $("#card-modal .modal-actions").classList.add("hidden");
   $("#btn-discard-card")?.classList.add("hidden");
   $("#card-modal").classList.remove("hidden");
+  if (state.mode === "tutorial") window.CETutorialMatch?.syncCoach(state.game);
 }
 
-$("#btn-close-card-modal").addEventListener("click", () => $("#card-modal").classList.add("hidden"));
+$("#btn-close-card-modal").addEventListener("click", () => {
+  $("#card-modal").classList.add("hidden");
+  if (state.mode === "tutorial") window.CETutorialMatch?.syncCoach(state.game);
+});
 $("#btn-confirm-play").addEventListener("click", () => {
   if (!state.selectedCard || !state.selectedSlot) return;
   submitMainAction({ action: "play", card_id: state.selectedCard.id, slot_id: state.selectedSlot });

@@ -175,6 +175,140 @@ def ab_val(ab_id: str, key: str, default: int) -> int:
     return int(vals[key])
 
 
+_AUDIENCE_PLUS_KEYS = {
+    "per_turn",
+    "max_total",
+    "audience_bonus",
+    "win_bonus",
+    "miss_bonus",
+    "break_bonus",
+    "high_bonus",
+    "combo_bonus",
+    "solo_bonus",
+    "bonus_per_other",
+}
+_AUDIENCE_RAW_KEYS = {"steal_per_rival"}
+_CASH_PLUS_KEYS = {"cash_gain", "base_cash", "high_cash", "entry_cash"}
+_CASH_RAW_KEYS = {"steal_amount"}
+
+
+def _resolve_template_params(
+    ab_id: str,
+    card_params: dict[str, Any] | None = None,
+    card_genre: str | None = None,
+) -> dict[str, Any]:
+    cfg = ABILITY_CONFIG.get(ab_id) or {}
+    merged: dict[str, Any] = {}
+    for pdef in cfg.get("params") or []:
+        if "default" in pdef:
+            merged[pdef["key"]] = pdef["default"]
+    for k, v in (cfg.get("values") or {}).items():
+        merged[k] = v
+    for k, v in (card_params or {}).items():
+        if v is not None and v != "":
+            merged[k] = v
+    if card_genre and not merged.get("genre"):
+        merged["genre"] = card_genre
+    if "per_turn" in merged and "max_streak" in merged:
+        try:
+            merged["max_total"] = int(merged["per_turn"]) * int(merged["max_streak"])
+        except (TypeError, ValueError):
+            pass
+    # Friendly aliases: #{audience} and #{cash}
+    if "audience" not in merged:
+        for ak in ("audience_bonus", "win_bonus", "combo_bonus", "per_turn", "break_bonus", "bonus_per_other"):
+            if ak in merged:
+                merged["audience"] = merged[ak]
+                break
+    if "cash" not in merged:
+        for ck in ("cash_gain", "entry_cash", "base_cash", "steal_amount"):
+            if ck in merged:
+                merged["cash"] = merged[ck]
+                break
+    return merged
+
+
+def _eval_conditionals(text: str, params: dict[str, Any]) -> str:
+    """Resolve `#{?key:body}` conditional blocks with balanced braces."""
+    out: list[str] = []
+    i = 0
+    n = len(text)
+    while i < n:
+        if text[i : i + 3] == "#{?":
+            colon = text.find(":", i + 3)
+            if colon == -1:
+                out.append(text[i:])
+                break
+            key = text[i + 3 : colon].strip()
+            depth = 1
+            j = colon + 1
+            while j < n and depth > 0:
+                if text[j : j + 2] == "#{":
+                    depth += 1
+                    j += 2
+                    continue
+                if text[j] == "}":
+                    depth -= 1
+                    if depth == 0:
+                        break
+                j += 1
+            if depth == 0:
+                body = text[colon + 1 : j]
+                val = params.get(key)
+                truthy = bool(val) if isinstance(val, bool) else (val not in (None, "", 0, "0", False))
+                if truthy:
+                    out.append(_eval_conditionals(body, params))
+                i = j + 1
+                continue
+        out.append(text[i])
+        i += 1
+    return "".join(out)
+
+
+def render_ability_desc(
+    ab_id: str,
+    card_params: dict[str, Any] | None = None,
+    card_genre: str | None = None,
+    template_override: str | None = None,
+) -> str:
+    """Render an ability's `#{param}` template into readable Portuguese text/Markdown."""
+    cfg = ABILITY_CONFIG.get(ab_id) or {}
+    tpl = template_override if template_override is not None else str(cfg.get("desc") or "")
+    if not tpl:
+        return ""
+    params = _resolve_template_params(ab_id, card_params, card_genre)
+    text = _eval_conditionals(tpl, params)
+
+    def fmt_token(key: str) -> str:
+        if key not in params:
+            return f"#{{{key}}}"
+        val = params[key]
+        if key == "timeslot":
+            tg = TIMESLOT_GROUPS.get(str(val))
+            return f"**{tg['label']}**" if tg else f"**{val}**"
+        if key == "genre":
+            try:
+                gm = GENRE_META[GenreId(str(val))]
+                return f"**{gm['name']}**"
+            except Exception:
+                return f"**{val}**"
+        if key == "partner":
+            return f"**{val or 'seu parceiro'}**"
+        if key in _AUDIENCE_PLUS_KEYS or key == "audience":
+            return f"**+{val} IBOPE**"
+        if key in _AUDIENCE_RAW_KEYS:
+            return f"**{val} IBOPE**"
+        if key in _CASH_PLUS_KEYS or key == "cash":
+            return f"**+{val} dinheiro**"
+        if key in _CASH_RAW_KEYS:
+            return f"**{val} dinheiro**"
+        return f"**{val}**"
+
+    import re
+
+    return re.sub(r"#\{([a-zA-Z0-9_]+)\}", lambda m: fmt_token(m.group(1)), text)
+
+
 def load_broadcasters() -> tuple[list[dict[str, Any]], dict[str, BroadcasterSpec]]:
     """Load all Brazilian TV Broadcasters from `engine/data/broadcasters.json`."""
     path = DATA_DIR / "broadcasters.json"

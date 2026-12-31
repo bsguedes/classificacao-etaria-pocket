@@ -8,11 +8,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800;900&family=JetBrains+Mono:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%2315120f'/%3E%3Crect x='3' y='6' width='26' height='20' fill='none' stroke='%23d4a853' stroke-width='2.5'/%3E%3Crect x='7' y='10' width='18' height='12' fill='%23c9332b'/%3E%3C/svg%3E" />
-  <link rel="stylesheet" href="./style.css?v=36" />
+  <link rel="stylesheet" href="./style.css?v=45" />
 </head>
 <body>
   <div id="app">
     <div id="toast-container"></div>
+    <div id="tutorial-coach-dock" class="tutorial-coach-dock hidden"></div>
 
     <!-- FULLSCREEN PHASE TRANSITION SPLASH -->
     <div id="phase-splash" class="phase-splash hidden" role="button" tabindex="0" aria-label="Continuar">
@@ -48,6 +49,10 @@
 
         <button id="btn-play-solo" class="btn btn-brass btn-lg">
           <span class="btn-ic" data-ic="bot"></span> JOGAR SOLO (VS BOTS)
+        </button>
+
+        <button id="btn-play-tutorial" class="btn btn-tutorial-cta btn-lg" style="margin-top:8px">
+          <span class="btn-ic" data-ic="tv"></span> APRENDER JOGANDO (3 RODADAS)
         </button>
 
         <div id="solo-boot-bar" class="solo-boot-bar hidden">
@@ -186,6 +191,7 @@
                 </button>
               </div>
             </div>
+            <div id="my-broadcaster-powers" class="my-broadcaster-powers"></div>
             <div id="my-schedule" class="schedule-5-grid"></div>
           </div>
         </div>
@@ -231,6 +237,7 @@
     <!-- SIMULTANEOUS REVEAL & ANIMATED "NO AR!" BROADCAST PLAYBACK MODAL -->
     <div id="reveal-overlay" class="modal-overlay hidden">
       <div class="modal-sheet reveal-sheet reveal-stage-sheet">
+        <div id="reveal-coach-slot" class="inline-coach-slot hidden"></div>
         <div class="reveal-header-bar">
           <div class="reveal-header-left">
             <span id="reveal-live-badge" class="live-badge">NO AR</span>
@@ -288,6 +295,7 @@
           </div>
           <button id="btn-close-card-modal" class="modal-close-inline" aria-label="Fechar"></button>
         </div>
+        <div id="card-modal-coach-slot" class="inline-coach-slot hidden"></div>
         <div id="card-modal-body"></div>
         <div id="slot-picker" class="slot-picker-grid" style="margin-top:10px"></div>
         <div class="modal-actions" style="margin-top:12px">
@@ -323,6 +331,7 @@
 
     <!-- FINISHED SCREEN -->
     <section id="screen-finished" class="screen">
+      <div id="finished-coach-slot" class="inline-coach-slot hidden"></div>
       <div class="finish-layout">
         <div class="board-panel">
           <div class="finish-header">
@@ -360,7 +369,8 @@
 
   <script src="./config.js?v=28"></script>
   <script src="./solo_engine.js?v=35"></script>
-  <script src="./icons.js?v=36"></script>
-  <script src="./app.js?v=36"></script>
+  <script src="./icons.js?v=39"></script>
+  <script src="./tutorial_match.js?v=45"></script>
+  <script src="./app.js?v=44"></script>
 </body>
 </html>

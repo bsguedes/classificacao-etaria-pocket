@@ -1742,6 +1742,17 @@ class GameRoom:
             "broadcasters": {k: v.model_dump() for k, v in BROADCASTERS.items()},
             "ability_categories": ABILITY_CATEGORIES,
             "ability_category_map": {ab_id: cfg.get("category", "on_run") for ab_id, cfg in ABILITY_CONFIG.items()},
+            "abilities": {
+                ab_id: {
+                    "id": ab_id,
+                    "name": cfg.get("name", ab_id),
+                    "category": cfg.get("category", "on_run"),
+                    "desc": cfg.get("desc", ""),
+                    "values": cfg.get("values") or {},
+                    "params": cfg.get("params") or [],
+                }
+                for ab_id, cfg in ABILITY_CONFIG.items()
+            },
             "current_event": self.state.current_event,
             "players": players_pub,
             "me": {

@@ -131,36 +131,36 @@ Entregues automaticamente quando o baralho escolhido na Fase 1 está vazio (sem 
 ### Ao Rodar a Grade (8 habilidades) — *Dispara toda rodada enquanto a atração está no ar.*
 | Código | Nome | Efeito Mecânico |
 |---|---|---|
-| `evergreen` | **Clássico da Telinha** | Ganha audiência extra a cada rodada consecutiva no ar (até o teto de rodadas) e é imune à fadiga ao Manter Grade. |
-| `cash` | **Patrocínio** | Ao rodar a grade, gera dinheiro recorrente toda rodada enquanto estiver no ar. |
-| `merchan` | **Merchan ao Vivo** | Ao rodar a grade, gera dinheiro base — e gera mais se o baralho do seu gênero atingir o nível de demanda. |
-| `shield` | **Blindagem** | Enquanto estiver no ar, protege seu dinheiro, mão e audiência contra roubos e descartes, e soma audiência bônus. |
-| `steal_share` | **Guerra de Audiência** | Ao rodar a grade, rouba audiência de cada rival desprotegido competindo no mesmo horário. |
-| `sabotage_rival_genre` | **Derrubar Concorrente** | Ao rodar a grade, soma audiência bônus e remove carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário. |
-| `piao` | **Pião do Baú** | Toda rodada ao rodar a grade, gira o Pião (1–6, +1 no SBT): se superar o limiar ganha o bônus grande (e pode descartar mão rival); senão ganha o bônus menor. |
-| `dado` | **Dado pra Você** | Toda rodada ao rodar a grade, rola o Dado (1–6, +1 no SBT): se atingir o mínimo, ganha audiência bônus (e pode descartar 1 carta do rival com mais cartas). |
+| `evergreen` | **Clássico da Telinha** | Ganha **+2 IBOPE** a cada rodada consecutiva no ar (até **4** rodadas, máx. **+8 IBOPE**) e é imune à fadiga ao Manter Grade. |
+| `cash` | **Patrocínio** | Ao rodar a grade, gera **+1 dinheiro** toda rodada enquanto estiver no ar. |
+| `merchan` | **Merchan ao Vivo** | Ao rodar a grade, gera **+1 dinheiro** por rodada — e sobe para **+2 dinheiro** se o baralho do seu gênero tiver **8**+ cartas. |
+| `shield` | **Blindagem** | Enquanto estiver no ar, protege seu dinheiro, mão e audiência contra roubos e descartes e soma **+4 IBOPE**. |
+| `steal_share` | **Guerra de Audiência** | Ao rodar a grade, ganha **+2 IBOPE** e rouba **2 IBOPE** de cada rival desprotegido no mesmo horário. |
+| `sabotage_rival_genre` | **Derrubar Concorrente** | Ao rodar a grade, soma **+6 IBOPE** e remove **1** carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário. |
+| `piao` | **Pião do Baú** | Toda rodada, gira o Pião (1–6, +1 no SBT): acima de **3** ganha **+11 IBOPE**; senão ganha **+3 IBOPE**. |
+| `dado` | **Dado pra Você** | Toda rodada, rola o Dado (1–6, +1 no SBT): com **3** ou mais ganha **+9 IBOPE**. |
 
 ### Estreia (6 habilidades) — *Dispara quando a atração entra na grade pela primeira vez.*
 | Código | Nome | Efeito Mecânico |
 |---|---|---|
-| `boost_genre` | **Impulsionar Baralho** | Na estreia, repõe cartas da reserva diretamente no baralho de demanda do gênero escolhido. |
-| `drain_top` | **Secar Maior Baralho** | Na estreia, devolve cartas do maior baralho de demanda da mesa para a reserva. |
-| `draw` | **Contratação Extra** | Na estreia, compra cartas extras dos baralhos de demanda direto para sua mão. |
-| `all_draw` | **Convidar a Mesa** | Na estreia, todos os jogadores compram carta(s) e você ganha dinheiro imediato de patrocínio. |
-| `steal_cash` | **Roubo de Patrocínio** | Na estreia, rouba dinheiro do rival desprotegido com maior caixa na mesa. |
-| `break_contract` | **Quebra de Contrato** | Pode estrear por cima de um Horário Alugado ainda sob contrato, encerrando o contrato e ganhando grande bônus de audiência na estreia. |
+| `boost_genre` | **Impulsionar Baralho** | Na estreia, repõe +**3** carta(s) da reserva no baralho de #{genre}. |
+| `drain_top` | **Secar Maior Baralho** | Na estreia, devolve **3** carta(s) do maior baralho de demanda da mesa para a reserva. |
+| `draw` | **Contratação Extra** | Na estreia, compra +**2** carta(s) extra(s) dos baralhos de demanda direto para sua mão. |
+| `all_draw` | **Convidar a Mesa** | Na estreia, todas as emissoras compram **1** carta(s) e você ganha **+3 dinheiro**. |
+| `steal_cash` | **Roubo de Patrocínio** | Na estreia, rouba até **3 dinheiro** do rival desprotegido com maior caixa na mesa. |
+| `break_contract` | **Quebra de Contrato** | Pode estrear por cima de um Horário Alugado sob contrato, encerrando-o e ganhando **+14 IBOPE** na rodada da estreia. |
 
 ### Passiva de Horário (2 habilidades) — *Ativa conforme o horário ou posição onde a atração está escalada.*
 | Código | Nome | Efeito Mecânico |
 |---|---|---|
-| `timeslot_bonus` | **Especialista de Horário** | Ganha bônus de audiência quando está escalada na(s) faixa(s) horária(s) configurada(s) para esta atração. |
-| `prev_slot_bonus` | **Carona na Grade** | Ganha bônus de audiência se o horário imediatamente anterior tiver uma atração (com bônus maior opcional se a anterior for forte). |
+| `timeslot_bonus` | **Especialista de Horário** | Ganha **+8 IBOPE** toda rodada quando escalada em **Noite, Nobre ou Madrugada**. |
+| `prev_slot_bonus` | **Carona na Grade** | Ganha **+7 IBOPE** se o horário imediatamente anterior tiver uma atração. |
 
 ### Passiva de Parceiro (2 habilidades) — *Ativa conforme a presença de parceiro(s) ou elenco no ar.*
 | Código | Nome | Efeito Mecânico |
 |---|---|---|
-| `combo` | **Combo Clássico** | Se a atração parceira estiver no ar em qualquer emissora da mesa, ganha grande bônus de audiência (dobra no Especial de Fim de Ano). |
-| `bonus_genre_count` | **Grade Temática** | Ganha bônus de audiência por cada outra atração do gênero escolhido no ar na sua própria grade. |
+| `combo` | **Combo Clássico** | Se #{partner} estiver no ar em qualquer emissora da mesa, ganha **+14 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). |
+| `bonus_genre_count` | **Grade Temática** | Ganha **+7 IBOPE** para cada outra atração de #{genre} no ar na sua própria grade. |
 
 ---
 
@@ -169,119 +169,119 @@ Entregues automaticamente quando o baralho escolhido na Fase 1 está vazio (sem 
 ### Jornalismo (20 cartas)
 | ID | Atração | C.E. | Custo | Base | Habilidade | Lore |
 |---:|---|---:|---:|---:|---|---|
-| 14 | **Evaristo Costa** | `L` | `8` | `8` | Estreia: compra +2 carta(s) | ** |
-| 61 | **Glória Maria** | `12` | `8` | `8` | Estreia: compra +2 carta(s) | ** |
-| 66 | **Marcelo Rezende** | `16` | `5` | `6` | Estreia: quebra contrato de Aluguel (+14 IBOPE na estreia) | *Corta pra mim!* |
-| 16 | **Pedro Bial** | `L` | `5` | `6` | Estreia: todos +1 carta(s) e você +4 caixa | *Vem ser feliz aqui fora!* |
-| 62 | **Sérgio Chapelin** | `12` | `5` | `6` | Estreia: +3 cartas em Jornal | *Hoje, no Globo Reporter.* |
-| 13 | **William Bonner** | `L` | `6` | `6` | Carona (+5/+9 IBOPE pelo horário anterior) | *Boa noite.* |
-| 24 | **Zé do Caixão** | `18` | `6` | `6` | +12 IBOPE em **Madrugada** | *A praga do dia!* |
-| 67 | **Gil Gomes** | `16` | `4` | `5` | Estreia: rouba até 3 caixa do rival mais rico | *Aqui, agora!* |
-| 64 | **Marília Gabriela** | `14` | `5` | `5` | Carona (+5/+9 IBOPE pelo horário anterior) | *De frente com Gabi.* |
-| 18 | **Ricardo Boechat** | `L` | `5` | `5` | Combo com **Silas Malafaia** (+2 solo / +16 combo) | *Ô Malafaia, vai procurar uma rola. Não me enche o saco.* |
-| 15 | **Sandra Annenberg** | `L` | `5` | `5` | Merchan (+1 ou +3 caixa/rd se baralho ≥ 8) | *Que deselegante!* |
-| 63 | **William Waack** | `L` | `5` | `5` | +11 IBOPE em **Madrugada** | *Zelda Merda, digo Zelda Melo...* |
-| 20 | **Bóris Casoy** | `14` | `2` | `4` | Estreia: -2 cartas do maior baralho | ** |
-| 19 | **Silas Malafaia** | `12` | `2` | `4` | Estreia: quebra contrato de Aluguel (+12 IBOPE na estreia) | *Você paga aluguel? Pega esse aluguel e oferece 30% para o Senhor™ lhe abrir as portas.* |
-| 17 | **Fátima Bernardes** | `L` | `4` | `4` | Carona (+5/+9 IBOPE pelo horário anterior) | ** |
-| 65 | **Márcio Canuto** | `16` | `4` | `4` | Patrocínio (+1 caixa/rd) | ** |
-| 23 | **Walter Mercado** | `14` | `4` | `4` | Pião (>4): +12 IBOPE + rivais descartam 1 carta (+2 erro) | *Ligue djá!* |
-| 68 | **Alborghetti** | `18` | `2` | `3` | Derrubar (+6 IBOPE/rd e -1 carta rival no horário) | *VÁ A MERDAAAA.* |
-| 21 | **Louro José** | `L` | `2` | `3` | Combo com **Ana Maria Braga** (+2 solo / +14 combo) | *Ó coitado!* |
-| 22 | **Xaropinho** | `16` | `2` | `3` | Combo com **Ratinho** (+2 solo / +14 combo) | *Rapazzz!* |
+| 14 | **Evaristo Costa** | `L` | `8` | `8` | **Contratação Extra:** Na estreia, compra +**2** carta(s) extra(s) dos baralhos de demanda direto para sua mão. | ** |
+| 61 | **Glória Maria** | `12` | `8` | `8` | **Contratação Extra:** Na estreia, compra +**2** carta(s) extra(s) dos baralhos de demanda direto para sua mão. | ** |
+| 66 | **Marcelo Rezende** | `16` | `5` | `6` | **Quebra de Contrato:** Pode estrear por cima de um Horário Alugado sob contrato, encerrando-o e ganhando **+14 IBOPE** na rodada da estreia. | *Corta pra mim!* |
+| 16 | **Pedro Bial** | `L` | `5` | `6` | **Convidar a Mesa:** Na estreia, todas as emissoras compram **1** carta(s) e você ganha **+4 dinheiro**. | *Vem ser feliz aqui fora!* |
+| 62 | **Sérgio Chapelin** | `12` | `5` | `6` | **Impulsionar Baralho:** Na estreia, repõe +**3** carta(s) da reserva no baralho de **Jornalismo**. | *Hoje, no Globo Reporter.* |
+| 13 | **William Bonner** | `L` | `6` | `6` | **Carona na Grade:** Ganha **+5 IBOPE** se o horário imediatamente anterior tiver uma atração (sobe para **+9 IBOPE** se a anterior atingir **20**+ de audiência bruta). | *Boa noite.* |
+| 24 | **Zé do Caixão** | `18` | `6` | `6` | **Especialista de Horário:** Ganha **+12 IBOPE** toda rodada quando escalada em **Madrugada**. | *A praga do dia!* |
+| 67 | **Gil Gomes** | `16` | `4` | `5` | **Roubo de Patrocínio:** Na estreia, rouba até **3 dinheiro** do rival desprotegido com maior caixa na mesa. | *Aqui, agora!* |
+| 64 | **Marília Gabriela** | `14` | `5` | `5` | **Carona na Grade:** Ganha **+5 IBOPE** se o horário imediatamente anterior tiver uma atração (sobe para **+9 IBOPE** se a anterior atingir **20**+ de audiência bruta). | *De frente com Gabi.* |
+| 18 | **Ricardo Boechat** | `L` | `5` | `5` | **Combo Clássico:** Se **Silas Malafaia** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Ô Malafaia, vai procurar uma rola. Não me enche o saco.* |
+| 15 | **Sandra Annenberg** | `L` | `5` | `5` | **Merchan ao Vivo:** Ao rodar a grade, gera **+1 dinheiro** por rodada — e sobe para **+3 dinheiro** se o baralho do seu gênero tiver **8**+ cartas. | *Que deselegante!* |
+| 63 | **William Waack** | `L` | `5` | `5` | **Especialista de Horário:** Ganha **+11 IBOPE** toda rodada quando escalada em **Madrugada**. | *Zelda Merda, digo Zelda Melo...* |
+| 20 | **Bóris Casoy** | `14` | `2` | `4` | **Secar Maior Baralho:** Na estreia, devolve **2** carta(s) do maior baralho de demanda da mesa para a reserva. | ** |
+| 19 | **Silas Malafaia** | `12` | `2` | `4` | **Quebra de Contrato:** Pode estrear por cima de um Horário Alugado sob contrato, encerrando-o e ganhando **+12 IBOPE** na rodada da estreia. | *Você paga aluguel? Pega esse aluguel e oferece 30% para o Senhor™ lhe abrir as portas.* |
+| 17 | **Fátima Bernardes** | `L` | `4` | `4` | **Carona na Grade:** Ganha **+5 IBOPE** se o horário imediatamente anterior tiver uma atração (sobe para **+9 IBOPE** se a anterior atingir **20**+ de audiência bruta). | ** |
+| 65 | **Márcio Canuto** | `16` | `4` | `4` | **Patrocínio:** Ao rodar a grade, gera **+1 dinheiro** toda rodada enquanto estiver no ar. | ** |
+| 23 | **Walter Mercado** | `14` | `4` | `4` | **Pião do Baú:** Toda rodada, gira o Pião (1–6, +1 no SBT): acima de **4** ganha **+12 IBOPE** e faz cada rival desprotegido descartar 1 carta da mão; senão ganha **+2 IBOPE**. | *Ligue djá!* |
+| 68 | **Alborghetti** | `18` | `2` | `3` | **Derrubar Concorrente:** Ao rodar a grade, soma **+6 IBOPE** e remove **1** carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário. | *VÁ A MERDAAAA.* |
+| 21 | **Louro José** | `L` | `2` | `3` | **Combo Clássico:** Se **Ana Maria Braga** estiver no ar em qualquer emissora da mesa, ganha **+14 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Ó coitado!* |
+| 22 | **Xaropinho** | `16` | `2` | `3` | **Combo Clássico:** Se **Ratinho** estiver no ar em qualquer emissora da mesa, ganha **+14 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Rapazzz!* |
 
 ### Esportes (20 cartas)
 | ID | Atração | C.E. | Custo | Base | Habilidade | Lore |
 |---:|---|---:|---:|---:|---|---|
-| 73 | **Rodrigo Hilbert** | `L` | `8` | `7` | Merchan (+1 ou +3 caixa/rd se baralho ≥ 8) | *Homão da porra.* |
-| 72 | **Bambam** | `18` | `5` | `6` | Estreia: -3 cartas do maior baralho | *Saí de casa, comi pra caralho. BIRL!* |
-| 75 | **Beto Carrero** | `L` | `5` | `6` | Estreia: quebra contrato de Aluguel (+14 IBOPE na estreia) | *Beeeeetooo carreeirooooo plim blum, plim blim blim blum blum.* |
-| 29 | **Casagrande** | `18` | `5` | `6` | Estreia: compra +2 carta(s) | ** |
-| 32 | **Luís Roberto** | `L` | `5` | `6` | Estreia: +3 cartas em Esporte | *Esses negros... maravilhosos!* |
-| 69 | **Tadeu Schmidt** | `L` | `5` | `6` | Estreia: +3 cartas em Esporte | ** |
-| 25 | **Galvão Bueno** | `L` | `6` | `6` | Combo com **Arnaldo Cezar Coelho** (+2 solo / +16 combo) | *É TETRAAAAAA!!!* |
-| 31 | **Ronaldo Fenomeno** | `14` | `6` | `6` | Merchan (+1 ou +3 caixa/rd se baralho ≥ 8) | *Assim não vai dar Galvão.* |
-| 27 | **Cléber Machado** | `L` | `7` | `6` | Dado (≥3): +10 IBOPE | *HOJE NÃO! HOJE NÃO! Hoje sim.. hoje sim?* |
-| 35 | **Tiago Leifert** | `L` | `4` | `5` | Estreia: rouba até 3 caixa do rival mais rico | ** |
-| 76 | **Zeca Camargo** | `L` | `4` | `5` | Estreia: compra +2 carta(s) | ** |
-| 26 | **Arnaldo Cezar Coelho** | `L` | `5` | `5` | Combo com **Galvão Bueno** (+2 solo / +16 combo) | *A regra é clara.* |
-| 70 | **Marco Bianchi** | `14` | `5` | `5` | Combo com **Paulo Bonfá** (+2 solo / +16 combo) | *Você não tem envergadura moral para criticar esse jogo!* |
-| 28 | **Neto** | `12` | `5` | `5` | Derrubar (+7 IBOPE/rd e -1 carta rival no horário) | *Isso é uma verrrgonha!* |
-| 36 | **Paulo Bonfá** | `L` | `5` | `5` | +8 IBOPE por outra atração de Esporte na grade | *Totalmente Excelente!* |
-| 74 | **Daniela Cicarelli** | `16` | `4` | `4` | Dado (≥3): +10 IBOPE | ** |
-| 34 | **Renata Fan** | `L` | `4` | `4` | +7 IBOPE por outra atração de Esporte na grade | ** |
-| 30 | **Silvio Luiz** | `L` | `4` | `4` | Pião (>3): +12 IBOPE (+3 erro) | *Olho no lance!* |
-| 71 | **Fernando Rocha** | `L` | `2` | `3` | +8 IBOPE em **Manhã ou Tarde** | *Não fica triste não, a gente se vê dentro do bolo.* |
-| 33 | **Milton Neves** | `L` | `2` | `3` | Merchan (+1 ou +2 caixa/rd se baralho ≥ 8) | *Agora o ouvinte Sérgio pega no meu pau aqui...* |
+| 73 | **Rodrigo Hilbert** | `L` | `8` | `7` | **Merchan ao Vivo:** Ao rodar a grade, gera **+1 dinheiro** por rodada — e sobe para **+3 dinheiro** se o baralho do seu gênero tiver **8**+ cartas. | *Homão da porra.* |
+| 72 | **Bambam** | `18` | `5` | `6` | **Secar Maior Baralho:** Na estreia, devolve **3** carta(s) do maior baralho de demanda da mesa para a reserva. | *Saí de casa, comi pra caralho. BIRL!* |
+| 75 | **Beto Carrero** | `L` | `5` | `6` | **Quebra de Contrato:** Pode estrear por cima de um Horário Alugado sob contrato, encerrando-o e ganhando **+14 IBOPE** na rodada da estreia. | *Beeeeetooo carreeirooooo plim blum, plim blim blim blum blum.* |
+| 29 | **Casagrande** | `18` | `5` | `6` | **Contratação Extra:** Na estreia, compra +**2** carta(s) extra(s) dos baralhos de demanda direto para sua mão. | ** |
+| 32 | **Luís Roberto** | `L` | `5` | `6` | **Impulsionar Baralho:** Na estreia, repõe +**3** carta(s) da reserva no baralho de **Esportes**. | *Esses negros... maravilhosos!* |
+| 69 | **Tadeu Schmidt** | `L` | `5` | `6` | **Impulsionar Baralho:** Na estreia, repõe +**3** carta(s) da reserva no baralho de **Esportes**. | ** |
+| 25 | **Galvão Bueno** | `L` | `6` | `6` | **Combo Clássico:** Se **Arnaldo Cezar Coelho** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *É TETRAAAAAA!!!* |
+| 31 | **Ronaldo Fenomeno** | `14` | `6` | `6` | **Merchan ao Vivo:** Ao rodar a grade, gera **+1 dinheiro** por rodada — e sobe para **+3 dinheiro** se o baralho do seu gênero tiver **8**+ cartas. | *Assim não vai dar Galvão.* |
+| 27 | **Cléber Machado** | `L` | `7` | `6` | **Dado pra Você:** Toda rodada, rola o Dado (1–6, +1 no SBT): com **3** ou mais ganha **+10 IBOPE**. | *HOJE NÃO! HOJE NÃO! Hoje sim.. hoje sim?* |
+| 35 | **Tiago Leifert** | `L` | `4` | `5` | **Roubo de Patrocínio:** Na estreia, rouba até **3 dinheiro** do rival desprotegido com maior caixa na mesa. | ** |
+| 76 | **Zeca Camargo** | `L` | `4` | `5` | **Contratação Extra:** Na estreia, compra +**2** carta(s) extra(s) dos baralhos de demanda direto para sua mão. | ** |
+| 26 | **Arnaldo Cezar Coelho** | `L` | `5` | `5` | **Combo Clássico:** Se **Galvão Bueno** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *A regra é clara.* |
+| 70 | **Marco Bianchi** | `14` | `5` | `5` | **Combo Clássico:** Se **Paulo Bonfá** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Você não tem envergadura moral para criticar esse jogo!* |
+| 28 | **Neto** | `12` | `5` | `5` | **Derrubar Concorrente:** Ao rodar a grade, soma **+7 IBOPE** e remove **1** carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário. | *Isso é uma verrrgonha!* |
+| 36 | **Paulo Bonfá** | `L` | `5` | `5` | **Grade Temática:** Ganha **+8 IBOPE** para cada outra atração de **Esportes** no ar na sua própria grade. | *Totalmente Excelente!* |
+| 74 | **Daniela Cicarelli** | `16` | `4` | `4` | **Dado pra Você:** Toda rodada, rola o Dado (1–6, +1 no SBT): com **3** ou mais ganha **+10 IBOPE**. | ** |
+| 34 | **Renata Fan** | `L` | `4` | `4` | **Grade Temática:** Ganha **+7 IBOPE** para cada outra atração de **Esportes** no ar na sua própria grade. | ** |
+| 30 | **Silvio Luiz** | `L` | `4` | `4` | **Pião do Baú:** Toda rodada, gira o Pião (1–6, +1 no SBT): acima de **3** ganha **+12 IBOPE**; senão ganha **+3 IBOPE**. | *Olho no lance!* |
+| 71 | **Fernando Rocha** | `L` | `2` | `3` | **Especialista de Horário:** Ganha **+8 IBOPE** toda rodada quando escalada em **Manhã ou Tarde**. | *Não fica triste não, a gente se vê dentro do bolo.* |
+| 33 | **Milton Neves** | `L` | `2` | `3` | **Merchan ao Vivo:** Ao rodar a grade, gera **+1 dinheiro** por rodada — e sobe para **+2 dinheiro** se o baralho do seu gênero tiver **8**+ cartas. | *Agora o ouvinte Sérgio pega no meu pau aqui...* |
 
 ### Dramaturgia (20 cartas)
 | ID | Atração | C.E. | Custo | Base | Habilidade | Lore |
 |---:|---|---:|---:|---:|---|---|
-| 54 | **Fernanda Montenegro** | `14` | `9` | `8` | Carona (+5/+9 IBOPE pelo horário anterior) | ** |
-| 78 | **Lima Duarte** | `14` | `6` | `7` | Estreia: +3 cartas em Drama | *Eu quero saber, quem foi que desenhou caralinhos voadores na parede do banheiro?* |
-| 77 | **Suzana Vieira** | `14` | `7` | `7` | +8 IBOPE por outra atração de Drama na grade | *Eu não tenho paciência para uma pessoa que está começando.* |
-| 80 | **Lazaro Ramos** | `14` | `5` | `6` | Estreia: compra +2 carta(s) | ** |
-| 49 | **Fábio Jr.** | `12` | `6` | `6` | Patrocínio (+2 caixa/rd) | ** |
-| 84 | **Ivete Sangalo** | `L` | `6` | `6` | Merchan (+1 ou +3 caixa/rd se baralho ≥ 8) | *Poeeeeeiraaa...* |
-| 55 | **Wagner Moura** | `16` | `6` | `6` | +9 IBOPE em **Horário Nobre ou Madrugada** | *Gordo malparido!* |
-| 53 | **Castelo Rá-Tim-Bum** | `L` | `7` | `6` | Clássico (+3 IBOPE/rd no ar, máx +12; sem fadiga) | *Bum bum bum, castelo Rá-Tim-Bum.* |
-| 81 | **Cláudia Raia** | `14` | `5` | `5` | Pião (>3): +12 IBOPE (+3 erro) | ** |
-| 79 | **Glória Pires** | `14` | `5` | `5` | Carona (+5/+9 IBOPE pelo horário anterior) | *Não estou em condições de opinar.* |
-| 82 | **Miguel Falabella** | `L` | `5` | `5` | Combo com **Sai de Baixo** (+2 solo / +16 combo) | *Cala boca, Magda!* |
-| 59 | **Sandy & Junior** | `L` | `5` | `5` | +8 IBOPE por outra atração de Drama na grade | *Outono é sempre igual... as folhas caem no quintal...* |
-| 56 | **Tony Ramos** | `12` | `5` | `5` | Patrocínio (+2 caixa/rd) | *Por isso, eu só compro carne Friboi™.* |
-| 83 | **Fábio Assunção** | `16` | `4` | `4` | +9 IBOPE em **Horário Nobre ou Madrugada** | ** |
-| 57 | **Gretchen** | `18` | `4` | `4` | Dado (≥5): +14 IBOPE + maior mão rival descarta 1 (+3 erro) | ** |
-| 60 | **Inês Brasil** | `18` | `4` | `4` | Dado (≥5): +14 IBOPE + maior mão rival descarta 1 (+3 erro) | *Alô Alô, Graças a Deus!* |
-| 58 | **Supla** | `14` | `4` | `4` | Pião (>4): +12 IBOPE + rivais descartam 1 carta (+2 erro) | *Papito!* |
-| 50 | **Fiuk** | `L` | `2` | `3` | Combo com **Fábio Jr.** (+2 solo / +14 combo) | *Fiuk, é você que me faz forças pra viver.* |
-| 51 | **Priscilla** | `L` | `2` | `3` | Combo com **Yudi** (+2 solo / +14 combo) | *Você ganhou um Jogo da Vida!* |
-| 52 | **Yudi** | `L` | `2` | `3` | Combo com **Priscilla** (+2 solo / +14 combo) | *Pleysteixo, pleysteixo!* |
+| 54 | **Fernanda Montenegro** | `14` | `9` | `8` | **Carona na Grade:** Ganha **+5 IBOPE** se o horário imediatamente anterior tiver uma atração (sobe para **+9 IBOPE** se a anterior atingir **20**+ de audiência bruta). | ** |
+| 78 | **Lima Duarte** | `14` | `6` | `7` | **Impulsionar Baralho:** Na estreia, repõe +**3** carta(s) da reserva no baralho de **Dramaturgia**. | *Eu quero saber, quem foi que desenhou caralinhos voadores na parede do banheiro?* |
+| 77 | **Suzana Vieira** | `14` | `7` | `7` | **Grade Temática:** Ganha **+8 IBOPE** para cada outra atração de **Dramaturgia** no ar na sua própria grade. | *Eu não tenho paciência para uma pessoa que está começando.* |
+| 80 | **Lazaro Ramos** | `14` | `5` | `6` | **Contratação Extra:** Na estreia, compra +**2** carta(s) extra(s) dos baralhos de demanda direto para sua mão. | ** |
+| 49 | **Fábio Jr.** | `12` | `6` | `6` | **Patrocínio:** Ao rodar a grade, gera **+2 dinheiro** toda rodada enquanto estiver no ar. | ** |
+| 84 | **Ivete Sangalo** | `L` | `6` | `6` | **Merchan ao Vivo:** Ao rodar a grade, gera **+1 dinheiro** por rodada — e sobe para **+3 dinheiro** se o baralho do seu gênero tiver **8**+ cartas. | *Poeeeeeiraaa...* |
+| 55 | **Wagner Moura** | `16` | `6` | `6` | **Especialista de Horário:** Ganha **+9 IBOPE** toda rodada quando escalada em **Horário Nobre ou Madrugada**. | *Gordo malparido!* |
+| 53 | **Castelo Rá-Tim-Bum** | `L` | `7` | `6` | **Clássico da Telinha:** Ganha **+3 IBOPE** a cada rodada consecutiva no ar (até **4** rodadas, máx. **+12 IBOPE**) e é imune à fadiga ao Manter Grade. | *Bum bum bum, castelo Rá-Tim-Bum.* |
+| 81 | **Cláudia Raia** | `14` | `5` | `5` | **Pião do Baú:** Toda rodada, gira o Pião (1–6, +1 no SBT): acima de **3** ganha **+12 IBOPE**; senão ganha **+3 IBOPE**. | ** |
+| 79 | **Glória Pires** | `14` | `5` | `5` | **Carona na Grade:** Ganha **+5 IBOPE** se o horário imediatamente anterior tiver uma atração (sobe para **+9 IBOPE** se a anterior atingir **20**+ de audiência bruta). | *Não estou em condições de opinar.* |
+| 82 | **Miguel Falabella** | `L` | `5` | `5` | **Combo Clássico:** Se **Sai de Baixo** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Cala boca, Magda!* |
+| 59 | **Sandy & Junior** | `L` | `5` | `5` | **Grade Temática:** Ganha **+8 IBOPE** para cada outra atração de **Dramaturgia** no ar na sua própria grade. | *Outono é sempre igual... as folhas caem no quintal...* |
+| 56 | **Tony Ramos** | `12` | `5` | `5` | **Patrocínio:** Ao rodar a grade, gera **+2 dinheiro** toda rodada enquanto estiver no ar. | *Por isso, eu só compro carne Friboi™.* |
+| 83 | **Fábio Assunção** | `16` | `4` | `4` | **Especialista de Horário:** Ganha **+9 IBOPE** toda rodada quando escalada em **Horário Nobre ou Madrugada**. | ** |
+| 57 | **Gretchen** | `18` | `4` | `4` | **Dado pra Você:** Toda rodada, rola o Dado (1–6, +1 no SBT): com **5** ou mais ganha **+14 IBOPE** e faz o rival desprotegido com mais cartas descartar 1 carta; senão ganha **+3 IBOPE**. | ** |
+| 60 | **Inês Brasil** | `18` | `4` | `4` | **Dado pra Você:** Toda rodada, rola o Dado (1–6, +1 no SBT): com **5** ou mais ganha **+14 IBOPE** e faz o rival desprotegido com mais cartas descartar 1 carta; senão ganha **+3 IBOPE**. | *Alô Alô, Graças a Deus!* |
+| 58 | **Supla** | `14` | `4` | `4` | **Pião do Baú:** Toda rodada, gira o Pião (1–6, +1 no SBT): acima de **4** ganha **+12 IBOPE** e faz cada rival desprotegido descartar 1 carta da mão; senão ganha **+2 IBOPE**. | *Papito!* |
+| 50 | **Fiuk** | `L` | `2` | `3` | **Combo Clássico:** Se **Fábio Jr.** estiver no ar em qualquer emissora da mesa, ganha **+14 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Fiuk, é você que me faz forças pra viver.* |
+| 51 | **Priscilla** | `L` | `2` | `3` | **Combo Clássico:** Se **Yudi** estiver no ar em qualquer emissora da mesa, ganha **+14 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Você ganhou um Jogo da Vida!* |
+| 52 | **Yudi** | `L` | `2` | `3` | **Combo Clássico:** Se **Priscilla** estiver no ar em qualquer emissora da mesa, ganha **+14 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Pleysteixo, pleysteixo!* |
 
 ### Auditório (20 cartas)
 | ID | Atração | C.E. | Custo | Base | Habilidade | Lore |
 |---:|---|---:|---:|---:|---|---|
-| 46 | **Chacrinha** | `16` | `5` | `6` | Estreia: quebra contrato de Aluguel (+14 IBOPE na estreia) | ** |
-| 43 | **Hebe Camargo** | `L` | `5` | `6` | Estreia: +3 cartas em Audit. | *Que gracinha!* |
-| 38 | **Cid Moreira** | `L` | `6` | `6` | Combo com **Mister M** (+2 solo / +16 combo) | *Jabulaaaani...* |
-| 42 | **Gugu Liberato** | `14` | `6` | `6` | Guerra (+2 e rouba 3 IBOPE/rival no horário) | *Domingoooo?* |
-| 44 | **Jô Soares** | `12` | `6` | `6` | +11 IBOPE em **Horário Nobre** | *Beijo do Gordo!* |
-| 86 | **Luciano Huck** | `12` | `6` | `6` | Guerra (+2 e rouba 3 IBOPE/rival no horário) | *Loucura, loucura, loucura!* |
-| 37 | **Ana Maria Braga** | `L` | `5` | `5` | Combo com **Louro José** (+2 solo / +16 combo) | *Hmmmmmm.* |
-| 85 | **Celso Portiolli** | `L` | `5` | `5` | Pião (>4): +12 IBOPE + rivais descartam 1 carta (+2 erro) | *Passa ou repassa?* |
-| 47 | **Erick Jacquin** | `L` | `5` | `5` | Combo com **Paola Carosella** (+2 solo / +16 combo) | *Falta tompêro!* |
-| 90 | **Henrique Fogaça** | `L` | `5` | `5` | Combo com **Erick Jacquin** (+2 solo / +16 combo) | ** |
-| 41 | **Marcos Mion** | `14` | `5` | `5` | Combo com **Mionzinho** (+2 solo / +16 combo) | *Tá loco!* |
-| 48 | **Paola Carosella** | `L` | `5` | `5` | Combo com **Erick Jacquin** (+2 solo / +16 combo) | ** |
-| 40 | **Ratinho** | `12` | `5` | `5` | Combo com **Xaropinho** (+2 solo / +16 combo) | *Teste de DNA, parabéns, você é o pai!* |
-| 88 | **Raul Gil** | `L` | `5` | `5` | +8 IBOPE por outra atração de Audit. na grade | *Pegue o seu banquinho, e saia de mansinho...* |
-| 89 | **Serginho Groisman** | `16` | `5` | `5` | +11 IBOPE em **Horário Nobre** | *Fala, garoto!* |
-| 91 | **Sônia Abrão** | `14` | `5` | `5` | Derrubar (+7 IBOPE/rd e -1 carta rival no horário) | ** |
-| 87 | **Rodrigo Faro** | `L` | `6` | `5` | Guerra (+2 e rouba 3 IBOPE/rival no horário) | ** |
-| 92 | **Liminha** | `L` | `2` | `4` | Estreia: compra +1 carta(s) | *Uba Uba Uba Ê!* |
-| 45 | **Datena** | `18` | `4` | `4` | Guerra (+2 e rouba 2 IBOPE/rival no horário) | *Comandante Hamilton, eu quero iBagens!* |
-| 39 | **Mister M** | `L` | `4` | `4` | Combo com **Cid Moreira** (+2 solo / +14 combo) | *...* |
+| 46 | **Chacrinha** | `16` | `5` | `6` | **Quebra de Contrato:** Pode estrear por cima de um Horário Alugado sob contrato, encerrando-o e ganhando **+14 IBOPE** na rodada da estreia. | ** |
+| 43 | **Hebe Camargo** | `L` | `5` | `6` | **Impulsionar Baralho:** Na estreia, repõe +**3** carta(s) da reserva no baralho de **Auditório**. | *Que gracinha!* |
+| 38 | **Cid Moreira** | `L` | `6` | `6` | **Combo Clássico:** Se **Mister M** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Jabulaaaani...* |
+| 42 | **Gugu Liberato** | `14` | `6` | `6` | **Guerra de Audiência:** Ao rodar a grade, ganha **+2 IBOPE** e rouba **3 IBOPE** de cada rival desprotegido no mesmo horário. | *Domingoooo?* |
+| 44 | **Jô Soares** | `12` | `6` | `6` | **Especialista de Horário:** Ganha **+11 IBOPE** toda rodada quando escalada em **Horário Nobre**. | *Beijo do Gordo!* |
+| 86 | **Luciano Huck** | `12` | `6` | `6` | **Guerra de Audiência:** Ao rodar a grade, ganha **+2 IBOPE** e rouba **3 IBOPE** de cada rival desprotegido no mesmo horário. | *Loucura, loucura, loucura!* |
+| 37 | **Ana Maria Braga** | `L` | `5` | `5` | **Combo Clássico:** Se **Louro José** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Hmmmmmm.* |
+| 85 | **Celso Portiolli** | `L` | `5` | `5` | **Pião do Baú:** Toda rodada, gira o Pião (1–6, +1 no SBT): acima de **4** ganha **+12 IBOPE** e faz cada rival desprotegido descartar 1 carta da mão; senão ganha **+2 IBOPE**. | *Passa ou repassa?* |
+| 47 | **Erick Jacquin** | `L` | `5` | `5` | **Combo Clássico:** Se **Paola Carosella** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Falta tompêro!* |
+| 90 | **Henrique Fogaça** | `L` | `5` | `5` | **Combo Clássico:** Se **Erick Jacquin** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | ** |
+| 41 | **Marcos Mion** | `14` | `5` | `5` | **Combo Clássico:** Se **Mionzinho** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Tá loco!* |
+| 48 | **Paola Carosella** | `L` | `5` | `5` | **Combo Clássico:** Se **Erick Jacquin** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | ** |
+| 40 | **Ratinho** | `12` | `5` | `5` | **Combo Clássico:** Se **Xaropinho** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Teste de DNA, parabéns, você é o pai!* |
+| 88 | **Raul Gil** | `L` | `5` | `5` | **Grade Temática:** Ganha **+8 IBOPE** para cada outra atração de **Auditório** no ar na sua própria grade. | *Pegue o seu banquinho, e saia de mansinho...* |
+| 89 | **Serginho Groisman** | `16` | `5` | `5` | **Especialista de Horário:** Ganha **+11 IBOPE** toda rodada quando escalada em **Horário Nobre**. | *Fala, garoto!* |
+| 91 | **Sônia Abrão** | `14` | `5` | `5` | **Derrubar Concorrente:** Ao rodar a grade, soma **+7 IBOPE** e remove **1** carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário. | ** |
+| 87 | **Rodrigo Faro** | `L` | `6` | `5` | **Guerra de Audiência:** Ao rodar a grade, ganha **+2 IBOPE** e rouba **3 IBOPE** de cada rival desprotegido no mesmo horário. | ** |
+| 92 | **Liminha** | `L` | `2` | `4` | **Contratação Extra:** Na estreia, compra +**1** carta(s) extra(s) dos baralhos de demanda direto para sua mão. | *Uba Uba Uba Ê!* |
+| 45 | **Datena** | `18` | `4` | `4` | **Guerra de Audiência:** Ao rodar a grade, ganha **+2 IBOPE** e rouba **2 IBOPE** de cada rival desprotegido no mesmo horário. | *Comandante Hamilton, eu quero iBagens!* |
+| 39 | **Mister M** | `L` | `4` | `4` | **Combo Clássico:** Se **Cid Moreira** estiver no ar em qualquer emissora da mesa, ganha **+14 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *...* |
 
 ### Humor & Infantil (20 cartas)
 | ID | Atração | C.E. | Custo | Base | Habilidade | Lore |
 |---:|---|---:|---:|---:|---|---|
-| 8 | **Hermes & Renato** | `16` | `7` | `8` | Estreia: -3 cartas do maior baralho | *PUTA QUE O PARIU!* |
-| 1 | **A Grande Família** | `14` | `6` | `6` | Clássico (+3 IBOPE/rd no ar, máx +12; sem fadiga) | *Essa família é muito unida, e também muito ouriçada, pan pan pan pan.* |
-| 5 | **Chico Anysio** | `12` | `6` | `6` | +8 IBOPE por outra atração de Humor na grade | ** |
-| 7 | **Choque de Cultura** | `14` | `4` | `5` | Estreia: rouba até 3 caixa do rival mais rico | *Achou que não iria ter carta do Choque de Cultura? Achou errado otário.* |
-| 10 | **Nazaré** | `14` | `4` | `5` | Estreia: rouba até 3 caixa do rival mais rico | ** |
-| 98 | **Boça** | `16` | `5` | `5` | +8 IBOPE por outra atração de Humor na grade | *Puta mundo injusto meo.* |
-| 93 | **Carlos Alberto de Nóbrega** | `L` | `5` | `5` | Combo com **A Praça é Nossa** (+2 solo / +16 combo) | *Haaaa haa ha.* |
-| 94 | **Dercy Gonçalves** | `18` | `5` | `5` | Derrubar (+7 IBOPE/rd e -1 carta rival no horário) | *VÁ PRA PUTA QUE O PARIU, PORRA.* |
-| 4 | **Os Trapalhões** | `16` | `5` | `5` | Clássico (+2 IBOPE/rd no ar, máx +8; sem fadiga) | *Ô da poltrona!* |
-| 11 | **Pedro & Bino** | `14` | `5` | `5` | Blindagem (protege caixa/mão/IBOPE) e +5 IBOPE/rd | *É uma cilada, Bino!* |
-| 95 | **Sai de Baixo** | `16` | `5` | `5` | Combo com **Miguel Falabella** (+2 solo / +16 combo) | *A família do Largo do Arouche.* |
-| 99 | **Eliana** | `L` | `6` | `5` | Guerra (+2 e rouba 3 IBOPE/rival no horário) | *Eles se saúdam, e se vão!* |
-| 100 | **Maísa** | `L` | `2` | `4` | Estreia: compra +1 carta(s) | *É peruca Silvio Santos!* |
-| 97 | **Tiririca** | `12` | `2` | `4` | Patrocínio (+1 caixa/rd) | *Abestado!* |
-| 2 | **A Praça é Nossa** | `16` | `4` | `4` | Combo com **Chaves** (+2 solo / +14 combo) | *Ela é muito nossa.* |
-| 6 | **Casseta e Planeta** | `16` | `4` | `4` | Derrubar (+6 IBOPE/rd e -1 carta rival no horário) | ** |
-| 3 | **Chaves** | `L` | `4` | `4` | Clássico (+2 IBOPE/rd no ar, máx +8; sem fadiga) | *Isso, isso, isso, isso!* |
-| 96 | **Sérgio Malandro** | `16` | `4` | `4` | Dado (≥5): +14 IBOPE + maior mão rival descarta 1 (+3 erro) | *Glu Glu, Raaá!* |
-| 12 | **Tom Cavalcanti** | `14` | `4` | `4` | Carona (+9 IBOPE se houver atração anterior) | ** |
-| 9 | **Mionzinho** | `12` | `2` | `3` | Combo com **Marcos Mion** (+2 solo / +14 combo) | *...* |
+| 8 | **Hermes & Renato** | `16` | `7` | `8` | **Secar Maior Baralho:** Na estreia, devolve **3** carta(s) do maior baralho de demanda da mesa para a reserva. | *PUTA QUE O PARIU!* |
+| 1 | **A Grande Família** | `14` | `6` | `6` | **Clássico da Telinha:** Ganha **+3 IBOPE** a cada rodada consecutiva no ar (até **4** rodadas, máx. **+12 IBOPE**) e é imune à fadiga ao Manter Grade. | *Essa família é muito unida, e também muito ouriçada, pan pan pan pan.* |
+| 5 | **Chico Anysio** | `12` | `6` | `6` | **Grade Temática:** Ganha **+8 IBOPE** para cada outra atração de **Humor & Infantil** no ar na sua própria grade. | ** |
+| 7 | **Choque de Cultura** | `14` | `4` | `5` | **Roubo de Patrocínio:** Na estreia, rouba até **3 dinheiro** do rival desprotegido com maior caixa na mesa. | *Achou que não iria ter carta do Choque de Cultura? Achou errado otário.* |
+| 10 | **Nazaré** | `14` | `4` | `5` | **Roubo de Patrocínio:** Na estreia, rouba até **3 dinheiro** do rival desprotegido com maior caixa na mesa. | ** |
+| 98 | **Boça** | `16` | `5` | `5` | **Grade Temática:** Ganha **+8 IBOPE** para cada outra atração de **Humor & Infantil** no ar na sua própria grade. | *Puta mundo injusto meo.* |
+| 93 | **Carlos Alberto de Nóbrega** | `L` | `5` | `5` | **Combo Clássico:** Se **A Praça é Nossa** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Haaaa haa ha.* |
+| 94 | **Dercy Gonçalves** | `18` | `5` | `5` | **Derrubar Concorrente:** Ao rodar a grade, soma **+7 IBOPE** e remove **1** carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário. | *VÁ PRA PUTA QUE O PARIU, PORRA.* |
+| 4 | **Os Trapalhões** | `16` | `5` | `5` | **Clássico da Telinha:** Ganha **+2 IBOPE** a cada rodada consecutiva no ar (até **4** rodadas, máx. **+8 IBOPE**) e é imune à fadiga ao Manter Grade. | *Ô da poltrona!* |
+| 11 | **Pedro & Bino** | `14` | `5` | `5` | **Blindagem:** Enquanto estiver no ar, protege seu dinheiro, mão e audiência contra roubos e descartes e soma **+5 IBOPE**. | *É uma cilada, Bino!* |
+| 95 | **Sai de Baixo** | `16` | `5` | `5` | **Combo Clássico:** Se **Miguel Falabella** estiver no ar em qualquer emissora da mesa, ganha **+16 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *A família do Largo do Arouche.* |
+| 99 | **Eliana** | `L` | `6` | `5` | **Guerra de Audiência:** Ao rodar a grade, ganha **+2 IBOPE** e rouba **3 IBOPE** de cada rival desprotegido no mesmo horário. | *Eles se saúdam, e se vão!* |
+| 100 | **Maísa** | `L` | `2` | `4` | **Contratação Extra:** Na estreia, compra +**1** carta(s) extra(s) dos baralhos de demanda direto para sua mão. | *É peruca Silvio Santos!* |
+| 97 | **Tiririca** | `12` | `2` | `4` | **Patrocínio:** Ao rodar a grade, gera **+1 dinheiro** toda rodada enquanto estiver no ar. | *Abestado!* |
+| 2 | **A Praça é Nossa** | `16` | `4` | `4` | **Combo Clássico:** Se **Chaves** estiver no ar em qualquer emissora da mesa, ganha **+14 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *Ela é muito nossa.* |
+| 6 | **Casseta e Planeta** | `16` | `4` | `4` | **Derrubar Concorrente:** Ao rodar a grade, soma **+6 IBOPE** e remove **1** carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário. | ** |
+| 3 | **Chaves** | `L` | `4` | `4` | **Clássico da Telinha:** Ganha **+2 IBOPE** a cada rodada consecutiva no ar (até **4** rodadas, máx. **+8 IBOPE**) e é imune à fadiga ao Manter Grade. | *Isso, isso, isso, isso!* |
+| 96 | **Sérgio Malandro** | `16` | `4` | `4` | **Dado pra Você:** Toda rodada, rola o Dado (1–6, +1 no SBT): com **5** ou mais ganha **+14 IBOPE** e faz o rival desprotegido com mais cartas descartar 1 carta; senão ganha **+3 IBOPE**. | *Glu Glu, Raaá!* |
+| 12 | **Tom Cavalcanti** | `14` | `4` | `4` | **Carona na Grade:** Ganha **+9 IBOPE** se o horário imediatamente anterior tiver uma atração. | ** |
+| 9 | **Mionzinho** | `12` | `2` | `3` | **Combo Clássico:** Se **Marcos Mion** estiver no ar em qualquer emissora da mesa, ganha **+14 IBOPE** toda rodada (ou **+2 IBOPE** sozinho). | *...* |

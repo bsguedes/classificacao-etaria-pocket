@@ -142,6 +142,161 @@ let ABILITY_CATEGORY_MAP = {
   bonus_genre_count: "partner_passive",
 };
 
+const GENRE_LABELS_UI = {
+  jornalismo: "Jornalismo",
+  esportes: "Esportes",
+  dramaturgia: "Dramaturgia",
+  auditorio: "Auditório",
+  infantil: "Humor & Infantil",
+};
+
+const ABILITY_MAIN_ICON = {
+  evergreen: "evergreen",
+  cash: "cash",
+  merchan: "cash",
+  shield: "shield",
+  steal_share: "steal",
+  sabotage_rival_genre: "trend_down",
+  piao: "piao",
+  dado: "dado",
+  boost_genre: "trend_up",
+  drain_top: "trend_down",
+  draw: "draw",
+  all_draw: "users",
+  steal_cash: "steal",
+  break_contract: "unlock",
+  timeslot_bonus: "slot_nobre",
+  prev_slot_bonus: "lead_in",
+  combo: "combo",
+  bonus_genre_count: "ibope",
+};
+
+const ABILITY_CATALOG = {
+  evergreen: {
+    name: "Clássico da Telinha",
+    category: "on_run",
+    desc: "Ganha #{per_turn} a cada rodada consecutiva no ar (até #{max_streak} rodadas, máx. #{max_total}) e é imune à fadiga ao Manter Grade.",
+    values: { per_turn: 2, max_streak: 4 },
+  },
+  cash: {
+    name: "Patrocínio",
+    category: "on_run",
+    desc: "Ao rodar a grade, gera #{cash_gain} toda rodada enquanto estiver no ar.",
+    values: { cash_gain: 1 },
+  },
+  merchan: {
+    name: "Merchan ao Vivo",
+    category: "on_run",
+    desc: "Ao rodar a grade, gera #{base_cash} por rodada — e sobe para #{high_cash} se o baralho do seu gênero tiver #{demand_threshold}+ cartas.",
+    values: { base_cash: 1, high_cash: 2, demand_threshold: 8 },
+  },
+  shield: {
+    name: "Blindagem",
+    category: "on_run",
+    desc: "Enquanto estiver no ar, protege seu dinheiro, mão e audiência contra roubos e descartes#{?audience_bonus: e soma #{audience_bonus}}.",
+    values: { audience_bonus: 4 },
+  },
+  steal_share: {
+    name: "Guerra de Audiência",
+    category: "on_run",
+    desc: "Ao rodar a grade, #{?audience_bonus:ganha #{audience_bonus} e }rouba #{steal_per_rival} de cada rival desprotegido no mesmo horário.",
+    values: { steal_per_rival: 2, audience_bonus: 2 },
+  },
+  sabotage_rival_genre: {
+    name: "Derrubar Concorrente",
+    category: "on_run",
+    desc: "Ao rodar a grade, #{?audience_bonus:soma #{audience_bonus} e }remove #{drain_amount} carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário.",
+    values: { drain_amount: 1, audience_bonus: 6 },
+  },
+  piao: {
+    name: "Pião do Baú",
+    category: "on_run",
+    desc: "Toda rodada, gira o Pião (1–6, +1 no SBT): acima de #{threshold} ganha #{win_bonus}#{?discard_rivals: e faz cada rival desprotegido descartar 1 carta da mão}#{?miss_bonus:; senão ganha #{miss_bonus}}.",
+    values: { threshold: 3, win_bonus: 11, miss_bonus: 3 },
+  },
+  dado: {
+    name: "Dado pra Você",
+    category: "on_run",
+    desc: "Toda rodada, rola o Dado (1–6, +1 no SBT): com #{win_threshold} ou mais ganha #{win_bonus}#{?discard_rival: e faz o rival desprotegido com mais cartas descartar 1 carta}#{?miss_bonus:; senão ganha #{miss_bonus}}.",
+    values: { win_threshold: 3, win_bonus: 9, miss_bonus: 0 },
+  },
+  boost_genre: {
+    name: "Impulsionar Baralho",
+    category: "debut",
+    desc: "Na estreia, repõe +#{add_cards} carta(s) da reserva no baralho de #{genre}.",
+    values: { add_cards: 3 },
+  },
+  drain_top: {
+    name: "Secar Maior Baralho",
+    category: "debut",
+    desc: "Na estreia, devolve #{drain_amount} carta(s) do maior baralho de demanda da mesa para a reserva.",
+    values: { drain_amount: 3 },
+  },
+  draw: {
+    name: "Contratação Extra",
+    category: "debut",
+    desc: "Na estreia, compra +#{count} carta(s) extra(s) dos baralhos de demanda direto para sua mão.",
+    values: { count: 2 },
+  },
+  all_draw: {
+    name: "Convidar a Mesa",
+    category: "debut",
+    desc: "Na estreia, todas as emissoras compram #{draw_all} carta(s) e você ganha #{entry_cash}.",
+    values: { draw_all: 1, entry_cash: 3 },
+  },
+  steal_cash: {
+    name: "Roubo de Patrocínio",
+    category: "debut",
+    desc: "Na estreia, rouba até #{steal_amount} do rival desprotegido com maior caixa na mesa.",
+    values: { steal_amount: 3 },
+  },
+  break_contract: {
+    name: "Quebra de Contrato",
+    category: "debut",
+    desc: "Pode estrear por cima de um Horário Alugado sob contrato, encerrando-o e ganhando #{break_bonus} na rodada da estreia.",
+    values: { break_bonus: 14 },
+  },
+  timeslot_bonus: {
+    name: "Especialista de Horário",
+    category: "slot_passive",
+    desc: "Ganha #{audience_bonus} toda rodada quando escalada em #{timeslot}.",
+    values: { timeslot: "noite_nobre_madrugada", audience_bonus: 8 },
+  },
+  prev_slot_bonus: {
+    name: "Carona na Grade",
+    category: "slot_passive",
+    desc: "Ganha #{audience_bonus} se o horário imediatamente anterior tiver uma atração#{?high_bonus: (sobe para #{high_bonus} se a anterior atingir #{prev_threshold}+ de audiência bruta)}.",
+    values: { audience_bonus: 7, high_bonus: 0, prev_threshold: 20 },
+  },
+  combo: {
+    name: "Combo Clássico",
+    category: "partner_passive",
+    desc: "Se #{partner} estiver no ar em qualquer emissora da mesa, ganha #{combo_bonus} toda rodada#{?solo_bonus: (ou #{solo_bonus} sozinho)}.",
+    values: { combo_bonus: 14, solo_bonus: 2 },
+  },
+  bonus_genre_count: {
+    name: "Grade Temática",
+    category: "partner_passive",
+    desc: "Ganha #{bonus_per_other} para cada outra atração de #{genre} no ar na sua própria grade.",
+    values: { bonus_per_other: 7 },
+  },
+};
+
+function setAbilityCatalog(catalog) {
+  if (!catalog) return;
+  const list = Array.isArray(catalog) ? catalog : Object.values(catalog);
+  list.forEach((ab) => {
+    if (!ab || !ab.id) return;
+    ABILITY_CATALOG[ab.id] = {
+      ...(ABILITY_CATALOG[ab.id] || {}),
+      ...ab,
+    };
+    if (ab.category) {
+      ABILITY_CATEGORY_MAP[ab.id] = ab.category;
+    }
+  });
+}
+
 function setAbilityCategoryMap(map) {
   if (map && typeof map === "object") {
     ABILITY_CATEGORY_MAP = { ...ABILITY_CATEGORY_MAP, ...map };
@@ -214,11 +369,8 @@ function cardAbilityBadgesHtml(card) {
   }
 
   const cat = getAbilityCategory(ab);
-  const sigil = cat
-    ? `<span class="ab-cat-sigil" title="${cat.name}">${svgIcon(cat.icon, "ic-xs")}</span>`
-    : "";
   const catCls = cat ? `ab-cat-${cat.id}` : "ab-info";
-  const wrap = (inner) => `<div class="ab-banner ${catCls}" title="${cat ? cat.name : ""}">${sigil}<span class="ab-banner-inner">${inner}</span></div>`;
+  const wrap = (inner) => `<div class="ab-banner ${catCls}" title="${cat ? cat.name : ""}"><span class="ab-banner-inner">${inner}</span></div>`;
 
   if (ab === "evergreen") {
     const pt = Number(p.per_turn ?? 2);
@@ -317,149 +469,183 @@ function slotAbilityBannerHtml(card) {
   return cardAbilityBadgesHtml(card).replace('class="ab-banner ', 'class="ab-banner slot-ab-banner ');
 }
 
-// Concise, 100% dynamic card-specific ability lines reading actual per-card ability_param!
+const AUDIENCE_PLUS_PH = new Set([
+  "per_turn",
+  "max_total",
+  "audience_bonus",
+  "win_bonus",
+  "miss_bonus",
+  "break_bonus",
+  "high_bonus",
+  "combo_bonus",
+  "solo_bonus",
+  "bonus_per_other",
+  "audience",
+]);
+const AUDIENCE_RAW_PH = new Set(["steal_per_rival"]);
+const CASH_PLUS_PH = new Set(["cash_gain", "base_cash", "high_cash", "entry_cash", "cash"]);
+const CASH_RAW_PH = new Set(["steal_amount"]);
+
+function escapeTemplateHtml(str) {
+  return String(str ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;");
+}
+
+function evalTemplateConditionals(text, params) {
+  let out = "";
+  let i = 0;
+  const n = text.length;
+  while (i < n) {
+    if (text.slice(i, i + 3) === "#{?") {
+      const colon = text.indexOf(":", i + 3);
+      if (colon === -1) {
+        out += text.slice(i);
+        break;
+      }
+      const key = text.slice(i + 3, colon).trim();
+      let depth = 1;
+      let j = colon + 1;
+      while (j < n && depth > 0) {
+        if (text.slice(j, j + 2) === "#{") {
+          depth += 1;
+          j += 2;
+          continue;
+        }
+        if (text[j] === "}") {
+          depth -= 1;
+          if (depth === 0) break;
+        }
+        j += 1;
+      }
+      if (depth === 0) {
+        const body = text.slice(colon + 1, j);
+        const val = params[key];
+        const truthy = typeof val === "boolean" ? val : val !== undefined && val !== null && val !== "" && val !== 0 && val !== "0" && val !== false;
+        if (truthy) {
+          out += evalTemplateConditionals(body, params);
+        }
+        i = j + 1;
+        continue;
+      }
+    }
+    out += text[i];
+    i += 1;
+  }
+  return out;
+}
+
+function resolveTemplateParams(card, abDef = null) {
+  const abId = card?.ability_type || abDef?.id || "";
+  const cfg = abDef || ABILITY_CATALOG[abId] || {};
+  const merged = {};
+  (cfg.params || []).forEach((pdef) => {
+    if (pdef && pdef.default !== undefined) merged[pdef.key] = pdef.default;
+  });
+  Object.entries(cfg.values || {}).forEach(([k, v]) => {
+    merged[k] = v;
+  });
+  Object.entries(card?.ability_param || {}).forEach(([k, v]) => {
+    if (v !== undefined && v !== null && v !== "") merged[k] = v;
+  });
+  if (card?.genre && !merged.genre) merged.genre = card.genre;
+  if (abId === "cash" && merged.cash_gain === undefined && card?.base_cash !== undefined) {
+    merged.cash_gain = card.base_cash;
+  }
+  if (merged.per_turn !== undefined && merged.max_streak !== undefined) {
+    const pt = Number(merged.per_turn);
+    const ms = Number(merged.max_streak);
+    if (!Number.isNaN(pt) && !Number.isNaN(ms)) merged.max_total = pt * ms;
+  }
+  if (merged.audience === undefined) {
+    for (const ak of ["audience_bonus", "win_bonus", "combo_bonus", "per_turn", "break_bonus", "bonus_per_other"]) {
+      if (merged[ak] !== undefined) {
+        merged.audience = merged[ak];
+        break;
+      }
+    }
+  }
+  if (merged.cash === undefined) {
+    for (const ck of ["cash_gain", "entry_cash", "base_cash", "steal_amount"]) {
+      if (merged[ck] !== undefined) {
+        merged.cash = merged[ck];
+        break;
+      }
+    }
+  }
+  return merged;
+}
+
+function formatAbilityTemplateHtml(template, card, abDef = null) {
+  if (!template) return "";
+  const params = resolveTemplateParams(card, abDef);
+  const resolvedCond = evalTemplateConditionals(String(template), params);
+  const safe = escapeTemplateHtml(resolvedCond);
+  return safe.replace(/#\{([a-zA-Z0-9_]+)\}/g, (match, key) => {
+    if (!(key in params)) {
+      return `<code class="ph-unknown">#{${key}}</code>`;
+    }
+    const val = params[key];
+    if (key === "timeslot") {
+      const ts = TIMESLOT_GROUPS_UI[val] || TIMESLOT_GROUPS_UI.noite_nobre_madrugada;
+      const icRow = ts.icons.map((ic) => sym(ic, "sym-brass")).join(" ");
+      return `${icRow} <strong>${escapeTemplateHtml(ts.label)}</strong>`;
+    }
+    if (key === "genre") {
+      const gId = String(val || card?.genre || "auditorio");
+      const gLabel = GENRE_LABELS_UI[gId] || gId;
+      return `${sym(`genre_${gId}`)} <strong>${escapeTemplateHtml(gLabel)}</strong>`;
+    }
+    if (key === "partner") {
+      return `<strong>${escapeTemplateHtml(val || "seu parceiro")}</strong>`;
+    }
+    if (AUDIENCE_PLUS_PH.has(key)) {
+      return ibopeValHtml(`+${val}`);
+    }
+    if (AUDIENCE_RAW_PH.has(key)) {
+      return ibopeValHtml(String(val));
+    }
+    if (CASH_PLUS_PH.has(key)) {
+      return cashValHtml(`+${val}`);
+    }
+    if (CASH_RAW_PH.has(key)) {
+      return cashValHtml(String(val));
+    }
+    return `<strong>${escapeTemplateHtml(String(val))}</strong>`;
+  });
+}
+
+// Concise, 100% dynamic card-specific ability lines powered by #{placeholder} templates!
 function cardMechanicLines(card) {
   const ab = card.ability_type;
   const p = card.ability_param || {};
-  const lines = [];
 
   if (ab === "intern") {
-    lines.push({
-      icon: "users",
-      html: `Talento reserva entregue quando o baralho secou. Ao ser substituído, sai de jogo sem alterar baralhos de demanda.`,
-    });
-  } else if (ab === "cash") {
-    const cg = Number(p.cash_gain ?? card.base_cash ?? 1);
-    lines.push({
-      icon: "cash",
-      html: `<strong>Patrocínio:</strong> gera ${cashValHtml(`+${cg}`)} toda rodada enquanto estiver no ar.`,
-    });
-  } else if (ab === "evergreen") {
-    const pt = Number(p.per_turn ?? 2);
-    const ms = Number(p.max_streak ?? 4);
-    lines.push({
-      icon: "evergreen",
-      html: `<strong>Clássico da Telinha:</strong> ganha ${ibopeValHtml(`+${pt}`)} a cada rodada consecutiva no ar (até +${pt * ms}) e é imune à fadiga ao Manter Grade.`,
-    });
-  } else if (ab === "steal_share") {
-    const st = Number(p.steal_per_rival ?? 2);
-    const bb = Number(p.audience_bonus ?? 2);
-    lines.push({
-      icon: "steal",
-      html: `<strong>Guerra de Audiência:</strong> ${bb > 0 ? `ganha ${ibopeValHtml(`+${bb}`)} e ` : ""}rouba ${ibopeValHtml(String(st))} de cada rival desprotegido no <strong>mesmo horário</strong>.`,
-    });
-  } else if (ab === "prev_slot_bonus") {
-    const bb = Number(p.audience_bonus ?? 7);
-    const hb = Number(p.high_bonus ?? 0);
-    const thr = Number(p.prev_threshold ?? 20);
-    lines.push({
-      icon: "lead_in",
-      html:
-        hb > 0
-          ? `<strong>Carona na Grade:</strong> ganha ${ibopeValHtml(`+${bb}`)} se o horário anterior tiver atração (sobe para ${ibopeValHtml(`+${hb}`)} se a anterior atingir ${thr}+ de audiência bruta).`
-          : `<strong>Carona na Grade:</strong> ganha ${ibopeValHtml(`+${bb}`)} se o horário imediatamente anterior tiver uma atração.`,
-    });
-  } else if (ab === "timeslot_bonus") {
-    const ts = TIMESLOT_GROUPS_UI[p.timeslot] || TIMESLOT_GROUPS_UI.noite_nobre_madrugada;
-    const bb = Number(p.audience_bonus ?? 8);
-    const icRow = ts.icons.map((ic) => sym(ic, "sym-brass")).join(" ");
-    lines.push({
-      icon: ts.icons[0] || "slot_nobre",
-      html: `<strong>Especialista de Horário:</strong> em ${icRow} <strong>${ts.label}</strong>, ganha ${ibopeValHtml(`+${bb}`)} toda rodada.`,
-    });
-  } else if (ab === "break_contract") {
-    const bb = Number(p.break_bonus ?? 14);
-    lines.push({
-      icon: "unlock",
-      html: `<strong>Quebra de Contrato:</strong> pode estrear por cima de um Horário Alugado sob ${sym("lock", "sym-brass")} contrato, encerrando-o e ganhando ${ibopeValHtml(`+${bb}`)} na rodada da estreia.`,
-    });
-  } else if (ab === "merchan") {
-    const bc = Number(p.base_cash ?? 1);
-    const hc = Number(p.high_cash ?? 2);
-    const thr = Number(p.demand_threshold ?? 8);
-    lines.push({
-      icon: "cash",
-      html: `<strong>Merchan ao Vivo:</strong> gera ${cashValHtml(`+${bc}`)} por rodada (sobe para ${cashValHtml(`+${hc}`)} se o baralho do gênero tiver ${thr}+ cartas).`,
-    });
-  } else if (ab === "sabotage_rival_genre") {
-    const bb = Number(p.audience_bonus ?? 6);
-    const dr = Number(p.drain_amount ?? 1);
-    lines.push({
-      icon: "trend_down",
-      html: `<strong>Derrubar Concorrente:</strong> ganha ${ibopeValHtml(`+${bb}`)} e remove <strong>${dr}</strong> carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário.`,
-    });
-  } else if (ab === "combo") {
-    const cb = Number(p.combo_bonus ?? 14);
-    const sb = Number(p.solo_bonus ?? 2);
-    lines.push({
-      icon: "combo",
-      html: `${sb > 0 ? `Gera ${ibopeValHtml(`+${sb}`)} sozinho — e se ` : "Se "}<strong>${p.partner || "seu parceiro"}</strong> estiver no ar em qualquer emissora da mesa, ganha ${ibopeValHtml(`+${cb}`)} toda rodada.`,
-    });
-  } else if (ab === "piao") {
-    const thr = Number(p.threshold ?? 3);
-    const wb = Number(p.win_bonus ?? 11);
-    const mb = Number(p.miss_bonus ?? 3);
-    const disc = Boolean(p.discard_rivals);
-    lines.push({
-      icon: "piao",
-      html: `<strong>Pião do Baú:</strong> gira 1–6 (+1 no SBT); acima de <strong>${thr}</strong> gera ${ibopeValHtml(`+${wb}`)}${disc ? ` e faz cada rival desprotegido descartar <strong>1</strong> ${sym("draw", "sym-brass")} da mão` : ""}${mb > 0 ? ` (caso contrário ${ibopeValHtml(`+${mb}`)})` : ""}.`,
-    });
-  } else if (ab === "dado") {
-    const thr = Number(p.win_threshold ?? 3);
-    const wb = Number(p.win_bonus ?? 9);
-    const mb = Number(p.miss_bonus ?? 0);
-    const disc = Boolean(p.discard_rival);
-    lines.push({
-      icon: "dado",
-      html: `<strong>Dado pra Você:</strong> rola 1–6 (+1 no SBT); com <strong>${thr} ou mais</strong> gera ${ibopeValHtml(`+${wb}`)}${disc ? ` e faz o rival desprotegido com mais cartas descartar <strong>1</strong> ${sym("draw", "sym-brass")}` : ""}${mb > 0 ? ` (caso contrário ${ibopeValHtml(`+${mb}`)})` : ""}.`,
-    });
-  } else if (ab === "steal_cash") {
-    const sa = Number(p.steal_amount ?? 3);
-    lines.push({
-      icon: "steal",
-      html: `<strong>Roubo de Patrocínio:</strong> na estreia, rouba até ${cashValHtml(String(sa))} do rival desprotegido com maior caixa.`,
-    });
-  } else if (ab === "shield") {
-    const bb = Number(p.audience_bonus ?? 4);
-    lines.push({
-      icon: "shield",
-      html: `<strong>Blindagem:</strong> protege seu ${sym("cash", "sym-cash")}, sua mão e seu ${sym("ibope", "sym-ibope")} contra roubos e descartes enquanto estiver no ar${bb > 0 ? `, e gera ${ibopeValHtml(`+${bb}`)} por rodada` : ""}.`,
-    });
-  } else if (ab === "boost_genre") {
-    const gIcon = p.genre ? `genre_${p.genre}` : "trend_up";
-    const addN = Number(p.add_cards ?? 3);
-    lines.push({
-      icon: "trend_up",
-      html: `<strong>Impulsionar Baralho:</strong> na estreia, repõe <strong>+${addN}</strong> ${sym("draw", "sym-brass")} da reserva no baralho de ${sym(gIcon)}.`,
-    });
-  } else if (ab === "drain_top") {
-    const dr = Number(p.drain_amount ?? 3);
-    lines.push({
-      icon: "trend_down",
-      html: `<strong>Secar Maior Baralho:</strong> na estreia, devolve <strong>${dr}</strong> cartas do maior baralho de demanda para a reserva.`,
-    });
-  } else if (ab === "draw") {
-    const cnt = Number(p.count ?? 2);
-    lines.push({
-      icon: "draw",
-      html: `<strong>Contratação Extra:</strong> na estreia, compra <strong>+${cnt}</strong> ${sym("draw", "sym-brass")} extra(s) para sua mão.`,
-    });
-  } else if (ab === "all_draw") {
-    const da = Number(p.draw_all ?? 1);
-    const ec = Number(p.entry_cash ?? 3);
-    lines.push({
-      icon: "users",
-      html: `<strong>Convidar a Mesa:</strong> na estreia, todas as emissoras compram <strong>${da}</strong> ${sym("draw", "sym-brass")} e você ganha ${cashValHtml(`+${ec}`)}.`,
-    });
-  } else if (ab === "bonus_genre_count") {
-    const gIcon = p.genre ? `genre_${p.genre}` : "ibope";
-    const bp = Number(p.bonus_per_other ?? 7);
-    lines.push({
-      icon: "ibope",
-      html: `<strong>Grade Temática:</strong> ganha ${ibopeValHtml(`+${bp}`)} para cada outra atração do mesmo gênero ${sym(gIcon)} no ar na sua grade.`,
-    });
+    return [
+      {
+        icon: "users",
+        html: `Talento reserva entregue quando o baralho secou. Ao ser substituído, sai de jogo sem alterar baralhos de demanda.`,
+      },
+    ];
   }
-  return lines;
+
+  const cfg = ABILITY_CATALOG[ab];
+  if (cfg && cfg.desc) {
+    let icon = ABILITY_MAIN_ICON[ab] || "ibope";
+    if (ab === "timeslot_bonus") {
+      const ts = TIMESLOT_GROUPS_UI[p.timeslot] || TIMESLOT_GROUPS_UI.noite_nobre_madrugada;
+      icon = ts.icons[0] || "slot_nobre";
+    }
+    const bodyHtml = formatAbilityTemplateHtml(cfg.desc, card, cfg);
+    return [
+      {
+        icon,
+        html: `<strong>${escapeTemplateHtml(cfg.name || ab)}:</strong> ${bodyHtml}`,
+      },
+    ];
+  }
+  return [];
 }
 
 function cardFluffText(card) {
@@ -548,8 +734,10 @@ window.CEIcons = {
   cardFluffText,
   broadcasterVisualSummary,
   ABILITY_CATEGORIES,
+  setAbilityCatalog,
   setAbilityCategoryMap,
   getAbilityCategory,
   abilityCategoryBadgeHtml,
+  formatAbilityTemplateHtml,
 };
 })();

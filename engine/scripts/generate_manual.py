@@ -24,6 +24,7 @@ from ce_engine import (
     TIMESLOT_GROUPS,
     TV_EVENTS,
     card_param,
+    render_ability_desc,
 )
 
 ABILITY_DESC_GUIDE: list[tuple[str, str, str]] = [
@@ -32,82 +33,11 @@ ABILITY_DESC_GUIDE: list[tuple[str, str, str]] = [
 
 
 def short_ability(card) -> str:
-    ab = card.ability_type
-    p = card.ability_param or {}
-    if ab == "combo":
-        cb = int(card_param(card, "combo_bonus", 14))
-        sb = int(card_param(card, "solo_bonus", 2))
-        return f"Combo com **{p.get('partner', '?')}** (+{sb} solo / +{cb} combo)"
-    if ab == "evergreen":
-        pt = int(card_param(card, "per_turn", 2))
-        ms = int(card_param(card, "max_streak", 4))
-        return f"Clássico (+{pt} IBOPE/rd no ar, máx +{pt * ms}; sem fadiga)"
-    if ab == "steal_share":
-        st = int(card_param(card, "steal_per_rival", 2))
-        bb = int(card_param(card, "audience_bonus", 2))
-        return f"Guerra (+{bb} e rouba {st} IBOPE/rival no horário)"
-    if ab == "prev_slot_bonus":
-        bb = int(card_param(card, "audience_bonus", 7))
-        hb = int(card_param(card, "high_bonus", 0))
-        return f"Carona (+{bb}/+{hb} IBOPE pelo horário anterior)" if hb > 0 else f"Carona (+{bb} IBOPE se houver atração anterior)"
-    if ab == "timeslot_bonus":
-        ts = str(card_param(card, "timeslot", "noite_nobre_madrugada"))
-        ts_lbl = TIMESLOT_GROUPS.get(ts, {}).get("label", ts)
-        bb = int(card_param(card, "audience_bonus", 8))
-        return f"+{bb} IBOPE em **{ts_lbl}**"
-    if ab == "break_contract":
-        bb = int(card_param(card, "break_bonus", 14))
-        return f"Estreia: quebra contrato de Aluguel (+{bb} IBOPE na estreia)"
-    if ab == "merchan":
-        bc = int(card_param(card, "base_cash", 1))
-        hc = int(card_param(card, "high_cash", 2))
-        thr = int(card_param(card, "demand_threshold", 8))
-        return f"Merchan (+{bc} ou +{hc} caixa/rd se baralho ≥ {thr})"
-    if ab == "sabotage_rival_genre":
-        bb = int(card_param(card, "audience_bonus", 6))
-        dr = int(card_param(card, "drain_amount", 1))
-        return f"Derrubar (+{bb} IBOPE/rd e -{dr} carta rival no horário)"
-    if ab == "piao":
-        thr = int(card_param(card, "threshold", 3))
-        wb = int(card_param(card, "win_bonus", 11))
-        mb = int(card_param(card, "miss_bonus", 3))
-        disc = " + rivais descartam 1 carta" if bool(card_param(card, "discard_rivals", False)) else ""
-        return f"Pião (>{thr}): +{wb} IBOPE{disc} (+{mb} erro)"
-    if ab == "dado":
-        thr = int(card_param(card, "win_threshold", 3))
-        wb = int(card_param(card, "win_bonus", 9))
-        mb = int(card_param(card, "miss_bonus", 0))
-        disc = " + maior mão rival descarta 1" if bool(card_param(card, "discard_rival", False)) else ""
-        err_s = f" (+{mb} erro)" if mb > 0 else ""
-        return f"Dado (≥{thr}): +{wb} IBOPE{disc}{err_s}"
-    if ab == "cash":
-        cg = int(card_param(card, "cash_gain", 1))
-        return f"Patrocínio (+{cg} caixa/rd)"
-    if ab == "steal_cash":
-        sa = int(card_param(card, "steal_amount", 3))
-        return f"Estreia: rouba até {sa} caixa do rival mais rico"
-    if ab == "shield":
-        bb = int(card_param(card, "audience_bonus", 4))
-        return f"Blindagem (protege caixa/mão/IBOPE) e +{bb} IBOPE/rd"
-    if ab == "boost_genre":
-        g = GENRE_META[GenreId(p.get("genre", card.genre.value))]["short"]
-        add_n = int(card_param(card, "add_cards", 3))
-        return f"Estreia: +{add_n} cartas em {g}"
-    if ab == "drain_top":
-        dr = int(card_param(card, "drain_amount", 3))
-        return f"Estreia: -{dr} cartas do maior baralho"
-    if ab == "draw":
-        cnt = int(card_param(card, "count", 2))
-        return f"Estreia: compra +{cnt} carta(s)"
-    if ab == "all_draw":
-        da = int(card_param(card, "draw_all", 1))
-        ec = int(card_param(card, "entry_cash", 3))
-        return f"Estreia: todos +{da} carta(s) e você +{ec} caixa"
-    if ab == "bonus_genre_count":
-        g = GENRE_META[GenreId(p.get("genre", card.genre.value))]["short"]
-        bp = int(card_param(card, "bonus_per_other", 7))
-        return f"+{bp} IBOPE por outra atração de {g} na grade"
-    return ab
+    rendered = render_ability_desc(card.ability_type, card.ability_param, card.genre.value)
+    if rendered:
+        ab_name = next((a["name"] for a in ABILITY_METADATA if a["id"] == card.ability_type), card.ability_type)
+        return f"**{ab_name}:** {rendered}"
+    return card.ability_type
 
 
 def build_manual() -> str:
@@ -220,7 +150,8 @@ def build_manual() -> str:
         lines.append("| Código | Nome | Efeito Mecânico |")
         lines.append("|---|---|---|")
         for a in cat_abs:
-            lines.append(f"| `{a['id']}` | **{a['name']}** | {a['desc']} |")
+            ex = render_ability_desc(a["id"])
+            lines.append(f"| `{a['id']}` | **{a['name']}** | {ex} |")
     lines.append("")
     lines.append("---")
     lines.append("")

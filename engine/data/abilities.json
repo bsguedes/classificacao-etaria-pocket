@@ -3,7 +3,7 @@
     "id": "evergreen",
     "name": "Clássico da Telinha",
     "category": "on_run",
-    "desc": "Ganha audiência extra a cada rodada consecutiva no ar (até o teto de rodadas) e é imune à fadiga ao Manter Grade.",
+    "desc": "Ganha #{per_turn} a cada rodada consecutiva no ar (até #{max_streak} rodadas, máx. #{max_total}) e é imune à fadiga ao Manter Grade.",
     "params": [
       {
         "key": "per_turn",
@@ -45,7 +45,7 @@
     "id": "cash",
     "name": "Patrocínio",
     "category": "on_run",
-    "desc": "Ao rodar a grade, gera dinheiro recorrente toda rodada enquanto estiver no ar.",
+    "desc": "Ao rodar a grade, gera #{cash_gain} toda rodada enquanto estiver no ar.",
     "params": [
       {
         "key": "cash_gain",
@@ -72,7 +72,7 @@
     "id": "merchan",
     "name": "Merchan ao Vivo",
     "category": "on_run",
-    "desc": "Ao rodar a grade, gera dinheiro base — e gera mais se o baralho do seu gênero atingir o nível de demanda.",
+    "desc": "Ao rodar a grade, gera #{base_cash} por rodada — e sobe para #{high_cash} se o baralho do seu gênero tiver #{demand_threshold}+ cartas.",
     "params": [
       {
         "key": "base_cash",
@@ -129,7 +129,7 @@
     "id": "shield",
     "name": "Blindagem",
     "category": "on_run",
-    "desc": "Enquanto estiver no ar, protege seu dinheiro, mão e audiência contra roubos e descartes, e soma audiência bônus.",
+    "desc": "Enquanto estiver no ar, protege seu dinheiro, mão e audiência contra roubos e descartes#{?audience_bonus: e soma #{audience_bonus}}.",
     "params": [
       {
         "key": "audience_bonus",
@@ -156,7 +156,7 @@
     "id": "steal_share",
     "name": "Guerra de Audiência",
     "category": "on_run",
-    "desc": "Ao rodar a grade, rouba audiência de cada rival desprotegido competindo no mesmo horário.",
+    "desc": "Ao rodar a grade, #{?audience_bonus:ganha #{audience_bonus} e }rouba #{steal_per_rival} de cada rival desprotegido no mesmo horário.",
     "params": [
       {
         "key": "steal_per_rival",
@@ -198,7 +198,7 @@
     "id": "sabotage_rival_genre",
     "name": "Derrubar Concorrente",
     "category": "on_run",
-    "desc": "Ao rodar a grade, soma audiência bônus e remove carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário.",
+    "desc": "Ao rodar a grade, #{?audience_bonus:soma #{audience_bonus} e }remove #{drain_amount} carta(s) do baralho do gênero mais usado pelos rivais neste mesmo horário.",
     "params": [
       {
         "key": "drain_amount",
@@ -240,7 +240,7 @@
     "id": "piao",
     "name": "Pião do Baú",
     "category": "on_run",
-    "desc": "Toda rodada ao rodar a grade, gira o Pião (1–6, +1 no SBT): se superar o limiar ganha o bônus grande (e pode descartar mão rival); senão ganha o bônus menor.",
+    "desc": "Toda rodada, gira o Pião (1–6, +1 no SBT): acima de #{threshold} ganha #{win_bonus}#{?discard_rivals: e faz cada rival desprotegido descartar 1 carta da mão}#{?miss_bonus:; senão ganha #{miss_bonus}}.",
     "params": [
       {
         "key": "threshold",
@@ -303,7 +303,7 @@
     "id": "dado",
     "name": "Dado pra Você",
     "category": "on_run",
-    "desc": "Toda rodada ao rodar a grade, rola o Dado (1–6, +1 no SBT): se atingir o mínimo, ganha audiência bônus (e pode descartar 1 carta do rival com mais cartas).",
+    "desc": "Toda rodada, rola o Dado (1–6, +1 no SBT): com #{win_threshold} ou mais ganha #{win_bonus}#{?discard_rival: e faz o rival desprotegido com mais cartas descartar 1 carta}#{?miss_bonus:; senão ganha #{miss_bonus}}.",
     "params": [
       {
         "key": "win_threshold",
@@ -366,7 +366,7 @@
     "id": "boost_genre",
     "name": "Impulsionar Baralho",
     "category": "debut",
-    "desc": "Na estreia, repõe cartas da reserva diretamente no baralho de demanda do gênero escolhido.",
+    "desc": "Na estreia, repõe +#{add_cards} carta(s) da reserva no baralho de #{genre}.",
     "params": [
       {
         "key": "genre",
@@ -398,7 +398,7 @@
     "id": "drain_top",
     "name": "Secar Maior Baralho",
     "category": "debut",
-    "desc": "Na estreia, devolve cartas do maior baralho de demanda da mesa para a reserva.",
+    "desc": "Na estreia, devolve #{drain_amount} carta(s) do maior baralho de demanda da mesa para a reserva.",
     "params": [
       {
         "key": "drain_amount",
@@ -425,7 +425,7 @@
     "id": "draw",
     "name": "Contratação Extra",
     "category": "debut",
-    "desc": "Na estreia, compra cartas extras dos baralhos de demanda direto para sua mão.",
+    "desc": "Na estreia, compra +#{count} carta(s) extra(s) dos baralhos de demanda direto para sua mão.",
     "params": [
       {
         "key": "count",
@@ -452,7 +452,7 @@
     "id": "all_draw",
     "name": "Convidar a Mesa",
     "category": "debut",
-    "desc": "Na estreia, todos os jogadores compram carta(s) e você ganha dinheiro imediato de patrocínio.",
+    "desc": "Na estreia, todas as emissoras compram #{draw_all} carta(s) e você ganha #{entry_cash}.",
     "params": [
       {
         "key": "draw_all",
@@ -494,7 +494,7 @@
     "id": "steal_cash",
     "name": "Roubo de Patrocínio",
     "category": "debut",
-    "desc": "Na estreia, rouba dinheiro do rival desprotegido com maior caixa na mesa.",
+    "desc": "Na estreia, rouba até #{steal_amount} do rival desprotegido com maior caixa na mesa.",
     "params": [
       {
         "key": "steal_amount",
@@ -521,7 +521,7 @@
     "id": "break_contract",
     "name": "Quebra de Contrato",
     "category": "debut",
-    "desc": "Pode estrear por cima de um Horário Alugado ainda sob contrato, encerrando o contrato e ganhando grande bônus de audiência na estreia.",
+    "desc": "Pode estrear por cima de um Horário Alugado sob contrato, encerrando-o e ganhando #{break_bonus} na rodada da estreia.",
     "params": [
       {
         "key": "break_bonus",
@@ -548,7 +548,7 @@
     "id": "timeslot_bonus",
     "name": "Especialista de Horário",
     "category": "slot_passive",
-    "desc": "Ganha bônus de audiência quando está escalada na(s) faixa(s) horária(s) configurada(s) para esta atração.",
+    "desc": "Ganha #{audience_bonus} toda rodada quando escalada em #{timeslot}.",
     "params": [
       {
         "key": "timeslot",
@@ -581,7 +581,7 @@
     "id": "prev_slot_bonus",
     "name": "Carona na Grade",
     "category": "slot_passive",
-    "desc": "Ganha bônus de audiência se o horário imediatamente anterior tiver uma atração (com bônus maior opcional se a anterior for forte).",
+    "desc": "Ganha #{audience_bonus} se o horário imediatamente anterior tiver uma atração#{?high_bonus: (sobe para #{high_bonus} se a anterior atingir #{prev_threshold}+ de audiência bruta)}.",
     "params": [
       {
         "key": "audience_bonus",
@@ -638,7 +638,7 @@
     "id": "combo",
     "name": "Combo Clássico",
     "category": "partner_passive",
-    "desc": "Se a atração parceira estiver no ar em qualquer emissora da mesa, ganha grande bônus de audiência (dobra no Especial de Fim de Ano).",
+    "desc": "Se #{partner} estiver no ar em qualquer emissora da mesa, ganha #{combo_bonus} toda rodada#{?solo_bonus: (ou #{solo_bonus} sozinho)}.",
     "params": [
       {
         "key": "partner",
@@ -685,7 +685,7 @@
     "id": "bonus_genre_count",
     "name": "Grade Temática",
     "category": "partner_passive",
-    "desc": "Ganha bônus de audiência por cada outra atração do gênero escolhido no ar na sua própria grade.",
+    "desc": "Ganha #{bonus_per_other} para cada outra atração de #{genre} no ar na sua própria grade.",
     "params": [
       {
         "key": "genre",
