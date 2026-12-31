@@ -11,7 +11,7 @@
     "passive_desc": "Sua atração no Horário Nobre ganha +7 de audiência toda rodada.",
     "passive_badge": "Nobre +7",
     "trump_name": "Plantão Urgente",
-    "trump_desc": "1x/jogo: Repõe +3 cartas em uma pilha de gênero e dá +6 de audiência às suas atrações desse gênero nesta rodada.",
+    "trump_desc": "1x/jogo: Repõe +3 cartas em um baralho de gênero e dá +6 de audiência às suas atrações desse gênero nesta rodada.",
     "trump_badge": "+3 Dem / Boost",
     "values": {
       "prime_bonus": 7,
@@ -27,7 +27,7 @@
       },
       {
         "key": "trump_stack_add",
-        "label": "Trunfo: Cartas repostas na pilha",
+        "label": "Trunfo: Cartas repostas no baralho",
         "min": 0,
         "max": 8
       },
@@ -192,7 +192,7 @@
     "passive_desc": "Atrações C.E. 16 ou 18 ganham +7 de audiência toda rodada (C.E. 14 ganha +3).",
     "passive_badge": "14/16/18 +3/+7",
     "trump_name": "Sabotagem",
-    "trump_desc": "1x/jogo: Retira -4 cartas da pilha de gênero escolhida e dá +8 de audiência para suas atrações 16/18 na rodada.",
+    "trump_desc": "1x/jogo: Retira -4 cartas do baralho de gênero escolhido e dá +8 de audiência para suas atrações 16/18 na rodada.",
     "trump_badge": "-4 Demanda",
     "values": {
       "age14_bonus": 3,
@@ -215,7 +215,7 @@
       },
       {
         "key": "trump_drain",
-        "label": "Trunfo: Cartas removidas da pilha",
+        "label": "Trunfo: Cartas removidas do baralho",
         "min": 0,
         "max": 8
       },
@@ -239,7 +239,7 @@
     "passive_desc": "Imune à fadiga ao Manter Grade; atrações C.E. Livre ou Jornalismo ganham +3 de audiência na Manhã e Tarde.",
     "passive_badge": "Sem Fadiga / Manhã-Tarde",
     "trump_name": "Roda Viva Especial",
-    "trump_desc": "1x/jogo: Repõe +2 cartas em duas pilhas de demanda e dá +12 de audiência à sua melhor atração de Manhã ou Tarde.",
+    "trump_desc": "1x/jogo: Repõe +2 cartas em dois baralhos de demanda e dá +12 de audiência à sua melhor atração de Manhã ou Tarde.",
     "trump_badge": "+2/+2 Dem / +12",
     "values": {
       "day_bonus": 3,
@@ -255,7 +255,7 @@
       },
       {
         "key": "trump_stack_add",
-        "label": "Trunfo: Cartas repostas em 2 pilhas",
+        "label": "Trunfo: Cartas repostas em 2 baralhos",
         "min": 0,
         "max": 6
       },
@@ -323,7 +323,7 @@
     "color": "#ca8a04",
     "starting_cash": 5,
     "passive_title": "Anos Dourados",
-    "passive_desc": "Dramaturgia e Humor na Tarde ou Noite ganham +4 de audiência toda rodada; ao baixar Dramaturgia, repõe +1 carta na pilha.",
+    "passive_desc": "Dramaturgia e Humor na Tarde ou Noite ganham +4 de audiência toda rodada; ao baixar Dramaturgia, repõe +1 carta no baralho.",
     "passive_badge": "Tarde/Noite +4",
     "trump_name": "Meteoro de Pégaso",
     "trump_desc": "1x/jogo: Dá +14 de audiência à sua melhor atração de Dramaturgia ou Humor e repõe +2 cartas em Dramaturgia e Humor.",
@@ -413,7 +413,7 @@
     "passive_desc": "Atrações de Jornalismo ou Esportes ganham +4 de audiência toda rodada; em rodadas com Evento ativo, ganha +1 dinheiro de fomento.",
     "passive_badge": "Jorn./Esp. +4 / +1 Ev.",
     "trump_name": "Cadeia Nacional",
-    "trump_desc": "1x/jogo: Ganha +6 de audiência em todas as suas atrações no ar nesta rodada e repõe +2 cartas na menor pilha.",
+    "trump_desc": "1x/jogo: Ganha +6 de audiência em todas as suas atrações no ar nesta rodada e repõe +2 cartas no menor baralho.",
     "trump_badge": "Todas +6 / +2 Dem.",
     "values": {
       "genre_bonus": 4,
@@ -442,7 +442,7 @@
       },
       {
         "key": "trump_lowest_add",
-        "label": "Trunfo: Cartas na menor pilha",
+        "label": "Trunfo: Cartas no menor baralho",
         "min": 0,
         "max": 6
       }

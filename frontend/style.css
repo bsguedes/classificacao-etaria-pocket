@@ -808,6 +808,20 @@ input:focus { border-color: var(--brass); background: #1a1612; }
 .deck-stack-3d.stack-low {
   box-shadow: 0 2px 0 #c1b6a2, 0 4px 0 #0b0907, 0 7px 10px rgba(0, 0, 0, 0.45);
 }
+.deck-stack-3d.stack-discarded {
+  outline: 1.5px dashed #fbbf24;
+  outline-offset: -3px;
+}
+#card-modal .modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.btn-discard-stack {
+  width: 100%;
+  border-color: rgba(251, 191, 36, 0.55);
+  color: #fde68a;
+}
 .deck-stack-3d:hover:not(:disabled) { transform: translateY(-3px); }
 .deck-stack-3d:active:not(:disabled) { transform: translateY(1px); }
 .deck-stack-3d:disabled { opacity: 0.45; cursor: not-allowed; }
@@ -1771,6 +1785,125 @@ input:focus { border-color: var(--brass); background: #1a1612; }
   font-size: 0.7rem;
 }
 .slot-battle-chip.leader { border-color: var(--brass); background: rgba(212, 168, 83, 0.16); }
+
+/* ---------------- CASUAL POPULARITY SIGNAL & DEV MODE (RAIO-X) ---------------- */
+.on-air-tally { cursor: pointer; user-select: none; }
+.dev-pill-btn {
+  border: 1px solid #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+  color: #7dd3fc;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  font-weight: 900;
+  letter-spacing: 0.8px;
+  padding: 4px 8px;
+  cursor: pointer;
+  line-height: 1;
+}
+.dev-pill-btn:hover { background: rgba(56, 189, 248, 0.28); }
+
+.slot-pop-meter {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1.5px;
+  height: 10px;
+}
+.slot-pop-bar {
+  width: 2.5px;
+  background: rgba(255, 255, 255, 0.16);
+}
+.slot-pop-bar:nth-child(1) { height: 4px; }
+.slot-pop-bar:nth-child(2) { height: 6px; }
+.slot-pop-bar:nth-child(3) { height: 8px; }
+.slot-pop-bar:nth-child(4) { height: 10px; }
+.slot-pop-bar.on { background: var(--pop-color, var(--brass)); }
+.slot-cap-tag.cap-boosted { color: #4ade80; font-weight: 800; }
+.slot-cap-tag.cap-nerfed { color: #f87171; font-weight: 800; }
+
+.deck-dev-meta {
+  font-family: var(--font-mono);
+  font-size: 0.56rem;
+  color: #7dd3fc;
+  letter-spacing: 0.2px;
+  line-height: 1;
+}
+
+.dev-xray-box {
+  margin-top: 8px;
+  padding: 8px 10px;
+  background: rgba(14, 24, 34, 0.82);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-left: 3px solid #38bdf8;
+  text-align: left;
+}
+.dev-xray-title {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.8px;
+  color: #7dd3fc;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.dev-formula-row {
+  padding: 5px 0;
+  border-top: 1px solid rgba(125, 211, 252, 0.14);
+  font-size: 0.72rem;
+}
+.dev-formula-row:first-of-type { border-top: none; padding-top: 0; }
+.dev-formula-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-weight: 700;
+}
+.dev-formula-comps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 4px;
+}
+.dev-comp-chip {
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  padding: 1px 5px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+.dev-comp-chip.pos { color: #86efac; border-color: rgba(74, 222, 128, 0.35); }
+.dev-comp-chip.neg { color: #fca5a5; border-color: rgba(248, 113, 113, 0.35); }
+.dev-comp-chip.res { color: #fda4af; border-color: rgba(253, 164, 175, 0.45); font-weight: 800; }
+
+.log-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+.log-tab-bar { display: inline-flex; gap: 4px; }
+.log-tab-btn {
+  border: 1px solid var(--line-soft);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 800;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+.log-tab-btn.active {
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.18);
+  color: #e0f2fe;
+}
 
 /* ---------------- DESKTOP CINEMATIC 3D TABLETOP (>= 900px) ---------------- */
 @media (min-width: 900px) {

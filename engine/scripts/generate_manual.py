@@ -64,9 +64,9 @@ def short_ability(card) -> str:
         d = int(p.get("delta", 1)) + 1
         return f"Entrada: +{d} em {g}; na grade: +1 se <8 e +5 IBOPE se ≥7"
     if ab == "drain_top":
-        return "Entrada: -3 cartas da maior pilha"
+        return "Entrada: -3 cartas do maior baralho"
     if ab == "polemico":
-        return "Entrada: -2 cartas da maior pilha; +6 IBOPE/rd"
+        return "Entrada: -2 cartas do maior baralho; +6 IBOPE/rd"
     if ab == "draw":
         return f"Entrada: +{p.get('count', 1)} carta(s); +4 IBOPE/rd"
     if ab == "all_draw":
@@ -87,7 +87,7 @@ def build_manual() -> str:
     lines.append("# Classificação Etária Pocket — Manual Completo (v2)")
     lines.append("")
     lines.append(
-        "Manual oficial e sempre sincronizado com o código do jogo (**2 a 6 emissoras**, **10 rodadas simultâneas**, **100 cartas reais**, **7 emissoras**, **8 Produções Independentes** e **23 Eventos de TV**)."
+        f"Manual oficial e sempre sincronizado com o código do jogo (**2 a 6 emissoras**, **10 rodadas simultâneas**, **100 cartas reais**, **{len(BROADCASTERS)} emissoras**, **{len(INDEPENDENT_SHOWS)} Produções Independentes** e **{len(TV_EVENTS)} Eventos de TV**)."
     )
     lines.append("")
     lines.append("---")
@@ -95,42 +95,46 @@ def build_manual() -> str:
     lines.append("## 1. Objetivo e Preparação")
     lines.append("- **Objetivo:** Acumular o maior total de **pontos de IBOPE** ao longo de **10 rodadas**. Não há bônus separado de fim de jogo — cada rodada apura a audiência real dos 5 horários e soma ao placar.")
     lines.append("- **Grade Inicial:** Todas as emissoras começam com os **5 horários ocupados por Intervalos Comerciais** básicos (cada comercial gera `+1` dinheiro por rodada e audiência mínima).")
-    lines.append("- **Mão Inicial:** Cada jogador começa com **3 cartas** compradas aleatoriamente das pilhas de demanda. **A mão não tem limite de cartas.**")
+    lines.append("- **Mão Inicial:** Cada jogador começa com **3 cartas** compradas aleatoriamente dos baralhos de demanda. **A mão não tem limite de cartas.**")
     lines.append("- **Caixa Inicial:** Varia de **4 a 6 dinheiro** conforme a emissora escolhida (para balanceamento assimétrico).")
-    lines.append(f"- **Pilhas Físicas de Demanda:** As **100 cartas reais** dividem-se em 5 gêneros (20 por gênero). Cada pilha começa com **{INITIAL_STACK_CARDS} cartas** visíveis (máximo **{MAX_STACK_CARDS}**) e **10 cartas na reserva** fora da mesa.")
+    lines.append(f"- **Baralhos Físicos de Demanda:** As **100 cartas reais** dividem-se em 5 gêneros (20 por gênero). Cada baralho começa com **{INITIAL_STACK_CARDS} cartas** visíveis (máximo **{MAX_STACK_CARDS}**) e **10 cartas na reserva** fora da mesa.")
     lines.append("- **Controle Remoto (Prioridade):** Gira em sentido horário a cada rodada e define a ordem determinística de desempate em compras, eventos e habilidades.")
     lines.append("")
     lines.append("---")
     lines.append("")
     lines.append("## 2. Estrutura de Cada Rodada (Turnos Simultâneos)")
-    lines.append("1. **Evento da Rodada:** Revela 1 evento do baralho de **23 Eventos** (sem repetir na mesma partida). Aplica alterações imediatas nas pilhas, caixa ou descartes de mão. Exige toque/clique para continuar.")
-    lines.append("2. **Fase 1 — Contratação Grátis:** Todos escolhem simultaneamente **1 das 5 Pilhas de Demanda** para contratar 1 talento grátis para a mão. Comprar de uma pilha reduz a demanda daquele gênero em `-1`. Se a pilha estiver vazia (ou acabar durante o desempate pelo Controle Remoto), o jogador recebe um **Estagiário / Influencer** daquele gênero sem mexer na pilha.")
+    lines.append("1. **Evento da Rodada:** Revela 1 evento do baralho de **23 Eventos** (sem repetir na mesma partida). Aplica alterações imediatas nos baralhos, caixa ou descartes de mão. Exige toque/clique para continuar.")
+    lines.append("2. **Fase 1 — Contratação Grátis:** Todos escolhem simultaneamente **1 dos 5 Baralhos de Demanda** para contratar 1 talento grátis para a mão. Comprar de um baralho reduz a demanda daquele gênero em `-1`. Se o baralho estiver vazio (ou acabar durante o desempate pelo Controle Remoto), o jogador recebe um **Estagiário / Influencer** daquele gênero sem mexer no baralho.")
+    lines.append("   - **Devolver Carta da Mão ao Baralho (Descarte Estratégico):** Durante a Fase 1 ou Fase 2 (antes de confirmar sua jogada), você pode devolver qualquer carta real da sua mão de volta para o baralho do gênero dela (o baralho é embaralhado e ganha `+1` demanda, até o limite de 12). Porém, **se você contratar do mesmo baralho para o qual devolveu uma carta**, receberá um **Estagiário / Influencer** e a demanda desse baralho **não será reduzida**.")
     lines.append("3. **Fase 2 — Programação (1 Ação + Trunfo opcional 1x/jogo):**")
-    lines.append("   - **Colocar Atração no Ar:** Pague o custo em dinheiro e encaixe 1 carta da mão em um horário compatível com a Classificação Etária e sem contrato ativo (salvo cartas de *Quebra de Contrato*). Se já havia uma atração real naquele horário, **ela volta embaralhada para sua pilha de demanda** (até o máximo de 12; excesso vai à reserva).")
+    lines.append("   - **Colocar Atração no Ar:** Pague o custo em dinheiro e encaixe 1 carta da mão em um horário compatível com a Classificação Etária e sem contrato ativo (salvo cartas de *Quebra de Contrato*). Se já havia uma atração real naquele horário, **ela volta embaralhada para seu baralho de demanda** (até o máximo de 12; excesso vai à reserva).")
     lines.append("   - **Alugar Horário (Produção Independente):** Escolha 1 de **2 propostas sorteadas** na rodada e encaixe em um horário sem contrato ativo. Paga dinheiro na assinatura (horários mais nobres pagam mais!) e renda/efeito por turno, mas **trava o horário em contrato por 2 ou 3 rodadas**.")
     lines.append("   - **Manter Grade:** Roda a programação atual sem baixar carta nem alugar horário, sofrendo **fadiga de reprise (-4 de audiência por atração nesta rodada)** — imune para a **TV Cultura**, cartas **Clássico Imortal** e evento *Vale a Pena Ver de Novo*.")
     lines.append("4. **Fase 3 — Rodar Programação & Apuração do IBOPE (Teto de 100):**")
-    lines.append("   - Comerciais, Produções Independentes e atrações geram caixa e disparam habilidades recorrentes (incluindo *Pião*, *Dado*, *Combos*, *Guerra de Audiência* e manipulação de pilhas).")
+    lines.append("   - Comerciais, Produções Independentes e atrações geram caixa e disparam habilidades recorrentes (incluindo *Pião*, *Dado*, *Combos*, *Guerra de Audiência* e manipulação de baralhos).")
     lines.append("   - A audiência é apurada **horário por horário**, respeitando o teto de cada faixa (total padrão **100 pontos** por rodada). No início do jogo, com muitos comerciais, a maioria das TVs fica desligada; nas rodadas finais, as grades completas disputam o bolo próximo de 100 em *share* proporcional.")
     lines.append("   - Contratos ativos perdem `-1` rodada restante. O resumo da rodada mostra o share, o placar acumulado e a disputa em cada um dos 5 horários.")
     lines.append("")
     lines.append("---")
     lines.append("")
-    lines.append("## 3. Os 5 Horários, Classificação Etária e Teto de IBOPE")
-    lines.append("| Horário | Faixa | C.E. Máxima | Teto de IBOPE | Bônus ao Alugar Horário |")
-    lines.append("|---|---|---:|---:|---:|")
+    lines.append("## 3. Os 5 Horários, Classificação Etária e Popularidade das Faixas")
+    lines.append("Na interface padrão do jogo, os tetos numéricos de cada faixa ficam ocultos e aparecem como **níveis de popularidade** (*Muito Baixa*, *Baixa*, *Normal*, *Muito Popular*, *Audiência Recorde*). No **Modo Desenvolvedor / Raio-X** (`?dev=1`, 5 toques rápidos no número da rodada ou `Shift+D`), os tetos, multiplicadores e fórmulas completas de IBOPE são exibidos ao vivo.")
+    lines.append("")
+    lines.append("| Horário | Faixa | C.E. Máxima | Popularidade Padrão | Teto Interno | Bônus ao Alugar Horário |")
+    lines.append("|---|---|---:|---|---:|---:|")
     tcs = {"manha": "06:00", "tarde": "13:00", "noite": "19:00", "horario_nobre": "21:00", "madrugada": "00:00"}
+    pops = {"manha": "Baixa", "tarde": "Normal", "noite": "Normal", "horario_nobre": "Muito Popular", "madrugada": "Baixa"}
     for sl in SLOT_ORDER:
         m = SLOT_META[sl]
         lines.append(
-            f"| **{m['name']}** | `{tcs[sl.value]}` | `{m['max_age_label']}` | **{m['ibope_cap']}** | `+{m['rent_bonus']}` caixa |"
+            f"| **{m['name']}** | `{tcs[sl.value]}` | `{m['max_age_label']}` | {pops[sl.value]} | **{m['ibope_cap']}** | `+{m['rent_bonus']}` caixa |"
         )
-    lines.append("| **Total por Rodada** | — | — | **100** | — |")
+    lines.append("| **Total por Rodada** | — | — | — | **100** | — |")
     lines.append("")
-    lines.append("### Categorias de Demanda das Pilhas de Audiência")
+    lines.append("### Categorias de Demanda dos Baralhos de Audiência")
     lines.append("Na interface, a demanda de cada gênero aparece em 5 categorias (**Muito Baixa** a **Popular**). Internamente, cada atração multiplica sua **Audiência Base (`2` a `8`)** pelo fator correspondente:")
     lines.append("")
-    lines.append("| Cartas na Pilha | Categoria na Interface | Multiplicador Interno |")
+    lines.append("| Cartas no Baralho | Categoria na Interface | Multiplicador Interno |")
     lines.append("|---:|---|---:|")
     lines.append("| `0 – 2` cartas | **Muito Baixa** | `×1` |")
     lines.append("| `3 – 5` cartas | **Baixa** | `×2` |")
@@ -160,8 +164,8 @@ def build_manual() -> str:
     lines.append("")
     lines.append("---")
     lines.append("")
-    lines.append("## 6. Estagiários / Influencers (Pilha Vazia)")
-    lines.append("Entregues automaticamente quando a pilha escolhida na Fase 1 está vazia (sem alterar pilhas; saem de jogo ao serem substituídos). Todos têm **C.E. `L`**, **Custo `1`** e **Audiência Base `1`**.")
+    lines.append("## 6. Estagiários / Influencers (Baralho Vazio)")
+    lines.append("Entregues automaticamente quando o baralho escolhido na Fase 1 está vazio (sem alterar baralhos; saem de jogo ao serem substituídos). Todos têm **C.E. `L`**, **Custo `1`** e **Audiência Base `1`**.")
     lines.append("")
     lines.append("| Gênero | Carta | Lore |")
     lines.append("|---|---|---|")

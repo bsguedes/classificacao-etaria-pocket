@@ -38,13 +38,78 @@ const DEMAND_TIERS = [
   { tier: 5, range: "12", label: "Popular", color: "#fda4af" },
 ];
 
+const SLOT_POP_META = {
+  1: { label: "Muito Baixa", bars: 1, color: "#94a3b8" },
+  2: { label: "Baixa", bars: 2, color: "#fbbf24" },
+  3: { label: "Normal", bars: 3, color: "#f3ece0" },
+  4: { label: "Muito Popular", bars: 4, color: "#4ade80" },
+  5: { label: "Audiência Recorde", bars: 4, color: "#fda4af" },
+};
+
+const SLOT_ARTICLES = {
+  manha: "da Manhã",
+  tarde: "da Tarde",
+  noite: "da Noite",
+  horario_nobre: "do Horário Nobre",
+  madrugada: "da Madrugada",
+};
+
 function getDemandTierInfo(st) {
   const idx = Math.max(1, Math.min(5, Number(st?.demand_tier ?? st?.multiplier ?? 1))) - 1;
   return DEMAND_TIERS[idx];
 }
 
+function getSlotPopularityInfo(sl) {
+  const baseCap = Number(sl?.base_cap ?? sl?.ibope_cap ?? 20);
+  const effCap = Number(sl?.effective_cap ?? sl?.cap ?? baseCap);
+  let tier = Number(sl?.popularity_tier || 0);
+  if (!tier) {
+    if (effCap <= 12) tier = 1;
+    else if (effCap <= 17) tier = 2;
+    else if (effCap <= 24) tier = 3;
+    else if (effCap <= 32) tier = 4;
+    else tier = 5;
+  }
+  const pm = SLOT_POP_META[tier] || SLOT_POP_META[3];
+  const sid = sl?.id || sl?.slot_id;
+  const art = SLOT_ARTICLES[sid] || `de ${sl?.name || sl?.slot_name || ""}`;
+  let phrase = sl?.popularity_phrase;
+  if (!phrase) {
+    if (tier === 1) phrase = `A faixa ${art} está com popularidade muito baixa`;
+    else if (tier === 2) phrase = `A faixa ${art} está com baixa popularidade`;
+    else if (tier === 3) phrase = `A faixa ${art} está com popularidade normal`;
+    else if (tier === 4) phrase = `A faixa ${art} está muito popular`;
+    else phrase = `A faixa ${art} está com audiência recorde`;
+  }
+  return {
+    tier,
+    label: sl?.popularity_label || pm.label,
+    phrase,
+    bars: pm.bars,
+    color: pm.color,
+    baseCap,
+    effCap,
+    changed: effCap !== baseCap,
+  };
+}
+
+function slotPopularityIndicatorHtml(sl) {
+  const pop = getSlotPopularityInfo(sl);
+  if (state.devMode) {
+    const cls = pop.changed ? (pop.effCap > pop.baseCap ? "cap-boosted" : "cap-nerfed") : "";
+    return `<span class="slot-cap-tag ${cls}" title="Teto efetivo: ${pop.effCap} (base ${pop.baseCap})">${pop.effCap}${pop.changed ? "*" : ""}</span>`;
+  }
+  const bars = [1, 2, 3, 4]
+    .map((n) => `<span class="slot-pop-bar ${n <= pop.bars ? "on" : ""}"></span>`)
+    .join("");
+  return `<span class="slot-pop-meter" style="--pop-color:${pop.color}" title="${pop.phrase}">${bars}</span>`;
+}
+
 const state = {
   mode: "online", // "online" (FastAPI WS/HTTP) | "solo" (100% client-side Python via Pyodide)
+  devMode: false,
+  logTab: "history",
+  _devTapTimes: [],
   roomCode: null,
   playerId: null,
   ws: null,
@@ -374,11 +439,13 @@ function applyIncomingState(nextState) {
     const ld = state.game.me?.last_draft;
     if (ld && state.lastDraftToastTurn !== state.game.turn) {
       state.lastDraftToastTurn = state.game.turn;
-      toast(
-        ld.was_intern
-          ? `Pilha vazia! Chegou ${ld.card_name}`
-          : `Contratado: ${ld.card_name}`
-      );
+      if (ld.was_intern && ld.intern_reason === "discarded_same_stack") {
+        toast(`Descarte no mesmo baralho: chegou ${ld.card_name} (demanda mantida)!`);
+      } else if (ld.was_intern) {
+        toast(`Baralho vazio! Chegou ${ld.card_name}`);
+      } else {
+        toast(`Contratado: ${ld.card_name}`);
+      }
     }
   }
   render();
@@ -792,27 +859,38 @@ function renderGame(g) {
     rivalsRow.appendChild(btn);
   });
 
-  // 2. CENTER TABLE: 5 Demand Stacks (Bar Gauges + Demand Category — directly clickable to draft!)
+  // 2. CENTER TABLE: 5 Demand Decks (Bar Gauges + Demand Category — directly clickable to draft!)
   const isDraftPhase = g.phase === "draft" && !me.draft_locked;
   $("#zone-market").classList.toggle("draft-active", isDraftPhase);
   $("#market-hint").textContent = isDraftPhase
-    ? "TOQUE NUMA PILHA PARA CONTRATAR GRÁTIS"
-    : "TOQUE NA PILHA PARA VER DEMANDA";
+    ? "TOQUE NUM BARALHO PARA CONTRATAR GRÁTIS"
+    : "TOQUE NO BARALHO PARA VER DEMANDA";
 
   const dGrid = $("#demand-stacks");
   dGrid.innerHTML = "";
+  const discardedGenres = me.discarded_genres_until_draft || [];
   Object.values(g.stacks).forEach((st) => {
     const gen = st.meta;
     const tierInfo = getDemandTierInfo(st);
+    const willBeIntern = st.cards_left === 0 || discardedGenres.includes(st.genre);
+    const discardedHere = discardedGenres.includes(st.genre);
     const btn = document.createElement("button");
-    btn.className = `deck-stack-3d ${st.cards_left <= 3 ? "stack-low" : ""}`;
+    btn.className = `deck-stack-3d ${st.cards_left <= 3 ? "stack-low" : ""} ${discardedHere ? "stack-discarded" : ""}`;
     btn.style.setProperty("--deck-color", gen.color);
-    btn.title = `${gen.name} — Demanda ${tierInfo.label} (${st.cards_left} cartas)`;
+    btn.title = discardedHere
+      ? `${gen.name} — Demanda ${tierInfo.label} (Você devolveu carta aqui: contratar gera Estagiário sem reduzir demanda)`
+      : state.devMode
+      ? `${gen.name} — Demanda ${tierInfo.label} (${st.cards_left}/${st.max_cards || 12} • ×${tierInfo.tier} • Reserva: ${st.reserve_left ?? 0})`
+      : `${gen.name} — Demanda ${tierInfo.label}`;
+    const devMetaHtml = state.devMode
+      ? `<span class="deck-dev-meta">${st.cards_left}/${st.max_cards || 12} · ×${tierInfo.tier} · R:${st.reserve_left ?? 0}</span>`
+      : "";
     btn.innerHTML = `
       <span style="color:${gen.color}">${svgIcon(gen.icon, "ic")}</span>
       <span class="deck-genre-label">${gen.short}</span>
-      ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color)}
-      <span class="deck-mult-row" style="color:${tierInfo.color}">${tierInfo.label}${st.cards_left === 0 ? " • Est." : ""}</span>
+      ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color, state.devMode)}
+      <span class="deck-mult-row" style="color:${tierInfo.color}">${tierInfo.label}${willBeIntern ? " • Est." : ""}</span>
+      ${devMetaHtml}
     `;
     btn.onclick = () => {
       if (isDraftPhase) {
@@ -835,6 +913,7 @@ function renderGame(g) {
   g.slots.forEach((sl) => {
     const se = mePub?.schedule?.[sl.id] || { kind: "commercial" };
     const tc = SLOT_TIMECODES[sl.id] || "";
+    const pop = getSlotPopularityInfo(sl);
     const div = document.createElement("div");
     const clsExtra =
       se.kind === "attraction"
@@ -843,7 +922,9 @@ function renderGame(g) {
         ? "filled is-indie"
         : "is-commercial";
     div.className = `slot-card ${clsExtra}`;
-    div.title = `${sl.name} (${tc}) — C.E. máx. ${sl.max_age_label} • Teto ${sl.ibope_cap} IBOPE`;
+    div.title = state.devMode
+      ? `${sl.name} (${tc}) — C.E. máx. ${sl.max_age_label} • ${pop.phrase} (Teto ${pop.effCap})`
+      : `${sl.name} (${tc}) — C.E. máx. ${sl.max_age_label} • ${pop.phrase}`;
 
     let bodyHtml = "";
     if (se.kind === "attraction" && se.card) {
@@ -873,12 +954,13 @@ function renderGame(g) {
         <div class="slot-empty-icon" style="color:#6ee7b7">${svgIcon("commercials", "ic")}</div>
         <div class="slot-comm-tag">+1${svgIcon("cash", "ic-xs")}</div>
       `;
+      div.onclick = () => openSlotInfoModal(sl);
     }
 
     div.innerHTML = `
       <div class="slot-head">
         <span style="display:inline-flex;align-items:center;gap:2px">${svgIcon(sl.icon, "ic-xs")}</span>
-        <span class="slot-cap-tag">${sl.ibope_cap}</span>
+        ${slotPopularityIndicatorHtml(sl)}
         ${ceBadgeHtml(sl.max_age_label, "ce-inline")}
       </div>
       ${bodyHtml}
@@ -1128,34 +1210,72 @@ function openIndieInfoModal(ind, contractLeft, sl) {
   $("#info-modal").classList.remove("hidden");
 }
 
+function openSlotInfoModal(sl) {
+  const tc = SLOT_TIMECODES[sl.id] || "";
+  const pop = getSlotPopularityInfo(sl);
+  const devBlock = state.devMode
+    ? `<div class="dev-xray-box">
+         <div class="dev-xray-title"><span>RAIO-X DA FAIXA</span><span>TETO ${pop.effCap} (BASE ${pop.baseCap})</span></div>
+         <div class="dev-formula-row">Bônus ao alugar horário: +${sl.rent_bonus ?? 0} caixa • C.E. máxima: ${sl.max_age_label}</div>
+       </div>`
+    : "";
+  $("#info-modal-body").innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
+      <div class="tut-hero-icon" style="color:${pop.color};border-color:${pop.color}">${svgIcon(sl.icon, "ic-xl")}</div>
+      <div style="flex:1">
+        <div class="section-kicker" style="margin:0 0 2px">FAIXA HORÁRIA • ${tc}</div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+          <h2 style="font-family:var(--font-display);margin:0;font-size:1.55rem">${sl.name.toUpperCase()}</h2>
+          ${ceBadgeHtml(sl.max_age_label, "ce-lg")}
+        </div>
+      </div>
+    </div>
+    <div class="mech-box">
+      <div class="mech-box-label">${svgIcon("ibope", "ic-xs")} Popularidade da Faixa</div>
+      <div class="mech-line">${svgIcon("ibope", "ic-sm")}<span><strong style="color:${pop.color}">${pop.phrase}.</strong></span></div>
+      <div class="mech-line">${svgIcon("commercials", "ic-sm")}<span>Atualmente exibindo <strong>Intervalo Comercial</strong>: gera ${cashValHtml("+1")} por rodada e audiência mínima.</span></div>
+      <div class="mech-line">${svgIcon("tv", "ic-sm")}<span>Aceita atrações até a classificação ${ceBadgeHtml(sl.max_age_label, "ce-inline")}.</span></div>
+    </div>
+    ${devBlock}
+  `;
+  $("#info-modal").classList.remove("hidden");
+}
+
 // ---------------- Component Spotlights ----------------
 function openDeckSpotlight(st, g) {
   const gen = st.meta;
   const tierInfo = getDemandTierInfo(st);
-  const tiersHtml = DEMAND_TIERS.map(
-    (t) =>
-      `<div class="mult-tier-pill ${t.tier === tierInfo.tier ? "active" : ""}"><span>${t.range}</span><strong style="color:${t.color}">${t.label}</strong></div>`
-  ).join("");
+  const tiersHtml = DEMAND_TIERS.map((t) => {
+    const sub = state.devMode ? `<span>${t.range} · ×${t.tier}</span>` : "";
+    return `<div class="mult-tier-pill ${t.tier === tierInfo.tier ? "active" : ""}">${sub}<strong style="color:${t.color}">${t.label}</strong></div>`;
+  }).join("");
+
+  const devLines = state.devMode
+    ? `<div class="dev-xray-box">
+         <div class="dev-xray-title"><span>RAIO-X DO BARALHO</span><span>×${tierInfo.tier} MULTIPLICADOR</span></div>
+         <div class="dev-formula-row"><strong>${st.cards_left}</strong> / ${st.max_cards || 12} cartas no baralho • Reserva fora da mesa: <strong>${st.reserve_left ?? 0}</strong></div>
+       </div>`
+    : "";
 
   $("#info-modal-body").innerHTML = `
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:14px">
       <div class="tut-hero-icon" style="color:${gen.color};border-color:${gen.color}">${svgIcon(gen.icon, "ic-xl")}</div>
       <div style="flex:1">
-        <div class="section-kicker" style="margin:0 0 2px">PILHA DE DEMANDA & CONTRATAÇÃO</div>
+        <div class="section-kicker" style="margin:0 0 2px">BARALHO DE DEMANDA & CONTRATAÇÃO</div>
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px">
           <h2 style="font-family:var(--font-display);margin:0;font-size:1.6rem">${gen.name.toUpperCase()}</h2>
           <span class="token-pill token-ibope" style="font-size:0.82rem;color:${tierInfo.color}">${svgIcon("ibope", "ic-sm")}${tierInfo.label.toUpperCase()}</span>
         </div>
-        ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color)}
+        ${demandBarsHtml(st.cards_left, st.max_cards || 12, gen.color, state.devMode)}
       </div>
     </div>
     <div class="mech-box">
       <div class="mech-box-label">${svgIcon("ibope", "ic-xs")} Nível de Demanda da Audiência</div>
       <div class="mult-tier-strip">${tiersHtml}</div>
       <div class="mech-line" style="margin-top:8px">${svgIcon("ibope", "ic-sm")}<span>A demanda atual por <strong>${gen.name}</strong> está <strong style="color:${tierInfo.color}">${tierInfo.label}</strong>, influenciando diretamente o IBOPE das atrações deste gênero.</span></div>
-      <div class="mech-line">${svgIcon("draw", "ic-sm")}<span><strong>${st.cards_left}</strong> cartas disponíveis nesta pilha (reserva: <strong>${st.reserve_left ?? 0}</strong>).</span></div>
-      <div class="mech-line">${svgIcon("users", "ic-sm")}<span>Se a pilha secar (0), quem contratar daqui recebe um <strong>Estagiário / Influencer</strong> sem mexer na pilha.</span></div>
+      <div class="mech-line">${svgIcon("users", "ic-sm")}<span>Se o baralho secar, quem contratar daqui recebe um <strong>Estagiário / Influencer</strong> sem afetar a demanda.</span></div>
     </div>
+    ${devLines}
   `;
   $("#info-modal").classList.remove("hidden");
 }
@@ -1287,16 +1407,27 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
   `;
 
   const isActionPhase = g.phase === "action" && !me.locked_in;
+  const canDiscardNow =
+    !card.is_intern &&
+    ((g.phase === "draft" && !me.draft_locked) || (g.phase === "action" && !me.locked_in));
+
   $("#card-modal .slot-picker-title").classList.remove("hidden");
   $("#slot-picker").classList.remove("hidden");
   $("#card-modal .modal-actions").classList.remove("hidden");
+
+  const discardBtn = $("#btn-discard-card");
+  if (discardBtn) {
+    discardBtn.classList.toggle("hidden", !canDiscardNow);
+    discardBtn.innerHTML = `${svgIcon("swap", "ic-sm")} <span>DEVOLVER AO BARALHO (${gen.short.toUpperCase()})</span>`;
+    discardBtn.title = `Devolve ${card.name} embaralhada para o baralho de ${gen.name}. Contratar do mesmo baralho gera Estagiário sem afetar a demanda.`;
+  }
 
   const picker = $("#slot-picker");
   picker.innerHTML = "";
   const confirmBtn = $("#btn-confirm-play");
   confirmBtn.disabled = true;
   if (!isActionPhase) {
-    confirmBtn.textContent = "CONTRATE 1 CARTA NUMA PILHA PRIMEIRO";
+    confirmBtn.textContent = "CONTRATE 1 CARTA NUM BARALHO PRIMEIRO";
   } else {
     confirmBtn.innerHTML = canAfford
       ? `SELECIONE UM HORÁRIO`
@@ -1311,7 +1442,10 @@ function openCardPlayModal(card, canAfford, handIdx = -1) {
     const btn = document.createElement("button");
     btn.className = "slot-pick-btn";
     btn.disabled = !allowed || !canAfford;
-    btn.title = `${sl.name} (${SLOT_TIMECODES[sl.id]}) • Teto ${sl.ibope_cap} IBOPE`;
+    const pop = getSlotPopularityInfo(sl);
+    btn.title = state.devMode
+      ? `${sl.name} (${SLOT_TIMECODES[sl.id]}) • ${pop.phrase} (Teto ${pop.effCap})`
+      : `${sl.name} (${SLOT_TIMECODES[sl.id]}) • ${pop.phrase}`;
 
     let statusHtml = "";
     if (!allowed) {
@@ -1407,11 +1541,14 @@ function openCardReadonlyModal(card, slotMeta = null, turnsOnAir = 0) {
   const fluffText = cardFluffText(card);
 
   const slotBanner = slotMeta
-    ? `<div class="onair-slot-banner">
+    ? (() => {
+        const pop = getSlotPopularityInfo(slotMeta);
+        return `<div class="onair-slot-banner">
          <span class="live-badge">NO AR</span>
          <span style="display:inline-flex;align-items:center;gap:5px">${svgIcon(slotMeta.icon, "ic-sm")} <strong>${slotMeta.name.toUpperCase()}</strong> (${SLOT_TIMECODES[slotMeta.id] || ""})</span>
-         ${turnsOnAir > 1 ? `<span class="mono-pill" style="margin-left:auto">${turnsOnAir} rd</span>` : ""}
-       </div>`
+         <span class="mono-pill" style="margin-left:auto;color:${pop.color}">${state.devMode ? `Teto ${pop.effCap}` : pop.label}${turnsOnAir > 1 ? ` • ${turnsOnAir} rd` : ""}</span>
+       </div>`;
+      })()
     : "";
 
   $("#card-modal-body").innerHTML = `
@@ -1442,6 +1579,7 @@ function openCardReadonlyModal(card, slotMeta = null, turnsOnAir = 0) {
   $("#card-modal .slot-picker-title").classList.add("hidden");
   $("#slot-picker").classList.add("hidden");
   $("#card-modal .modal-actions").classList.add("hidden");
+  $("#btn-discard-card")?.classList.add("hidden");
   $("#card-modal").classList.remove("hidden");
 }
 
@@ -1451,6 +1589,52 @@ $("#btn-confirm-play").addEventListener("click", () => {
   submitMainAction({ action: "play", card_id: state.selectedCard.id, slot_id: state.selectedSlot });
   $("#card-modal").classList.add("hidden");
 });
+$("#btn-discard-card").addEventListener("click", () => {
+  const card = state.selectedCard;
+  if (!card || card.is_intern) return;
+  const genName = state.game?.genres?.[card.genre]?.name || card.genre;
+  SFX.lock();
+  sendWS({ type: "discard_card", payload: { card_id: card.id } });
+  $("#card-modal").classList.add("hidden");
+  toast(`${card.name} devolvida ao baralho de ${genName}! (Contratar dele gera Estagiário)`);
+});
+
+function renderSlotXrayHtml(sl, g) {
+  const rows = (sl.players || [])
+    .map((sp) => {
+      const b = g.broadcasters[sp.broadcaster_id];
+      const comps = (sp.components || [])
+        .map((c, idx) => {
+          const valNum = Number(c.value);
+          const isNeg = !Number.isNaN(valNum) && valNum < 0;
+          const isPos = idx > 0 && !Number.isNaN(valNum) && valNum > 0;
+          const txtVal = idx > 0 && !Number.isNaN(valNum) && valNum > 0 ? `+${valNum}` : String(c.value);
+          return `<span class="dev-comp-chip ${isNeg ? "neg" : isPos ? "pos" : ""}">${c.label}: ${txtVal}</span>`;
+        })
+        .join("");
+      const bonusStr = sp.leader_bonus ? ` + ${sp.leader_bonus} líd.` : "";
+      const shareStr = sp.share_pct != null ? `${sp.share_pct}%` : "";
+      return `
+        <div class="dev-formula-row">
+          <div class="dev-formula-head">
+            <span style="display:inline-flex;align-items:center;gap:5px">${broadcasterLogoHtml(b, "em-logo")} ${sp.player_name} <span class="muted">(${sp.show_name})</span></span>
+            <span class="dev-comp-chip res">= ${sp.raw_power ?? "?"} bruto (${shareStr}) → ${sp.slot_ibope ?? sp.ibope}${bonusStr} IBOPE</span>
+          </div>
+          ${comps ? `<div class="dev-formula-comps">${comps}</div>` : ""}
+        </div>
+      `;
+    })
+    .join("");
+  return `
+    <div class="dev-xray-box">
+      <div class="dev-xray-title">
+        <span>RAIO-X: ${sl.slot_name}</span>
+        <span>${sl.distributed}/${sl.cap} IBOPE · Bruto Σ=${sl.raw_sum ?? "?"} · scale=${sl.n_scale ?? "?"} · Off=${sl.tvs_off ?? 0}</span>
+      </div>
+      ${rows}
+    </div>
+  `;
+}
 
 // ---------------- Reveal & Round IBOPE Summary ----------------
 function renderReveal(g) {
@@ -1470,7 +1654,7 @@ function renderReveal(g) {
 
   $("#reveal-title").textContent = `IBOPE DA RODADA ${g.turn}`;
 
-  // 1. Round IBOPE Share Panel (out of 100!)
+  // 1. Round IBOPE Share Panel
   const ib = g.last_ibope_summary || {};
   const ibPanel = $("#reveal-ibope-panel");
   if (ib.players && ib.players.length) {
@@ -1507,36 +1691,49 @@ function renderReveal(g) {
 
     const slotsHtml = (ib.slots || [])
       .map((sl) => {
+        const pop = getSlotPopularityInfo(sl);
         const chips = (sl.players || [])
           .map((sp) => {
             const b = g.broadcasters[sp.broadcaster_id];
             return `<span class="slot-battle-chip ${sp.is_leader ? "leader" : ""}">${broadcasterLogoHtml(b, "em-logo")}<strong>${sp.ibope}</strong><span class="muted">${sp.show_name}</span></span>`;
           })
           .join("");
+        const rightMeta = state.devMode
+          ? `<span class="muted" style="font-family:var(--font-mono);font-size:0.68rem">${sl.distributed}/${sl.cap} IBOPE</span>`
+          : `<span style="font-size:0.68rem;color:${pop.color}" title="${pop.phrase}">${pop.label}</span>`;
+        const xrayHtml = state.devMode ? renderSlotXrayHtml(sl, g) : "";
         return `
           <div class="slot-battle-row">
             <div class="slot-battle-head">
               <span style="display:inline-flex;align-items:center;gap:5px">${svgIcon(sl.icon, "ic-xs")} ${sl.slot_name}</span>
-              <span class="muted" style="font-family:var(--font-mono);font-size:0.68rem">${sl.distributed}/${sl.cap} IBOPE</span>
+              ${rightMeta}
             </div>
             <div class="slot-battle-chips">${chips}</div>
+            ${xrayHtml}
           </div>
         `;
       })
       .join("");
 
+    const meterHeadHtml = state.devMode
+      ? `<div class="ibope-meter-head">
+           <span style="color:var(--brass);font-weight:800">${svgIcon("ibope", "ic-xs")} ${dist} / ${cap} DISTRIBUÍDOS</span>
+           <span class="muted" style="font-family:var(--font-mono);font-size:0.7rem">${tvsOff} TVs off • scale ${ib.n_scale ?? "-"}</span>
+         </div>`
+      : `<div class="ibope-meter-head">
+           <span style="color:var(--brass);font-weight:800">${svgIcon("ibope", "ic-xs")} SHARE DE AUDIÊNCIA</span>
+           <span class="muted">TVs ligadas vs. desligadas</span>
+         </div>`;
+
     ibPanel.innerHTML = `
-      <div class="ibope-meter-head">
-        <span style="color:var(--brass);font-weight:800">${svgIcon("ibope", "ic-xs")} ${dist} / ${cap} DISTRIBUÍDOS</span>
-        <span class="muted">${tvsOff} TVs desligadas</span>
-      </div>
+      ${meterHeadHtml}
       <div class="share-meter-bar">
         ${segs}
-        <div class="share-seg off" style="width:${offPct.toFixed(1)}%" title="TVs Desligadas: ${tvsOff}"></div>
+        <div class="share-seg off" style="width:${offPct.toFixed(1)}%" title="${state.devMode ? `TVs Desligadas: ${tvsOff}` : "TVs desligadas"}"></div>
       </div>
       <div class="ibope-rank-list">${rowsHtml}</div>
-      <details class="slot-battle-details">
-        <summary>Ver disputa por horário (Manhã a Madrugada)</summary>
+      <details class="slot-battle-details" ${state.devMode ? "open" : ""}>
+        <summary>${state.devMode ? "Raio-X por horário (fórmulas e share)" : "Ver disputa por horário (Manhã a Madrugada)"}</summary>
         <div class="slot-battle-list">${slotsHtml}</div>
       </details>
     `;
@@ -1609,6 +1806,22 @@ function openEventModal(ev) {
   const notesHtml = ev.discard_notes?.length
     ? `<div class="fluff-box" style="text-align:left;margin-top:12px"><div class="fluff-box-label">Impacto na Rodada</div><div style="font-size:0.8rem">${ev.discard_notes.map((n) => `<div>• ${formatRichGameText(n)}</div>`).join("")}</div></div>`
     : "";
+  let devEvHtml = "";
+  if (state.devMode) {
+    const specs = [];
+    if (ev.slot_caps && Object.keys(ev.slot_caps).length) {
+      specs.push(`slot_caps: ${JSON.stringify(ev.slot_caps)}`);
+    }
+    if (ev.cap_multiplier && ev.cap_multiplier !== 1) {
+      specs.push(`cap_multiplier: ${ev.cap_multiplier}`);
+    }
+    if (ev.stack_deltas && Object.keys(ev.stack_deltas).length) {
+      specs.push(`stack_deltas: ${JSON.stringify(ev.stack_deltas)}`);
+    }
+    if (specs.length) {
+      devEvHtml = `<div class="dev-xray-box"><div class="dev-xray-title"><span>RAIO-X DO EVENTO</span><span>${ev.id || ""}</span></div><div class="dev-formula-row" style="font-family:var(--font-mono);font-size:0.68rem">${specs.join(" · ")}</div></div>`;
+    }
+  }
   $("#info-modal-body").innerHTML = `
     <div style="text-align:center;padding:8px 0">
       <div class="splash-icon-wrap" style="color:${ev.accent || "#c9332b"}">${svgIcon(ev.icon || "event_plantao", "ic-xl")}</div>
@@ -1616,9 +1829,38 @@ function openEventModal(ev) {
       <div class="splash-badges">${badges}</div>
       <p class="muted" style="margin:0">${formatRichGameText(ev.desc)}</p>
       ${notesHtml}
+      ${devEvHtml}
     </div>
   `;
   $("#info-modal").classList.remove("hidden");
+}
+
+function exportMatchTelemetryJson(g) {
+  const payload = {
+    exported_at: new Date().toISOString(),
+    room_code: g.room_code,
+    mode: state.mode,
+    turn: g.turn,
+    max_turns: g.max_turns,
+    players: (g.players || []).map((p) => ({
+      name: p.name,
+      broadcaster: p.broadcaster?.id,
+      is_bot: p.is_bot,
+      bot_strategy: p.bot_strategy,
+      live_ibope: p.live_ibope,
+      cash: p.cash,
+      round_history: p.round_history,
+    })),
+    stacks: g.stacks,
+    match_log: g.match_log,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `ce-pocket-${g.room_code || "match"}-r${g.turn}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+  toast("JSON técnico da partida exportado!");
 }
 
 function openMatchLogModal(g) {
@@ -1632,6 +1874,17 @@ function openMatchLogModal(g) {
     return;
   }
 
+  const activeTab = state.devMode ? state.logTab : "history";
+  const toolbarHtml = state.devMode
+    ? `<div class="log-toolbar">
+         <div class="log-tab-bar">
+           <button type="button" class="log-tab-btn ${activeTab === "history" ? "active" : ""}" data-log-tab="history">HISTÓRICO</button>
+           <button type="button" class="log-tab-btn ${activeTab === "xray" ? "active" : ""}" data-log-tab="xray">RAIO-X DOS CÁLCULOS</button>
+         </div>
+         <button type="button" class="btn btn-xs btn-outline" id="btn-export-match-json">${svgIcon("download", "ic-xs")} EXPORTAR JSON</button>
+       </div>`
+    : "";
+
   const html = [...logs]
     .reverse()
     .map((turnLog) => {
@@ -1640,6 +1893,31 @@ function openMatchLogModal(g) {
       const ibChips = (ib.players || [])
         .map((pl) => `<span class="mono-pill" style="color:#fda4af;font-size:0.68rem">${pl.player_name}: +${pl.round_ibope}</span>`)
         .join("");
+
+      if (activeTab === "xray") {
+        const prioLine = ib.priority_order?.length
+          ? `<div class="muted" style="font-family:var(--font-mono);font-size:0.68rem;margin-bottom:6px">Controle Remoto: ${ib.priority_order.join(" → ")} · scale=${ib.n_scale ?? "-"} · ${ib.total_distributed ?? 0}/${ib.total_cap ?? 100} IBOPE (${ib.tvs_off ?? 0} TVs off)</div>`
+          : "";
+        const botsLine = (g.players || [])
+          .filter((p) => p.is_bot && p.bot_strategy)
+          .map((p) => `${p.name}: ${p.bot_strategy}`)
+          .join(" | ");
+        const slotsXray = (ib.slots || []).map((sl) => renderSlotXrayHtml(sl, g)).join("");
+        return `
+          <div class="log-turn-group">
+            <div class="log-turn-head">
+              <span class="live-badge badge-brass">RODADA ${turnLog.turn}</span>
+              <span class="muted" style="font-size:0.74rem;display:inline-flex;align-items:center;gap:4px">
+                ${ev ? `${svgIcon(ev.icon || "event_plantao", "ic-xs")} ${ev.title}` : "Sem evento"}
+              </span>
+            </div>
+            ${prioLine}
+            ${botsLine ? `<div class="muted" style="font-family:var(--font-mono);font-size:0.64rem;margin-bottom:6px">Bots: ${botsLine}</div>` : ""}
+            <div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">${ibChips}</div>
+            ${slotsXray}
+          </div>
+        `;
+      }
 
       const entriesHtml = (turnLog.entries || [])
         .map((item) => {
@@ -1670,6 +1948,11 @@ function openMatchLogModal(g) {
         })
         .join("");
 
+      const capPill =
+        state.devMode && ib.total_distributed != null
+          ? `<span class="mono-pill" style="font-size:0.68rem">${ib.total_distributed}/${ib.total_cap} IBOPE</span>`
+          : "";
+
       return `
         <div class="log-turn-group">
           <div class="log-turn-head">
@@ -1678,14 +1961,23 @@ function openMatchLogModal(g) {
               ${ev ? `${svgIcon(ev.icon || "event_plantao", "ic-xs")} ${ev.title}` : ""}
             </span>
           </div>
-          ${ib.total_distributed != null ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px"><span class="mono-pill" style="font-size:0.68rem">${ib.total_distributed}/${ib.total_cap} IBOPE</span>${ibChips}</div>` : ""}
+          ${ibChips ? `<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:6px">${capPill}${ibChips}</div>` : ""}
           ${entriesHtml}
         </div>
       `;
     })
     .join("");
 
-  $("#info-modal-body").innerHTML = `<div class="section-kicker">LOG COMPLETO DA PARTIDA (${logs.length} RODADA${logs.length > 1 ? "S" : ""})</div>${html}`;
+  $("#info-modal-body").innerHTML = `<div class="section-kicker">LOG DA PARTIDA (${logs.length} RODADA${logs.length > 1 ? "S" : ""})</div>${toolbarHtml}${html}`;
+  if (state.devMode) {
+    $("#info-modal-body").querySelectorAll("[data-log-tab]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.logTab = btn.dataset.logTab;
+        openMatchLogModal(g);
+      });
+    });
+    $("#btn-export-match-json")?.addEventListener("click", () => exportMatchTelemetryJson(g));
+  }
   $("#info-modal").classList.remove("hidden");
 }
 
@@ -1909,7 +2201,7 @@ function getTutorialSlides() {
       icon: "draw",
       color: "#60a5fa",
       title: "FASE 1: CONTRATE GRÁTIS",
-      desc: "Toda rodada, todos escolhem 1 pilha de gênero para contratar 1 talento grátis (mão ilimitada!). Se a pilha secar, chega um Estagiário/Influencer.",
+      desc: "Toda rodada, todos escolhem 1 baralho de gênero para contratar 1 talento grátis (mão ilimitada!). Se o baralho secar, chega um Estagiário/Influencer.",
       visual: `
         <div class="tut-flow-row">
           <span class="tut-flow-pill" style="color:var(--brass)">${svgIcon("remote", "ic-sm")} Controle Remoto desempata</span>
@@ -1921,37 +2213,37 @@ function getTutorialSlides() {
       icon: "slot_nobre",
       color: "#d4a853",
       title: "FASE 2: PROGRAME OU ALUGUE",
-      desc: "Baixe 1 atração respeitando a C.E. do horário (cartas substituídas voltam embaralhadas à pilha!), Alugue um Horário com contrato de 2–3 rodadas, ou Mantenha a Grade (com leve fadiga).",
+      desc: "Baixe 1 atração respeitando a C.E. do horário (cartas substituídas voltam embaralhadas ao baralho!), Alugue um Horário com contrato de 2–3 rodadas, ou Mantenha a Grade (com leve fadiga).",
       visual: `
         <div class="tut-visual-grid cols-5">
-          <div class="tut-mini-card">${svgIcon("slot_manha", "ic")}<span class="mono-label">15</span>${ceBadgeHtml("L")}</div>
-          <div class="tut-mini-card">${svgIcon("slot_tarde", "ic")}<span class="mono-label">20</span>${ceBadgeHtml("12")}</div>
-          <div class="tut-mini-card">${svgIcon("slot_noite", "ic")}<span class="mono-label">20</span>${ceBadgeHtml("14")}</div>
-          <div class="tut-mini-card">${svgIcon("slot_nobre", "ic")}<span class="mono-label">30</span>${ceBadgeHtml("16")}</div>
-          <div class="tut-mini-card">${svgIcon("slot_madrugada", "ic")}<span class="mono-label">15</span>${ceBadgeHtml("18")}</div>
+          <div class="tut-mini-card">${svgIcon("slot_manha", "ic")}<span class="sub" style="color:#fbbf24">Baixa</span>${ceBadgeHtml("L")}</div>
+          <div class="tut-mini-card">${svgIcon("slot_tarde", "ic")}<span class="sub">Normal</span>${ceBadgeHtml("12")}</div>
+          <div class="tut-mini-card">${svgIcon("slot_noite", "ic")}<span class="sub">Normal</span>${ceBadgeHtml("14")}</div>
+          <div class="tut-mini-card">${svgIcon("slot_nobre", "ic")}<span class="sub" style="color:#4ade80">Popular</span>${ceBadgeHtml("16")}</div>
+          <div class="tut-mini-card">${svgIcon("slot_madrugada", "ic")}<span class="sub" style="color:#fbbf24">Baixa</span>${ceBadgeHtml("18")}</div>
         </div>
       `,
     },
     {
       icon: "ibope",
       color: "#fda4af",
-      title: "TETO DE 100 DE IBOPE POR RODADA",
-      desc: "Os 5 horários somam até 100 pontos de IBOPE por rodada! No começo há muitas TVs desligadas; nos rounds finais a disputa pelo share ferve.",
+      title: "POPULARIDADE DAS FAIXAS HORÁRIAS",
+      desc: "Cada faixa horária tem sua popularidade: o Horário Nobre é o mais disputado, enquanto Manhã e Madrugada têm audiência menor — e eventos podem virar o jogo!",
       visual: `
         <div class="tut-flow-row">
-          <span class="tut-flow-pill" style="color:#fda4af">${svgIcon("ibope", "ic-sm")} 15 + 20 + 20 + 30 + 15 = 100</span>
+          <span class="tut-flow-pill" style="color:#4ade80">${svgIcon("slot_nobre", "ic-sm")} Horário Nobre: Muito Popular</span>
         </div>
-        <div class="muted" style="font-size:0.74rem">Sem bônus de fim de jogo: vence quem acumular mais IBOPE nas 10 rodadas!</div>
+        <div class="muted" style="font-size:0.74rem">Sem bônus de fim de jogo: vence quem acumular mais IBOPE ao final das rodadas!</div>
       `,
     },
     {
       icon: "event_plantao",
       color: "#c9332b",
       title: "EVENTOS, TRUNFOS E COMBOS",
-      desc: "20 eventos (Plantão, Troféu Imprensa, Teleton, Horário Eleitoral...) e habilidades de cartas agitam as pilhas e o share toda rodada.",
+      desc: "23 eventos (Plantão, Troféu Imprensa, Teleton, Horário Eleitoral...) e habilidades de cartas agitam os baralhos e a popularidade das faixas toda rodada.",
       visual: `
         <div class="tut-visual-grid">
-          <div class="tut-mini-card"><span style="color:#c9332b">${svgIcon("event_plantao", "ic")}</span><span>20 Eventos</span><span class="sub">Repõem pilhas e mudam tetos</span></div>
+          <div class="tut-mini-card"><span style="color:#c9332b">${svgIcon("event_plantao", "ic")}</span><span>23 Eventos</span><span class="sub">Agitam baralhos e faixas</span></div>
           <div class="tut-mini-card"><span style="color:#e9d5ff">${svgIcon("combo", "ic")}</span><span>Combos & Trunfos</span><span class="sub">Dispute o share direto!</span></div>
         </div>
       `,
@@ -2023,4 +2315,63 @@ $("#btn-tut-next").addEventListener("click", () => {
   }
 });
 
+// ---------------- Developer Mode (Raio-X) ----------------
+function setDevMode(enabled, notify = true) {
+  state.devMode = Boolean(enabled);
+  try {
+    if (state.devMode) localStorage.setItem("ce_dev_mode", "1");
+    else localStorage.removeItem("ce_dev_mode");
+  } catch (_) {}
+  document.body.classList.toggle("dev-mode", state.devMode);
+  $("#btn-dev-toggle")?.classList.toggle("hidden", !state.devMode);
+  if (notify) {
+    toast(
+      state.devMode
+        ? "Modo Desenvolvedor (Raio-X) ATIVADO"
+        : "Modo Desenvolvedor DESATIVADO (visão de jogador)"
+    );
+  }
+  if (state.game) render();
+}
+
+function initDevMode() {
+  const params = new URLSearchParams(window.location.search);
+  const qDev = params.get("dev");
+  let initial = false;
+  if (qDev === "1" || qDev === "true") {
+    initial = true;
+  } else if (qDev === "0" || qDev === "false") {
+    initial = false;
+  } else {
+    try {
+      initial = localStorage.getItem("ce_dev_mode") === "1";
+    } catch (_) {}
+  }
+  setDevMode(initial, false);
+
+  $("#btn-dev-toggle")?.addEventListener("click", () => setDevMode(false, true));
+
+  // Secret 5-tap trigger on the round tally badge (works on mobile & desktop)
+  $("#btn-round-tally")?.addEventListener("click", () => {
+    const now = Date.now();
+    state._devTapTimes = state._devTapTimes.filter((t) => now - t < 2500);
+    state._devTapTimes.push(now);
+    if (state._devTapTimes.length >= 5) {
+      state._devTapTimes = [];
+      setDevMode(!state.devMode, true);
+    }
+  });
+
+  // Desktop keyboard shortcut: Shift+D
+  document.addEventListener("keydown", (ev) => {
+    if (ev.shiftKey && (ev.key === "D" || ev.key === "d")) {
+      const tag = (ev.target?.tagName || "").toUpperCase();
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      ev.preventDefault();
+      setDevMode(!state.devMode, true);
+    }
+  });
+}
+
+initDevMode();
 initHome();

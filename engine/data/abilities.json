@@ -105,7 +105,7 @@
   {
     "id": "merchan",
     "name": "Merchan ao Vivo",
-    "desc": "Gera +1 dinheiro por rodada ao rodar a grade (+2 dinheiro se a pilha de demanda do seu gênero tiver 8+ cartas).",
+    "desc": "Gera +1 dinheiro por rodada ao rodar a grade (+2 dinheiro se o baralho de demanda do seu gênero tiver 8+ cartas).",
     "params": [],
     "values": {
       "base_cash": 1,
@@ -127,7 +127,7 @@
       },
       {
         "key": "demand_threshold",
-        "label": "Cartas mín. na pilha",
+        "label": "Cartas mín. no baralho",
         "min": 1,
         "max": 12
       }
@@ -136,7 +136,7 @@
   {
     "id": "sabotage_rival_genre",
     "name": "Derrubar Concorrente",
-    "desc": "Ao rodar a grade, ganha +6 de audiência e remove 1 carta da pilha do gênero mais usado pelos rivais neste mesmo horário.",
+    "desc": "Ao rodar a grade, ganha +6 de audiência e remove 1 carta do baralho do gênero mais usado pelos rivais neste mesmo horário.",
     "params": [],
     "values": {
       "power_bonus": 6,
@@ -151,7 +151,7 @@
       },
       {
         "key": "drain_amount",
-        "label": "Cartas removidas da pilha rival",
+        "label": "Cartas removidas do baralho rival",
         "min": 0,
         "max": 5
       }
@@ -423,7 +423,7 @@
   {
     "id": "boost_genre",
     "name": "Impulsionar Gênero",
-    "desc": "Ao entrar no ar, repõe +2/+3 cartas da reserva na pilha do gênero; ao rodar, repõe +1 se pilha < 8 e gera +5 de audiência se pilha ≥ 7.",
+    "desc": "Ao entrar no ar, repõe +2/+3 cartas da reserva no baralho do gênero; ao rodar, repõe +1 se baralho < 8 e gera +5 de audiência se baralho ≥ 7.",
     "params": [
       {
         "key": "genre",
@@ -454,13 +454,13 @@
       },
       {
         "key": "recurring_threshold",
-        "label": "Repõe +1 se pilha menor que",
+        "label": "Repõe +1 se baralho menor que",
         "min": 1,
         "max": 12
       },
       {
         "key": "power_threshold",
-        "label": "Ganha bônus se pilha >=",
+        "label": "Ganha bônus se baralho >=",
         "min": 1,
         "max": 12
       },
@@ -474,8 +474,8 @@
   },
   {
     "id": "drain_top",
-    "name": "Secar Maior Pilha",
-    "desc": "Ao entrar no ar, devolve 3 cartas da maior pilha de demanda para a reserva.",
+    "name": "Secar Maior Baralho",
+    "desc": "Ao entrar no ar, devolve 3 cartas do maior baralho de demanda para a reserva.",
     "params": [],
     "values": {
       "drain_amount": 3
@@ -492,7 +492,7 @@
   {
     "id": "polemico",
     "name": "Polêmico",
-    "desc": "Ao entrar no ar, devolve 2 cartas da maior pilha para a reserva; gera +6 de audiência por rodada.",
+    "desc": "Ao entrar no ar, devolve 2 cartas do maior baralho para a reserva; gera +6 de audiência por rodada.",
     "params": [],
     "values": {
       "drain_amount": 2,

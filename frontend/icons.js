@@ -93,7 +93,7 @@ function broadcasterLogoHtml(broadcaster, cls = "em-logo") {
 }
 
 // 12-segment visual demand bar gauge
-function demandBarsHtml(count, maxCards = 12, accentColor = "#d4a853") {
+function demandBarsHtml(count, maxCards = 12, accentColor = "#d4a853", showExact = false) {
   const n = Math.max(0, Math.min(maxCards, Number(count) || 0));
   const bars = [];
   for (let i = 0; i < maxCards; i++) {
@@ -101,7 +101,8 @@ function demandBarsHtml(count, maxCards = 12, accentColor = "#d4a853") {
     const style = on ? `style="background:${accentColor}"` : "";
     bars.push(`<span class="dem-bar ${on ? "on" : ""}" ${style}></span>`);
   }
-  return `<div class="dem-bars-wrap" title="${n} cartas na pilha">${bars.join("")}</div>`;
+  const titleAttr = showExact ? ` title="${n}/${maxCards} cartas no baralho"` : "";
+  return `<div class="dem-bars-wrap"${titleAttr}>${bars.join("")}</div>`;
 }
 
 // Prominent Ability Banner on Hand Cards (pure integers, green cash, IBOPE icon)
@@ -206,7 +207,7 @@ function cardMechanicLines(card) {
   if (ab === "intern") {
     lines.push({
       icon: "users",
-      html: `Talento reserva entregue quando a pilha secou. Ao ser substituído, sai de jogo sem alterar pilhas de demanda.`,
+      html: `Talento reserva entregue quando o baralho secou. Ao ser substituído, sai de jogo sem alterar baralhos de demanda.`,
     });
   } else if (ab === "evergreen") {
     lines.push({
@@ -231,12 +232,12 @@ function cardMechanicLines(card) {
   } else if (ab === "merchan") {
     lines.push({
       icon: "cash",
-      html: `<strong>Merchan ao Vivo:</strong> gera ${cashValHtml("+1")} por rodada (sobe para ${cashValHtml("+2")} se a pilha do gênero tiver 8+ cartas).`,
+      html: `<strong>Merchan ao Vivo:</strong> gera ${cashValHtml("+1")} por rodada (sobe para ${cashValHtml("+2")} se o baralho do gênero tiver 8+ cartas).`,
     });
   } else if (ab === "sabotage_rival_genre") {
     lines.push({
       icon: "trend_down",
-      html: `<strong>Derrubar Concorrente:</strong> ao rodar a grade, gera ${ibopeValHtml("+6")} e remove <strong>1</strong> carta da pilha do gênero mais usado pelos rivais neste mesmo horário.`,
+      html: `<strong>Derrubar Concorrente:</strong> ao rodar a grade, gera ${ibopeValHtml("+6")} e remove <strong>1</strong> carta do baralho do gênero mais usado pelos rivais neste mesmo horário.`,
     });
   } else if (ab === "combo") {
     lines.push({
@@ -288,12 +289,12 @@ function cardMechanicLines(card) {
     const d = (p.delta || 1) + 1;
     lines.push({
       icon: "trend_up",
-      html: `Ao entrar no ar: repõe <strong>+${d}</strong> ${sym("draw", "sym-brass")} em ${sym(gIcon)}; ao rodar a grade, repõe <strong>+1</strong> carta se pilha < 8 e gera ${ibopeValHtml("+5")} se pilha ≥ 7.`,
+      html: `Ao entrar no ar: repõe <strong>+${d}</strong> ${sym("draw", "sym-brass")} em ${sym(gIcon)}; ao rodar a grade, repõe <strong>+1</strong> carta se baralho < 8 e gera ${ibopeValHtml("+5")} se baralho ≥ 7.`,
     });
   } else if (ab === "drain_top") {
     lines.push({
       icon: "trend_down",
-      html: `Ao entrar no ar: remove <strong>3</strong> cartas da maior pilha de demanda para a reserva.`,
+      html: `Ao entrar no ar: remove <strong>3</strong> cartas do maior baralho de demanda para a reserva.`,
     });
   } else if (ab === "draw") {
     lines.push({
@@ -319,7 +320,7 @@ function cardMechanicLines(card) {
   } else if (ab === "polemico") {
     lines.push({
       icon: "polemico",
-      html: `Ao entrar no ar: remove <strong>2</strong> cartas da maior pilha de demanda; gera ${ibopeValHtml("+6")} por rodada.`,
+      html: `Ao entrar no ar: remove <strong>2</strong> cartas do maior baralho de demanda; gera ${ibopeValHtml("+6")} por rodada.`,
     });
   }
   return lines;
@@ -360,12 +361,12 @@ function broadcasterVisualSummary(bId, bSpec = null) {
     },
     mtv: {
       passiveHtml: `Atrações ${ceBadgeHtml("16", "ce-inline")}/${ceBadgeHtml("18", "ce-inline")} ganham ${ibopeValHtml("+7")} (${ceBadgeHtml("14", "ce-inline")} ganha ${ibopeValHtml("+3")}).`,
-      trumpHtml: `Sabota <strong>-4</strong> cartas de uma pilha e dá ${ibopeValHtml("+8")} para ${ceBadgeHtml("16", "ce-inline")}/${ceBadgeHtml("18", "ce-inline")}.`,
+      trumpHtml: `Sabota <strong>-4</strong> cartas de um baralho e dá ${ibopeValHtml("+8")} para ${ceBadgeHtml("16", "ce-inline")}/${ceBadgeHtml("18", "ce-inline")}.`,
       trumpChip: `${svgIcon("trump", "ic-sm")}<span>-4</span>${svgIcon("trend_down", "ic-xs")}`,
     },
     cultura: {
       passiveHtml: `Imune à fadiga ao Manter Grade; ${ceBadgeHtml("L", "ce-inline")} ou ${sym("genre_jornalismo")} ganham ${ibopeValHtml("+3")} em ${sym("slot_manha", "sym-brass")}/${sym("slot_tarde", "sym-brass")}.`,
-      trumpHtml: `Repõe <strong>+2</strong> em duas pilhas e dá ${ibopeValHtml("+12")} na melhor atração de ${sym("slot_manha", "sym-brass")}/${sym("slot_tarde", "sym-brass")}.`,
+      trumpHtml: `Repõe <strong>+2</strong> em dois baralhos e dá ${ibopeValHtml("+12")} na melhor atração de ${sym("slot_manha", "sym-brass")}/${sym("slot_tarde", "sym-brass")}.`,
       trumpChip: `${svgIcon("trump", "ic-sm")}<span>+2/+2</span>${svgIcon("trend_up", "ic-xs")}`,
     },
     redetv: {
@@ -375,7 +376,7 @@ function broadcasterVisualSummary(bId, bSpec = null) {
     },
     manchete: {
       passiveHtml: `${sym("genre_dramaturgia")}/${sym("genre_infantil")} em ${sym("slot_tarde", "sym-brass")}/${sym("slot_noite", "sym-brass")} ganham ${ibopeValHtml("+4")}; baixar ${sym("genre_dramaturgia")} repõe <strong>+1</strong> carta.`,
-      trumpHtml: `Dá ${ibopeValHtml("+14")} à melhor atração de ${sym("genre_dramaturgia")}/${sym("genre_infantil")} e repõe <strong>+2</strong> em ambas as pilhas.`,
+      trumpHtml: `Dá ${ibopeValHtml("+14")} à melhor atração de ${sym("genre_dramaturgia")}/${sym("genre_infantil")} e repõe <strong>+2</strong> em ambos os baralhos.`,
       trumpChip: `${svgIcon("trump", "ic-sm")}<span>+14</span>${svgIcon("genre_dramaturgia", "ic-xs")}`,
     },
     redevida: {
@@ -385,7 +386,7 @@ function broadcasterVisualSummary(bId, bSpec = null) {
     },
     tvbrasil: {
       passiveHtml: `${sym("genre_jornalismo")}/${sym("genre_esportes")} ganham ${ibopeValHtml("+4")}; em rodadas com Evento ativo, ganha ${cashValHtml("+1")}.`,
-      trumpHtml: `Dá ${ibopeValHtml("+6")} em todas as suas atrações no ar e repõe <strong>+2</strong> cartas na menor pilha.`,
+      trumpHtml: `Dá ${ibopeValHtml("+6")} em todas as suas atrações no ar e repõe <strong>+2</strong> cartas no menor baralho.`,
       trumpChip: `${svgIcon("trump", "ic-sm")}<span>+6</span>${svgIcon("tv", "ic-xs")}`,
     },
   };

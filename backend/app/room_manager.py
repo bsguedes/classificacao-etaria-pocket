@@ -66,8 +66,9 @@ class RoomManager:
         conns = self.connections.get(code, {})
         dead: list[str] = []
         for pid, ws in list(conns.items()):
+            payload = {"type": "state", "data": room.state_for_player(pid)}
             try:
-                await ws.send_json({"type": "state", "data": room.state_for_player(pid)})
+                await ws.send_json(payload)
             except Exception:
                 dead.append(pid)
         for pid in dead:

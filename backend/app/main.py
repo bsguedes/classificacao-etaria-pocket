@@ -14,6 +14,7 @@ from pydantic import BaseModel, ValidationError
 from ce_engine import (
     ALL_CARDS,
     BROADCASTERS,
+    DiscardCardSubmission,
     DraftSubmission,
     GENRE_META,
     INDEPENDENT_SHOWS,
@@ -89,6 +90,10 @@ async def _dispatch_room_command(room: Any, player_id: str, msg: dict[str, Any])
         if room.state.phase == "lobby":
             room.start_game()
             changed = True
+    elif mtype == "discard_card":
+        dcard = DiscardCardSubmission.model_validate(msg.get("payload", {}))
+        room.discard_hand_card(player_id, dcard.card_id)
+        changed = True
     elif mtype == "submit_draft":
         dsub = DraftSubmission.model_validate(msg.get("payload", {}))
         room.submit_draft(player_id, dsub)

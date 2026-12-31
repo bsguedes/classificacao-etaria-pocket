@@ -124,7 +124,125 @@ def test_ten_broadcasters_and_first_event_turn() -> None:
     print("PASS: test_ten_broadcasters_and_first_event_turn")
 
 
+def test_voluntary_discard_to_stack_and_intern_rule() -> None:
+    room = GameRoom("DISC")
+    room.state.max_turns = 3
+    p1 = room.add_player("Bruno", broadcaster_id="globo")
+    p2 = room.add_player("Matheus", broadcaster_id="sbt")
+    room.start_game()
+
+    # Phase 1 (draft): p1 discards a real card back to its genre stack
+    card_id = p1.hand[0]
+    card = CARDS_BY_ID[card_id]
+    genre = card.genre
+    before_stack = len(room.state.stacks[genre].cards)
+
+    info = room.discard_hand_card(p1.player_id, card_id)
+    assert info["genre"] == genre.value
+    assert card_id not in p1.hand
+    assert genre.value in p1.discarded_genres_until_draft
+    if before_stack < MAX_STACK_CARDS:
+        assert len(room.state.stacks[genre].cards) == before_stack + 1
+        assert card_id in room.state.stacks[genre].cards
+    assert_physical_card_conservation(room)
+
+    # Now p1 drafts from the SAME stack -> MUST receive Estagiário & stack demand NOT reduced!
+    stack_size_after_discard = len(room.state.stacks[genre].cards)
+    other_genre = next(g for g in GenreId if g != genre)
+    room.submit_draft(p1.player_id, DraftSubmission(genre=genre))
+    room.submit_draft(p2.player_id, DraftSubmission(genre=other_genre))
+
+    assert room.state.phase == "action"
+    assert len(room.state.stacks[genre].cards) == stack_size_after_discard, "Demand must NOT be affected when drafting from discarded stack!"
+    assert any(CARDS_BY_ID[cid].is_intern and CARDS_BY_ID[cid].genre == genre for cid in p1.hand), "Expected genre Estagiário in hand!"
+    assert p1.discarded_genres_until_draft == [], "Discard lock should reset after draft resolves"
+    assert_physical_card_conservation(room)
+
+    # Trying to discard the Estagiário must fail cleanly
+    intern_cid = next(cid for cid in p1.hand if CARDS_BY_ID[cid].is_intern)
+    try:
+        room.discard_hand_card(p1.player_id, intern_cid)
+        raise AssertionError("Should not allow discarding an Estagiário to a demand stack")
+    except ValueError:
+        pass
+
+    # Phase 2 (action): p1 discards another real card -> boosts demand now & locks next round's draft for that genre
+    real_cid2 = next(cid for cid in p1.hand if not CARDS_BY_ID[cid].is_intern)
+    g2 = CARDS_BY_ID[real_cid2].genre
+    room.discard_hand_card(p1.player_id, real_cid2)
+    assert g2.value in p1.discarded_genres_until_draft
+    room.submit_action(p1.player_id, TurnSubmission(action="keep"))
+    room.submit_action(p2.player_id, TurnSubmission(action="keep"))
+    room.ack_reveal(p1.player_id)
+    room.ack_reveal(p2.player_id)
+
+    # Round 2 Phase 1: drafting from g2 gives Estagiário without touching g2 stack!
+    g2_size_r2 = len(room.state.stacks[g2].cards)
+    other_g2 = next(g for g in GenreId if g != g2)
+    room.submit_draft(p1.player_id, DraftSubmission(genre=g2))
+    room.submit_draft(p2.player_id, DraftSubmission(genre=other_g2))
+    assert len(room.state.stacks[g2].cards) == g2_size_r2
+    assert p1.discarded_genres_until_draft == []
+    assert_physical_card_conservation(room)
+    print("PASS: test_voluntary_discard_to_stack_and_intern_rule")
+
+
+def test_slot_popularity_and_dev_ibope_breakdown():
+    room = GameRoom("DEV1")
+    p1 = room.add_player("Bruno", broadcaster_id="globo")
+    p2 = room.add_player("Matheus", broadcaster_id="sbt")
+    room.start_game()
+
+    st = room.state_for_player(p1.player_id)
+    assert len(st["slots"]) == 5
+    for sl in st["slots"]:
+        assert sl["popularity_label"] in ("Muito Baixa", "Baixa", "Normal", "Muito Popular", "Audiência Recorde")
+        assert sl["popularity_phrase"].startswith("A faixa ")
+        assert sl["effective_cap"] >= 5
+
+    room.submit_draft(p1.player_id, DraftSubmission(genre=GenreId.JORNALISMO))
+    room.submit_draft(p2.player_id, DraftSubmission(genre=GenreId.AUDITORIO))
+    room.submit_action(p1.player_id, TurnSubmission(action="keep"))
+    room.submit_action(p2.player_id, TurnSubmission(action="keep"))
+
+    ib = room.state.last_ibope_summary
+    assert ib["n_scale"] > 0
+    assert len(ib["priority_order"]) == 2
+    assert len(ib["slots"]) == 5
+    for sl in ib["slots"]:
+        assert "raw_sum" in sl and "popularity_phrase" in sl
+        for sp in sl["players"]:
+            assert sp["raw_power"] >= 1
+            assert isinstance(sp["components"], list) and len(sp["components"]) >= 1
+            assert "share_pct" in sp
+    print("PASS: test_slot_popularity_and_dev_ibope_breakdown")
+
+
+def test_tied_remainder_rounds_down_fairly():
+    from ce_engine.engine import _allocate_proportional_ints
+
+    # 3 tied players (e.g., all Commercials) splitting 2 points -> all get 0 (round down, no turn-order bias)
+    alloc = _allocate_proportional_ints({"a": 2, "b": 2, "c": 2}, 2)
+    assert alloc == {"a": 0, "b": 0, "c": 0}, f"Expected all 0 on 3-way tie for 2 pts, got {alloc}"
+
+    # 3 tied players splitting 3 points -> all get 1
+    alloc3 = _allocate_proportional_ints({"a": 2, "b": 2, "c": 2}, 3)
+    assert alloc3 == {"a": 1, "b": 1, "c": 1}, f"Expected all 1, got {alloc3}"
+
+    # 2 tied leaders + 1 weak splitting 6 points -> both tied leaders get +1 (rem=2, len=2)
+    alloc_pair = _allocate_proportional_ints({"a": 10, "b": 10, "c": 2}, 6)
+    assert alloc_pair == {"a": 3, "b": 3, "c": 0}, f"Expected fair pair split, got {alloc_pair}"
+
+    # 2 tied leaders + 1 weak splitting 3 points -> top tied group (len=2 > rem=1) rounds down
+    alloc_tie = _allocate_proportional_ints({"a": 10, "b": 10, "c": 2}, 3)
+    assert alloc_tie == {"a": 1, "b": 1, "c": 0}, f"Expected round down on tied pair, got {alloc_tie}"
+    print("PASS: test_tied_remainder_rounds_down_fairly")
+
+
 if __name__ == "__main__":
     test_demand_categories_and_multipliers()
     test_v2_core_rules_contracts_interns_and_conservation()
     test_ten_broadcasters_and_first_event_turn()
+    test_voluntary_discard_to_stack_and_intern_rule()
+    test_slot_popularity_and_dev_ibope_breakdown()
+    test_tied_remainder_rounds_down_fairly()

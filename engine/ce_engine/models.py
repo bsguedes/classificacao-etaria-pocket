@@ -182,6 +182,10 @@ class DraftSubmission(BaseModel):
     genre: GenreId
 
 
+class DiscardCardSubmission(BaseModel):
+    card_id: int
+
+
 class TurnSubmission(BaseModel):
     action: Literal["play", "rent", "keep"]
     card_id: int | None = None
@@ -211,6 +215,7 @@ class PlayerState(BaseModel):
     shielded: bool = False
     pending_draft: DraftSubmission | None = None
     pending_action: TurnSubmission | None = None
+    discarded_genres_until_draft: list[str] = Field(default_factory=list)
     indie_offers: list[str] = Field(default_factory=list)
     total_ibope: int = 0
     round_ibope_history: list[int] = Field(default_factory=list)

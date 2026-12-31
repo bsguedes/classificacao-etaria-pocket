@@ -84,7 +84,7 @@ sequenceDiagram
     Room-->>Player: Estado (phase = "draft", current_event)
 
     Player->>Transport: submit_draft(genre)
-    Transport->>Room: Registra escolha da pilha (ou Estagiário se vazia)
+    Transport->>Room: Registra escolha do baralho (ou Estagiário se vazio)
     Room->>Bots: choose_bot_action() para todos os bots
     Room-->>Player: Estado (phase = "action", 2 propostas de Aluguel)
 

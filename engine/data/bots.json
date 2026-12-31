@@ -186,7 +186,7 @@
     {
       "id": "sabotador",
       "name": "Sabotador de IBOPE",
-      "desc": "Foca em secar pilhas dos rivais (hate-draft), cartas de Guerra de Audiência, Pião/Dado de descarte e trunfo cedo.",
+      "desc": "Foca em secar baralhos dos rivais (hate-draft), cartas de Guerra de Audiência, Pião/Dado de descarte e trunfo cedo.",
       "use_in_game": true,
       "use_in_sim": true,
       "params": {

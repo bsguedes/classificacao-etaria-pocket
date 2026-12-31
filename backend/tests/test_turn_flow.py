@@ -179,15 +179,25 @@ async def test_full_10_turn_websocket_flow() -> None:
         websockets.connect(f"ws://127.0.0.1:{port}/ws/{code}/{p1}", proxy=None) as ws1,
         websockets.connect(f"ws://127.0.0.1:{port}/ws/{code}/{p2}", proxy=None) as ws2,
     ):
-        async def recv_latest(ws):
-            msg = json.loads(await ws.recv())
+        async def recv_latest(ws, wait_s: float = 4.0):
+            msg = json.loads(await asyncio.wait_for(ws.recv(), timeout=wait_s))
             while True:
                 try:
-                    nxt = await asyncio.wait_for(ws.recv(), timeout=0.04)
+                    nxt = await asyncio.wait_for(ws.recv(), timeout=0.06)
                     msg = json.loads(nxt)
                 except asyncio.TimeoutError:
                     break
             return msg
+
+        async def wait_phase(ws, target_phases: tuple[str, ...], current: dict | None = None):
+            st = current
+            for _ in range(25):
+                if st and st.get("phase") in target_phases:
+                    return st
+                m = await recv_latest(ws, wait_s=3.0)
+                if m.get("type") == "state" and "data" in m:
+                    st = m["data"]
+            raise AssertionError(f"Timed out waiting for phase {target_phases}; last={st.get('phase') if st else None}")
 
         await recv_latest(ws1)
         await recv_latest(ws2)
@@ -197,8 +207,8 @@ async def test_full_10_turn_websocket_flow() -> None:
         await recv_latest(ws2)
 
         await ws1.send(json.dumps({"type": "start_game"}))
-        s1 = (await recv_latest(ws1))["data"]
-        s2 = (await recv_latest(ws2))["data"]
+        s1 = await wait_phase(ws1, ("draft",))
+        s2 = await wait_phase(ws2, ("draft",))
 
         def pick_draft(st):
             best = max(st["stacks"].values(), key=lambda x: x["cards_left"])
@@ -223,17 +233,21 @@ async def test_full_10_turn_websocket_flow() -> None:
             if s1["phase"] == "draft":
                 await ws1.send(json.dumps({"type": "submit_draft", "payload": pick_draft(s1)}))
                 await ws2.send(json.dumps({"type": "submit_draft", "payload": pick_draft(s2)}))
+                s1 = await wait_phase(ws1, ("action",))
+                s2 = await wait_phase(ws2, ("action",))
             elif s1["phase"] == "action":
                 await ws1.send(json.dumps({"type": "submit_action", "payload": pick_action(s1)}))
                 await ws2.send(json.dumps({"type": "submit_action", "payload": pick_action(s2)}))
+                s1 = await wait_phase(ws1, ("reveal",))
+                s2 = await wait_phase(ws2, ("reveal",))
             elif s1["phase"] == "reveal":
                 ib = s1.get("last_ibope_summary", {})
                 if ib:
                     round_totals.append(ib["total_distributed"])
                 await ws1.send(json.dumps({"type": "ack_reveal"}))
                 await ws2.send(json.dumps({"type": "ack_reveal"}))
-            s1 = (await recv_latest(ws1))["data"]
-            s2 = (await recv_latest(ws2))["data"]
+                s1 = await wait_phase(ws1, ("draft", "finished"))
+                s2 = await wait_phase(ws2, ("draft", "finished"))
 
         expected_turns = s1["max_turns"]
         assert s1["phase"] == "finished", f"Expected finished, got {s1['phase']}"

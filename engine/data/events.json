@@ -2,7 +2,7 @@
   {
     "id": "plantao_globo",
     "title": "PLANTÃO DA GLOBO",
-    "desc": "Notícia urgente interrompe a programação! +3 cartas na pilha de Jornalismo.",
+    "desc": "Notícia urgente interrompe a programação! +3 cartas no baralho de Jornalismo.",
     "icon": "event_plantao",
     "accent": "#ef4444",
     "badges": [
@@ -91,7 +91,7 @@
   {
     "id": "ferias_escolares",
     "title": "FÉRIAS ESCOLARES",
-    "desc": "Criançada em casa! +3 cartas em Humor & Infantil e teto da Manhã sobe para 22.",
+    "desc": "Criançada em casa! +3 cartas em Humor & Infantil e a faixa da Manhã fica mais popular.",
     "icon": "genre_infantil",
     "accent": "#f59e0b",
     "badges": [
@@ -101,7 +101,7 @@
       },
       {
         "icon": "slot_manha",
-        "text": "22"
+        "text": "Manhã +"
       }
     ],
     "sfx": "fanfare",
@@ -135,7 +135,7 @@
   {
     "id": "apagao_nacional",
     "title": "APAGÃO NACIONAL",
-    "desc": "Queda de energia derruba o teto de todos os horários em 20%, mas Comerciais pagam +1 extra.",
+    "desc": "Queda de energia derruba a popularidade de todas as faixas horárias, mas Comerciais pagam +1 extra.",
     "icon": "trump",
     "accent": "#eab308",
     "badges": [
@@ -144,8 +144,8 @@
         "text": "+1"
       },
       {
-        "icon": "ibope",
-        "text": "-20%"
+        "icon": "trend_down",
+        "text": "Audiência"
       }
     ],
     "sfx": "plantao",
@@ -197,7 +197,7 @@
   {
     "id": "festival_reprise",
     "title": "VALE A PENA VER DE NOVO",
-    "desc": "Nostalgia total: +1 carta em todas as 5 pilhas de demanda e sem fadiga ao Manter Grade!",
+    "desc": "Nostalgia total: +1 carta em todos os 5 baralhos de demanda e sem fadiga ao Manter Grade!",
     "icon": "tv",
     "accent": "#6366f1",
     "badges": [
@@ -268,13 +268,13 @@
   {
     "id": "crianca_esperanca",
     "title": "CRIANÇA ESPERANÇA",
-    "desc": "Show de estrelas! Teto do Horário Nobre sobe para 40 nesta rodada e todos ganham +1 dinheiro.",
+    "desc": "Show de estrelas! A faixa do Horário Nobre fica com audiência recorde nesta rodada e todos ganham +1 dinheiro.",
     "icon": "slot_nobre",
     "accent": "#f43f5e",
     "badges": [
       {
         "icon": "slot_nobre",
-        "text": "40"
+        "text": "Nobre ++"
       },
       {
         "icon": "cash",
@@ -296,13 +296,13 @@
   {
     "id": "horario_eleitoral",
     "title": "HORÁRIO ELEITORAL GRATUITO",
-    "desc": "Metade do Brasil desliga a TV: tetos de Noite (10) e Horário Nobre (16) caem, mas comerciais rendem +1 extra.",
+    "desc": "Metade do Brasil desliga a TV: as faixas da Noite e do Horário Nobre ficam com baixa popularidade, mas comerciais rendem +1 extra.",
     "icon": "genre_jornalismo",
     "accent": "#64748b",
     "badges": [
       {
         "icon": "slot_nobre",
-        "text": "16"
+        "text": "Baixa"
       },
       {
         "icon": "commercials",
@@ -344,7 +344,7 @@
   {
     "id": "final_libertadores",
     "title": "FINAL DA LIBERTADORES",
-    "desc": "Decisão sul-americana! +3 em Esportes e o teto da Noite sobe para 28.",
+    "desc": "Decisão sul-americana! +3 em Esportes e a faixa da Noite fica muito popular.",
     "icon": "genre_esportes",
     "accent": "#16a34a",
     "badges": [
@@ -354,7 +354,7 @@
       },
       {
         "icon": "slot_noite",
-        "text": "28"
+        "text": "Noite ++"
       }
     ],
     "sfx": "copa",
@@ -370,13 +370,13 @@
   {
     "id": "apuracao_carnaval",
     "title": "APURAÇÃO DAS ESCOLAS DE SAMBA",
-    "desc": "Dez! Nota dez! O Brasil inteiro gruda na Tarde: teto da Tarde dispara para 32 nesta rodada!",
+    "desc": "Dez! Nota dez! O Brasil inteiro gruda na tela: a faixa da Tarde fica muito popular nesta rodada!",
     "icon": "slot_tarde",
     "accent": "#ec4899",
     "badges": [
       {
         "icon": "slot_tarde",
-        "text": "32"
+        "text": "Tarde ++"
       }
     ],
     "sfx": "fanfare",
@@ -392,13 +392,13 @@
   {
     "id": "final_bbb",
     "title": "GRANDE FINAL DO BBB",
-    "desc": "Votação recorde! +2 em Dramaturgia e Auditório; teto da Madrugada sobe para 24.",
+    "desc": "Votação recorde! +2 em Dramaturgia e Auditório; a faixa da Madrugada fica mais popular.",
     "icon": "slot_madrugada",
     "accent": "#a855f7",
     "badges": [
       {
         "icon": "slot_madrugada",
-        "text": "24"
+        "text": "Madrug. +"
       },
       {
         "icon": "genre_auditorio",
@@ -419,7 +419,7 @@
   {
     "id": "greve_roteiristas",
     "title": "GREVE DOS ROTEIRISTAS",
-    "desc": "Crise nos estúdios! Dramaturgia perde -2 cartas da pilha, mas Horários Alugados pagam +2 dinheiro extra!",
+    "desc": "Crise nos estúdios! Dramaturgia perde -2 cartas do baralho, mas Horários Alugados pagam +2 dinheiro extra!",
     "icon": "trend_down",
     "accent": "#b91c1c",
     "badges": [
@@ -443,7 +443,7 @@
   {
     "id": "especial_fim_ano",
     "title": "ESPECIAL DE FIM DE ANO",
-    "desc": "Roberto Carlos na tela! +1 carta em todas as pilhas e todos os Combos valem o dobro nesta rodada!",
+    "desc": "Roberto Carlos na tela! +1 carta em todos os baralhos e todos os Combos valem o dobro nesta rodada!",
     "icon": "combo",
     "accent": "#d4a853",
     "badges": [
@@ -471,7 +471,7 @@
   {
     "id": "demissao_massa",
     "title": "CORTE DE ORÇAMENTO NA TV",
-    "desc": "Passaralho nas redações! Emissoras com mais de 2 cartas na mão descartam 1 carta aleatória (volta à pilha) e todos ganham +2 dinheiro.",
+    "desc": "Passaralho nas redações! Emissoras com mais de 2 cartas na mão descartam 1 carta aleatória (volta ao baralho) e todos ganham +2 dinheiro.",
     "icon": "trend_down",
     "accent": "#ef4444",
     "badges": [
@@ -516,7 +516,7 @@
   {
     "id": "escandalo_bastidores",
     "title": "VAZOU NOS BASTIDORES!",
-    "desc": "Escândalo na imprensa! Emissoras sem blindagem com 4 ou mais cartas na mão descartam 1 carta aleatória (volta à pilha); +2 em Jornalismo.",
+    "desc": "Escândalo na imprensa! Emissoras sem blindagem com 4 ou mais cartas na mão descartam 1 carta aleatória (volta ao baralho); +2 em Jornalismo.",
     "icon": "polemico",
     "accent": "#dc2626",
     "badges": [

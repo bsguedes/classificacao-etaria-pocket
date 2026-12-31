@@ -473,7 +473,7 @@ function renderEventInspector() {
   if (!box) return;
   const ev = admin.events.find((x) => x.id === admin.selectedEventId);
   if (!ev) {
-    box.innerHTML = `<div class="inspector-empty">Selecione um evento na tabela para editar seus efeitos, pilhas, tetos e rodada mínima.</div>`;
+    box.innerHTML = `<div class="inspector-empty">Selecione um evento na tabela para editar seus efeitos, baralhos, tetos e rodada mínima.</div>`;
     return;
   }
 
@@ -530,7 +530,7 @@ function renderEventInspector() {
     </div>
 
     <div class="params-box">
-      <div class="box-kicker" style="font-size:0.8rem;margin-bottom:6px">ALTERAÇÃO NAS 5 PILHAS DE DEMANDA (-6 a +6)</div>
+      <div class="box-kicker" style="font-size:0.8rem;margin-bottom:6px">ALTERAÇÃO NOS 5 BARALHOS DE DEMANDA (-6 a +6)</div>
       <div class="ev-delta-grid">${deltaInputs}</div>
     </div>
 

@@ -36,7 +36,7 @@ if "/ce_pkg" not in sys.path:
     sys.path.insert(0, "/ce_pkg")
 
 from pydantic import ValidationError
-from ce_engine import DraftSubmission, GameRoom, LOADING_TIPS, TurnSubmission
+from ce_engine import DiscardCardSubmission, DraftSubmission, GameRoom, LOADING_TIPS, TurnSubmission
 
 
 class _SoloSession:
@@ -76,6 +76,9 @@ class _SoloSession:
             elif mtype == "start_game":
                 if room.state.phase == "lobby":
                     room.start_game()
+            elif mtype == "discard_card":
+                dcard = DiscardCardSubmission.model_validate(msg.get("payload", {}))
+                room.discard_hand_card(pid, dcard.card_id)
             elif mtype == "submit_draft":
                 dsub = DraftSubmission.model_validate(msg.get("payload", {}))
                 room.submit_draft(pid, dsub)
@@ -124,8 +127,8 @@ def ce_solo_dispatch(msg_json: str) -> str:
 
         onProgress?.("Carregando pydantic e pacote ce_engine...");
         const bundleUrl = window.CEConfig
-          ? `${window.CEConfig.assetUrl("engine-bundle.json")}?v=25`
-          : "./engine-bundle.json?v=25";
+          ? `${window.CEConfig.assetUrl("engine-bundle.json")}?v=29`
+          : "./engine-bundle.json?v=29";
 
         const [, bundleRes] = await Promise.all([
           py.loadPackage("pydantic"),
@@ -137,7 +140,7 @@ def ce_solo_dispatch(msg_json: str) -> str:
         }
         const bundle = await bundleRes.json();
 
-        onProgress?.("Montando as 100 cartas, 7 emissoras e 23 eventos...");
+        onProgress?.("Montando as 100 cartas, 10 emissoras e 23 eventos...");
         py.FS.mkdirTree("/ce_pkg/ce_engine");
         py.FS.mkdirTree("/ce_pkg/data");
         for (const [relPath, content] of Object.entries(bundle.files || {})) {

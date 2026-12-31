@@ -2,11 +2,11 @@
   "max_turns": 2,
   "first_event_turn": 1,
   "initial_demand": {
-    "jornalismo": 10,
-    "esportes": 10,
-    "dramaturgia": 10,
-    "auditorio": 10,
-    "infantil": 10
+    "jornalismo": 5,
+    "esportes": 5,
+    "dramaturgia": 5,
+    "auditorio": 5,
+    "infantil": 5
   },
   "independent_shows": {
     "show_da_fe": {

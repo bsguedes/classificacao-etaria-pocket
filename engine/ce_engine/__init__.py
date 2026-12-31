@@ -35,6 +35,7 @@ from .models import (
     AgeRating,
     BroadcasterSpec,
     Card,
+    DiscardCardSubmission,
     DraftSubmission,
     GenreId,
     GenreStack,
